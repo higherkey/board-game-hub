@@ -384,7 +384,13 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     return room?.resultPhase == null && (room?.roundNumber ?? 0) >= (room?.totalRounds ?? room?.settings?.totalRounds ?? 5);
   }
 
-  /** One clock tick: refresh the shared clock, and on the host end a timed-out round once. */
+  /** How long players wait past the buzzer for the host before ending a timed-out round themselves. */
+  static readonly PLAYER_END_ROUND_GRACE_MS = 5000;
+
+  /**
+   * One clock tick: refresh the shared clock and end a timed-out round once. The host ends it at the
+   * buzzer; anyone else steps in after a short grace, so a dropped host can't leave the round stuck.
+   */
   tick(now = Date.now()) {
     // Untimed games still get a round end time from the server; it means nothing to players.
     if (!this.isTimedGame) {
@@ -396,7 +402,9 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     if (shown?.text !== clock.text || shown?.state !== clock.state || shown?.urgent !== clock.urgent) this.zone.run(() => this.clock.set(clock));
     const room = this.room;
     const roundEnd = room?.roundEndTime ?? null;
-    if (clock.state === 'ended' && this.isHost && this.chrome.autoEndRound() && roundEnd && this.autoEndedFor !== roundEnd) {
+    const graceMs = this.isHost ? 0 : GameRoomComponent.PLAYER_END_ROUND_GRACE_MS;
+    const pastGrace = roundEnd !== null && now >= Date.parse(roundEnd) + graceMs;
+    if (clock.state === 'ended' && pastGrace && this.chrome.autoEndRound() && roundEnd && this.autoEndedFor !== roundEnd) {
       this.autoEndedFor = roundEnd;
       this.zone.run(() => void this.stateService.endRound().then(ended => {
         if (!ended && this.autoEndedFor === roundEnd) this.autoEndedFor = null;

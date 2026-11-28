@@ -77,13 +77,13 @@
                                     {{ res.word }}
                                 </span>
                                 <div class="d-flex gap-1 mt-1">
-                                    <span class="badge-tag bg-warning text-dark" *ngIf="!res.isOnGrid">Not on
+                                    <span class="badge-tag tag-warning" *ngIf="!res.isOnGrid">Not on
                                         Grid</span>
-                                    <span class="badge-tag bg-danger"
+                                    <span class="badge-tag tag-danger"
                                         *ngIf="!res.isInDictionary && !res.isHostValidated">Unknown</span>
-                                    <span class="badge-tag bg-success" *ngIf="res.isHostValidated">Host Accepted</span>
-                                    <span class="badge-tag bg-danger" *ngIf="res.isHostRejected">Host Rejected</span>
-                                    <span class="badge-tag bg-secondary"
+                                    <span class="badge-tag tag-success" *ngIf="res.isHostValidated">Host Accepted</span>
+                                    <span class="badge-tag tag-danger" *ngIf="res.isHostRejected">Host Rejected</span>
+                                    <span class="badge-tag tag-secondary"
                                         *ngIf="res.isDuplicate && !res.isHostRejected && !res.isHostValidated">Duplicate</span>
                                 </div>
                             </div>

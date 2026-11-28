@@ -55,67 +55,116 @@ describe('BabbleHandComponent', () => {
       expect(component.gridChars[0]).toBe('A');
     });
 
-    it('should add letter on tile tap', () => {
-      component.addLetter('A');
-      component.addLetter('B');
-      expect(component.currentWord).toBe('AB');
+    // Board ABCD / EFGH / IJKL / MNOP: index 0 is A, 1 is B, 5 is F.
+    it('traces touching tiles into a word and lights them up', () => {
+      component.addLetter(5);
+      component.addLetter(0);
+      component.addLetter(1);
+      expect(component.currentWord).toBe('FAB');
+      expect(component.path).toEqual([5, 0, 1]);
+      expect(component.isPathEnd(1)).toBeTrue();
     });
 
-    it('should handle Qu when tapping Q', () => {
-      component.addLetter('Q');
-      expect(component.currentWord).toBe('QU');
+    it('refuses a tile that does not touch the last one, and says why', () => {
+      component.addLetter(0);
+      component.addLetter(3);
+      expect(component.currentWord).toBe('A');
+      expect(component.feedback?.text).toContain('touches the last one');
     });
 
-    it('should backspace single letter and QU digraph', () => {
-      component.currentWord = 'ABC';
-      component.backspace();
+    it('refuses a tile already used in the word', () => {
+      component.addLetter(0);
+      component.addLetter(1);
+      component.addLetter(0);
       expect(component.currentWord).toBe('AB');
+      expect(component.feedback?.text).toContain('only be used once');
+    });
 
-      component.currentWord = 'AQU';
+    it('undoes the last tile when it is tapped again', () => {
+      component.addLetter(0);
+      component.addLetter(1);
+      component.addLetter(1);
+      expect(component.currentWord).toBe('A');
+      expect(component.path).toEqual([0]);
+    });
+
+    it('reads a Q tile as QU', () => {
+      component.room = { ...component.room!, gameData: { grid: 'QUITABCDEFGHIJKL' } };
+      component.ngOnChanges({ room: {} as any });
+      component.addLetter(0);
+      component.addLetter(1);
+      expect(component.currentWord).toBe('QUU');
+    });
+
+    it('lights up a typed word that the board can make', () => {
+      component.onWordTyped('fab');
+      expect(component.path).toEqual([5, 0, 1]);
+      component.onWordTyped('zzz');
+      expect(component.path).toEqual([]);
+    });
+
+    it('backspaces a traced tile, and typed letters including QU', () => {
+      component.addLetter(0);
+      component.addLetter(1);
       component.backspace();
       expect(component.currentWord).toBe('A');
+      expect(component.path).toEqual([0]);
+
+      component.currentWord = 'XQU';
+      component.backspace();
+      expect(component.currentWord).toBe('X');
     });
 
     it('should clear current word', () => {
       component.currentWord = 'HELLO';
+      component.path = [0];
       component.clearWord();
       expect(component.currentWord).toBe('');
+      expect(component.path).toEqual([]);
     });
   });
 
   describe('Word Submission', () => {
-    beforeEach(() => {
+    it('submits a word on the board, clears the input and confirms it', () => {
+      component.currentWord = 'fab';
+      component.submitWord();
+
+      expect(mockSignalRService.submitAnswers).toHaveBeenCalledWith(['FAB']);
+      expect(component.foundWords).toContain('FAB');
+      expect(component.currentWord).toBe('');
+      expect(component.feedback).toEqual({ text: 'Added FAB.', tone: 'ok' });
     });
 
-    it('should submit valid word and clear input', () => {
+    it('keeps a word that is not on the board off the list and says so', () => {
       component.currentWord = 'apple';
       component.submitWord();
 
-      expect(mockSignalRService.submitAnswers).toHaveBeenCalledWith(['APPLE']);
-      expect(component.foundWords).toContain('APPLE');
-      expect(component.currentWord).toBe('');
+      expect(mockSignalRService.submitAnswers).not.toHaveBeenCalled();
+      expect(component.foundWords.length).toBe(0);
+      expect(component.feedback?.text).toContain("isn't on the board");
     });
 
     it('should NOT submit words shorter than 3 letters', () => {
-      component.currentWord = 'at';
+      component.currentWord = 'ab';
       component.submitWord();
 
       expect(mockSignalRService.submitAnswers).not.toHaveBeenCalled();
       expect(component.foundWords.length).toBe(0);
     });
 
-    it('should NOT submit duplicate words', () => {
-      component.foundWords = ['APPLE'];
-      component.currentWord = 'apple';
+    it('tells the player when a word is already on their list', () => {
+      component.foundWords = ['FAB'];
+      component.currentWord = 'fab';
       component.submitWord();
 
       expect(mockSignalRService.submitAnswers).not.toHaveBeenCalled();
       expect(component.foundWords.length).toBe(1);
+      expect(component.feedback?.text).toBe('You already have FAB.');
     });
 
     it('should NOT submit word when paused or blurred', () => {
       component.room = { ...component.room!, isPaused: true };
-      component.currentWord = 'BANANA';
+      component.currentWord = 'FAB';
       component.submitWord();
 
       expect(mockSignalRService.submitAnswers).not.toHaveBeenCalled();

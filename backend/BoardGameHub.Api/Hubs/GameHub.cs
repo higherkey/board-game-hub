@@ -540,7 +540,9 @@ public class GameHub : Hub
 
             var existingRoom = _roomService.GetRoom(roomCode);
             if (existingRoom == null) return;
-            EnsureHost(existingRoom);
+            // The host ends rounds. Once a round's time is up anyone seated may end it too,
+            // so a dropped host can't leave the table stuck at 00:00.
+            if (!IsTimedOutRoundMember(existingRoom)) EnsureHost(existingRoom);
 
             var room = await _roomService.CalculateRoundScores(roomCode.Trim().ToUpperInvariant());
 
@@ -779,6 +781,13 @@ public class GameHub : Hub
         if (!string.IsNullOrEmpty(claimId)) return claimId;
         return string.IsNullOrWhiteSpace(guestId) ? null : "guest:" + guestId.Trim();
     }
+
+    private bool IsTimedOutRoundMember(Room room) =>
+        room.State == GameState.Playing
+        && !room.IsPaused
+        && room.RoundEndTime is { } end
+        && DateTime.UtcNow >= end
+        && room.Players.Any(p => p.ConnectionId == Context.ConnectionId);
 
     private void EnsureHost(Room room)
     {
