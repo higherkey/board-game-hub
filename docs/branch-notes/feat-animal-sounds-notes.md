@@ -10,6 +10,7 @@ Adds Animal Sounds, an original family party game for 2 to 12 players. Each turn
 - Barn: every right tap adds one animal. The goal is 60% of every possible right tap; filling it is a shared win shown on every device.
 - The noisemaker may swap an animal they don't know once per turn, before anyone taps.
 - GameType value 21 was agreed with the Hot Potato (19), Picture Bingo (20) and co-op control panel (22) branches being built at the same time.
+- The home shelf e2e test hard-coded five games; Animal Sounds makes six, so it now counts playable games from the bundled catalogue (capped at six, like the home page).
 - Pictures are emoji; nothing is drawn or copied from another game.
 - The migration, designer and snapshot were written by hand and the catalogue regenerated with a script that reproduces CatalogueExport's hash (no .NET SDK in the build environment). CI builds and tests them.
 
