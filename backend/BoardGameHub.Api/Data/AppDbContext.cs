@@ -94,7 +94,7 @@ public class AppDbContext : IdentityDbContext<User>
             .OnDelete(DeleteBehavior.SetNull);
 
         // Seed Games
-        builder.Entity<GameDefinition>().HasData(
+        builder.Entity<GameDefinition>().HasData(WithKidsTag(
             new GameDefinition 
             {
                 Id = "Scatterbrain", 
@@ -264,6 +264,27 @@ public class AppDbContext : IdentityDbContext<User>
                 MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Cooperative,Party,Real-Time,Family",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             }
-        );
+        ));
+    }
+
+    /// <summary>
+    /// Games little kids can play: no reading needed, or an adult can help. Each gets the Kids tag,
+    /// which the shelf groups into its Little kids playlist. To tag a game, add its Id here, add a
+    /// migration, and run npm run catalogue:generate.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> KidsGameIds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "AnimalSounds", "CauldronChaos", "Farkle", "FourInARow", "HotPotato", "PictureBingo", "Pictophone", "Warships"
+    };
+
+    internal const string KidsTag = "Kids";
+
+    private static GameDefinition[] WithKidsTag(params GameDefinition[] games)
+    {
+        foreach (var game in games.Where(g => KidsGameIds.Contains(g.Id)))
+        {
+            game.Tags = string.IsNullOrEmpty(game.Tags) ? KidsTag : $"{game.Tags},{KidsTag}";
+        }
+        return games;
     }
 }
