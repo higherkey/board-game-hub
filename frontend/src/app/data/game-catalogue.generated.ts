@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "7fe5ad7acfec83787c041b635e342a64bb97b5893d398d6ee085917c53aef268",
-  "generatedAt": "2026-11-29T04:12:22.7666273+00:00",
+  "version": "031d340e18decf62a43815381bffaead7124838c7eb4183a500a5e8992faf4c2",
+  "generatedAt": "2026-11-29T21:30:04.1803420+00:00",
   "games": [
     {
       "id": "Babble",
@@ -104,7 +104,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 8,
       "complexity": 1,
       "averagePlayTime": 20,
-      "tags": "Dice,Party,Luck",
+      "tags": "Dice,Party,Luck,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -134,7 +134,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 2,
       "complexity": 1,
       "averagePlayTime": 5,
-      "tags": "Strategy,Classic,Family",
+      "tags": "Strategy,Classic,Family,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -209,7 +209,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 12,
       "complexity": 1,
       "averagePlayTime": 30,
-      "tags": "Drawing,Party,Humor",
+      "tags": "Drawing,Party,Humor,Kids",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
       "settingsMetadataJson": null
@@ -344,7 +344,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 2,
       "complexity": 2,
       "averagePlayTime": 15,
-      "tags": "Strategy,Combat",
+      "tags": "Strategy,Combat,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null

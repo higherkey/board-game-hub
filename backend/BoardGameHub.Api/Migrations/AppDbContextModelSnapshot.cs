@@ -269,7 +269,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Warships",
                             Status = 2,
-                            Tags = "Strategy,Combat",
+                            Tags = "Strategy,Combat,Kids",
                             TimerType = 0
                         },
                         new
@@ -284,7 +284,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Four in a Row",
                             Status = 1,
-                            Tags = "Strategy,Classic,Family",
+                            Tags = "Strategy,Classic,Family,Kids",
                             TimerType = 0
                         },
                         new
@@ -314,7 +314,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 4,
                             Name = "Pictophone",
                             Status = 2,
-                            Tags = "Drawing,Party,Humor",
+                            Tags = "Drawing,Party,Humor,Kids",
                             TimerType = 2
                         },
                         new
@@ -434,7 +434,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 1,
                             Name = "Farkle",
                             Status = 1,
-                            Tags = "Dice,Party,Luck",
+                            Tags = "Dice,Party,Luck,Kids",
                             TimerType = 0
                         },
                         new

@@ -135,12 +135,12 @@ public class AppDbContext : IdentityDbContext<User>
 
             new GameDefinition { 
                 Id = "Warships", Name = "Warships", Icon = "🚢", Description = "Sink your opponent's fleet before they sink yours.", Status = GameStatus.InDevelopment,
-                MinPlayers = 2, MaxPlayers = 2, Complexity = 2, AveragePlayTime = 15, Tags = "Strategy,Combat",
+                MinPlayers = 2, MaxPlayers = 2, Complexity = 2, AveragePlayTime = 15, Tags = "Strategy,Combat,Kids",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
                 Id = "FourInARow", Name = "Four in a Row", Icon = "🔴", Description = "Drop discs in turn and line up four before your rival does.", Status = GameStatus.Testing,
-                MinPlayers = 2, MaxPlayers = 2, Complexity = 1, AveragePlayTime = 5, Tags = "Strategy,Classic,Family",
+                MinPlayers = 2, MaxPlayers = 2, Complexity = 1, AveragePlayTime = 5, Tags = "Strategy,Classic,Family,Kids",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
 
@@ -153,7 +153,7 @@ public class AppDbContext : IdentityDbContext<User>
             },
             new GameDefinition { 
                 Id = "Pictophone", Name = "Pictophone", Icon = "🎨", Description = "Telephone with drawings.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor",
+                MinPlayers = 4, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor,Kids",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 60
             },
             new GameDefinition { 
@@ -195,7 +195,7 @@ public class AppDbContext : IdentityDbContext<User>
             // Backlog (Conceptual Games)
             new GameDefinition { 
                 Id = "Farkle", Name = "Farkle", Icon = "🎲", Description = "Push your luck with six dice to score 10,000 points!", Status = GameStatus.Testing,
-                MinPlayers = 1, MaxPlayers = 8, Complexity = 1, AveragePlayTime = 20, Tags = "Dice,Party,Luck",
+                MinPlayers = 1, MaxPlayers = 8, Complexity = 1, AveragePlayTime = 20, Tags = "Dice,Party,Luck,Kids",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 

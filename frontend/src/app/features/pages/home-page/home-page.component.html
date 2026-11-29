@@ -59,6 +59,7 @@
 <section class="home-shelf" aria-labelledby="shelf-heading">
     <div class="home-shelf-head">
         <h2 class="home-section-title" id="shelf-heading">Take a game off the shelf</h2>
+        <a routerLink="/shelf" [queryParams]="{ list: 'kids' }" class="home-shelf-all home-shelf-kids">Games for little kids</a>
         <a routerLink="/shelf" class="home-shelf-all">See the whole shelf</a>
     </div>
     <div class="home-shelf-unit">
