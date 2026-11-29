@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { GameDataService, GameDefinition } from '../../../services/game-data.service';
 import { GameBoxComponent, gameBoxTheme, playerRange } from '../../../shared/components/game-box/game-box.component';
 import { gameSlug } from '../../../shared/game-slug';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { GAME_STATUS, GAME_STATUS_ORDER, canHost, isPlayable, statusRank } from '../../../shared/game-status';
+import { KIDS_TAG, hasTag as gameHasTag, isKidsGame } from '../../../shared/game-tags';
 
 type Length = 'short' | 'mid' | 'long';
 type Sort = 'status' | 'name' | 'time';
@@ -17,11 +18,11 @@ interface Playlist {
     test: (g: GameDefinition) => boolean;
 }
 
-const hasTag = (...tags: string[]) => (g: GameDefinition) =>
-    (g.tags ?? '').split(',').some(t => tags.includes(t.trim()));
+const hasTag = (...tags: string[]) => (g: GameDefinition) => gameHasTag(g, ...tags);
 
 /** Ready-made picks, built from data every game already has. */
 const PLAYLISTS: Playlist[] = [
+    { id: 'kids', title: 'Little kids', theme: 0, test: hasTag(KIDS_TAG) },
     { id: 'two', title: 'Good with 2', theme: 1, test: g => g.minPlayers <= 2 && g.maxPlayers >= 2 },
     { id: 'big', title: 'Big groups, 6 or more', theme: 2, test: g => g.maxPlayers >= 6 },
     { id: 'dice', title: 'Dice games', theme: 4, test: hasTag('Dice') },
@@ -50,6 +51,7 @@ const SHELF_STATUSES = new Set<string>(GAME_STATUS_ORDER);
 export class GamesComponent implements OnInit {
     private readonly destroyRef = inject(DestroyRef);
     private readonly gameDataService = inject(GameDataService);
+    private readonly route = inject(ActivatedRoute);
 
     @ViewChild('searchInput') private readonly searchInput?: ElementRef<HTMLInputElement>;
 
@@ -122,6 +124,9 @@ export class GamesComponent implements OnInit {
     });
 
     ngOnInit(): void {
+        // /shelf?list=kids opens a playlist straight away, so other pages can link to it.
+        const list = this.route.snapshot.queryParamMap.get('list');
+        if (list && PLAYLISTS.some(p => p.id === list)) this.playlistId.set(list);
         this.gameDataService.games$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(games => {
             if (games) this.games.set(games);
         });
@@ -164,6 +169,10 @@ export class GamesComponent implements OnInit {
 
     protected fit(g: GameDefinition): string {
         return `${playerRange(g)}, ${g.averagePlayTime} min`;
+    }
+
+    protected isKids(g: GameDefinition): boolean {
+        return isKidsGame(g);
     }
 
     protected isPlayable(g: GameDefinition): boolean {

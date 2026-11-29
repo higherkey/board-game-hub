@@ -319,6 +319,9 @@
     &:hover { color: var(--accent-dark); }
 }
 
+/* The kids link takes the push to the right; the whole-shelf link sits beside it. */
+.home-shelf-kids + .home-shelf-all { margin-inline-start: 0; }
+
 /* Boxes stand on a ledge. Narrow screens scroll the row sideways instead of shrinking the boxes. */
 .home-shelf-row {
     display: flex;

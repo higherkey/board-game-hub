@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { GamesComponent } from './games.component';
 import { GameDataService } from '../../../services/game-data.service';
@@ -17,7 +18,7 @@ describe('GamesComponent', () => {
       games$: of([
         game('Yacht', 'Testing', 1, 8, 30, 'Dice,Strategy'),
         game('Babble', 'Testing', 1, 8, 10, 'Word,Puzzle', 'Find words on a grid'),
-        game('Warships', 'InDevelopment', 2, 2, 15, 'Strategy'),
+        game('Warships', 'InDevelopment', 2, 2, 15, 'Strategy,Kids'),
         game('Terminal', 'Backlog', 2, 5, 20, 'Cooperative')
       ]),
       refreshGames: jasmine.createSpy('refreshGames')
@@ -83,7 +84,7 @@ describe('GamesComponent', () => {
   it('filters by player count with a pressed state and a removable chip', () => {
     click('.shelf-option--count', '2');
     expect(el.querySelector('.shelf-option--count[aria-pressed=true]')?.textContent?.trim()).toBe('2');
-    expect(names()).toEqual(['Babble', 'Yacht', 'Warships']);
+    expect(names()).toEqual(['Babble', 'Yacht', 'Warships', 'Terminal']);
 
     click('.shelf-option--count', '8+');
     expect(names()).toEqual(['Babble', 'Yacht']);
@@ -105,7 +106,7 @@ describe('GamesComponent', () => {
     click('.shelf-option', 'Under 15 min');
     expect(names()).toEqual(['Babble']);
     click('.shelf-option', '15 to 30 min');
-    expect(names()).toEqual(['Yacht', 'Warships']);
+    expect(names()).toEqual(['Yacht', 'Warships', 'Terminal']);
     click('.shelf-option', 'Longer');
     expect(names()).toEqual([]);
     expect(el.querySelector('.shelf-empty')).not.toBeNull();
@@ -123,14 +124,14 @@ describe('GamesComponent', () => {
     select.value = 'name';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(names()).toEqual(['Babble', 'Warships', 'Yacht']);
+    expect(names()).toEqual(['Babble', 'Terminal', 'Warships', 'Yacht']);
 
     select.value = 'time';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(names()).toEqual(['Babble', 'Warships', 'Yacht']);
+    expect(names()).toEqual(['Babble', 'Warships', 'Terminal', 'Yacht']);
     click('.shelf-option--count', '2');
-    expect(names()).toEqual(['Babble', 'Warships', 'Yacht']);
+    expect(names()).toEqual(['Babble', 'Warships', 'Terminal', 'Yacht']);
   });
 
   it('jumps to search on "/" unless the visitor is already typing', () => {
@@ -150,9 +151,54 @@ describe('GamesComponent', () => {
     expect(withCtrl.defaultPrevented).toBeFalse();
   });
 
+  it('groups kids games in a Little kids playlist and badges them', () => {
+    const lists = [...el.querySelectorAll('.shelf-playlist-title')].map(t => t.textContent?.trim());
+    expect(lists[0]).toBe('Little kids');
+    const badged = [...el.querySelectorAll('.game-card')]
+      .filter(card => card.querySelector('.shelf-kids'))
+      .map(card => card.querySelector('.gb-title')?.textContent?.trim());
+    expect(badged).toEqual(['Warships']);
+
+    click('.shelf-playlist', 'Little kids');
+    expect(names()).toEqual(['Warships']);
+    expect(el.querySelector('.shelf-chip')?.textContent).toContain('Little kids');
+    expect(el.querySelector('.shelf-result .shelf-kids')?.textContent?.trim()).toBe('For little kids');
+  });
+
   it('offers to host playable games and to try coming-soon games early', () => {
     click('.shelf-option--count', '2');
     const actions = [...el.querySelectorAll('.shelf-host')].map(a => a.textContent?.trim());
     expect(actions).toEqual(['Host', 'Host', 'Try it early']);
+  });
+});
+
+describe('GamesComponent opened from a link', () => {
+  const games = [
+    game('Yacht', 'Testing', 1, 8, 30, 'Dice,Strategy'),
+    game('FourInARow', 'Testing', 2, 2, 5, 'Strategy,Kids')
+  ];
+
+  const open = async (url: string) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'shelf', component: GamesComponent }]),
+        { provide: GameDataService, useValue: { games$: of(games), refreshGames: jasmine.createSpy('refreshGames') } }
+      ]
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url, GamesComponent);
+    harness.detectChanges();
+    return harness.routeNativeElement as HTMLElement;
+  };
+
+  it('opens the Little kids playlist from ?list=kids', async () => {
+    const el = await open('/shelf?list=kids');
+    expect([...el.querySelectorAll('.game-card .gb-title')].map(t => t.textContent?.trim())).toEqual(['FourInARow']);
+    expect(el.querySelector('.shelf-chip')?.textContent).toContain('Little kids');
+  });
+
+  it('ignores a playlist it does not know', async () => {
+    const el = await open('/shelf?list=nope');
+    expect(el.querySelector('#shelf-lists')).not.toBeNull();
   });
 });

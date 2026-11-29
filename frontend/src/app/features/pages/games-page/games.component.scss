@@ -427,6 +427,16 @@
     white-space: nowrap;
 }
 
+.shelf-kids {
+    align-self: flex-start;
+    padding: 0.1rem var(--space-sm);
+    border: 2px solid var(--primary);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
 /* ---------- Search results ---------- */
 .shelf-results-head { align-items: center; }
 

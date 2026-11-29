@@ -102,6 +102,9 @@
                         </a>
                         <span class="shelf-fit">{{ fit(game) }}</span>
                         <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
+                        @if (isKids(game)) {
+                            <span class="shelf-kids">For little kids</span>
+                        }
                     </li>
                 }
             </ul>
@@ -135,6 +138,9 @@
                         <div class="shelf-result-text">
                             <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
                             <p class="shelf-fit">{{ fit(game) }}</p>
+                            @if (isKids(game)) {
+                                <span class="shelf-kids">For little kids</span>
+                            }
                             <p class="shelf-desc">{{ game.description }}</p>
                             <div class="shelf-result-actions">
                                 @if (canHost(game)) {
