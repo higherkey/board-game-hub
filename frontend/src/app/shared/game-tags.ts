@@ -2,7 +2,7 @@ import { GameDefinition } from '../services/game-data.service';
 
 /**
  * Tag for games little kids can play (no reading needed, or an adult can help).
- * To tag a game, add "Kids" to its Tags in AppDbContext seeds (with a migration),
+ * To tag a game, add its Id to KidsGameIds in AppDbContext (with a migration),
  * then run npm run catalogue:generate. The shelf picks it up from there.
  */
 export const KIDS_TAG = 'Kids';

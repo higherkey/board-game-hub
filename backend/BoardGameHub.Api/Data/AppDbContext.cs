@@ -94,7 +94,7 @@ public class AppDbContext : IdentityDbContext<User>
             .OnDelete(DeleteBehavior.SetNull);
 
         // Seed Games
-        builder.Entity<GameDefinition>().HasData(
+        builder.Entity<GameDefinition>().HasData(WithKidsTag(
             new GameDefinition 
             {
                 Id = "Scatterbrain", 
@@ -135,12 +135,12 @@ public class AppDbContext : IdentityDbContext<User>
 
             new GameDefinition { 
                 Id = "Warships", Name = "Warships", Icon = "🚢", Description = "Sink your opponent's fleet before they sink yours.", Status = GameStatus.InDevelopment,
-                MinPlayers = 2, MaxPlayers = 2, Complexity = 2, AveragePlayTime = 15, Tags = "Strategy,Combat,Kids",
+                MinPlayers = 2, MaxPlayers = 2, Complexity = 2, AveragePlayTime = 15, Tags = "Strategy,Combat",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
                 Id = "FourInARow", Name = "Four in a Row", Icon = "🔴", Description = "Drop discs in turn and line up four before your rival does.", Status = GameStatus.Testing,
-                MinPlayers = 2, MaxPlayers = 2, Complexity = 1, AveragePlayTime = 5, Tags = "Strategy,Classic,Family,Kids",
+                MinPlayers = 2, MaxPlayers = 2, Complexity = 1, AveragePlayTime = 5, Tags = "Strategy,Classic,Family",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
 
@@ -153,7 +153,7 @@ public class AppDbContext : IdentityDbContext<User>
             },
             new GameDefinition { 
                 Id = "Pictophone", Name = "Pictophone", Icon = "🎨", Description = "Telephone with drawings.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor,Kids",
+                MinPlayers = 4, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 60
             },
             new GameDefinition { 
@@ -193,14 +193,14 @@ public class AppDbContext : IdentityDbContext<User>
             },
             new GameDefinition { 
                 Id = "HotPotato", Name = "Hot Potato", Icon = "🥔", Description = "Tap to toss the ticking potato before it pops! No reading needed.", Status = GameStatus.Testing,
-                MinPlayers = 2, MaxPlayers = 16, Complexity = 1, AveragePlayTime = 5, Tags = "Party,Family,Real-Time,Kids",
+                MinPlayers = 2, MaxPlayers = 16, Complexity = 1, AveragePlayTime = 5, Tags = "Party,Family,Real-Time",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
 
             // Backlog (Conceptual Games)
             new GameDefinition { 
                 Id = "Farkle", Name = "Farkle", Icon = "🎲", Description = "Push your luck with six dice to score 10,000 points!", Status = GameStatus.Testing,
-                MinPlayers = 1, MaxPlayers = 8, Complexity = 1, AveragePlayTime = 20, Tags = "Dice,Party,Luck,Kids",
+                MinPlayers = 1, MaxPlayers = 8, Complexity = 1, AveragePlayTime = 20, Tags = "Dice,Party,Luck",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
@@ -240,7 +240,7 @@ public class AppDbContext : IdentityDbContext<User>
             },
             new GameDefinition { 
                 Id = "PictureBingo", Name = "Picture Bingo", Icon = "🐮", Description = "Mark the animals and foods the TV calls. Spot them early for stars!", Status = GameStatus.Testing,
-                MinPlayers = 1, MaxPlayers = 16, Complexity = 1, AveragePlayTime = 15, Tags = "Family,Party,Pictures,Kids",
+                MinPlayers = 1, MaxPlayers = 16, Complexity = 1, AveragePlayTime = 15, Tags = "Family,Party,Pictures",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
@@ -256,14 +256,35 @@ public class AppDbContext : IdentityDbContext<User>
             },
             new GameDefinition {
                 Id = "AnimalSounds", Name = "Animal Sounds", Icon = "🐮", Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.", Status = GameStatus.Testing,
-                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Party,Family,Audio,Kids",
+                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Party,Family,Audio",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition {
                 Id = "CauldronChaos", Name = "Cauldron Chaos", Icon = "🧪", Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.", Status = GameStatus.Testing,
-                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Cooperative,Party,Real-Time,Family,Kids",
+                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Cooperative,Party,Real-Time,Family",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             }
-        );
+        ));
+    }
+
+    /// <summary>
+    /// Games little kids can play: no reading needed, or an adult can help. Each gets the Kids tag,
+    /// which the shelf groups into its Little kids playlist. To tag a game, add its Id here, add a
+    /// migration, and run npm run catalogue:generate.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> KidsGameIds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "AnimalSounds", "CauldronChaos", "Farkle", "FourInARow", "HotPotato", "PictureBingo", "Pictophone", "Warships"
+    };
+
+    internal const string KidsTag = "Kids";
+
+    private static GameDefinition[] WithKidsTag(params GameDefinition[] games)
+    {
+        foreach (var game in games.Where(g => KidsGameIds.Contains(g.Id)))
+        {
+            game.Tags = string.IsNullOrEmpty(game.Tags) ? KidsTag : $"{game.Tags},{KidsTag}";
+        }
+        return games;
     }
 }
