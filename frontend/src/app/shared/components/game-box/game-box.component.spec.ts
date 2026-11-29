@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GameBoxComponent, gameBoxArt, gameBoxTheme, playerRange } from './game-box.component';
+import { COVERS } from './game-box-covers';
+import { BUNDLED_GAME_CATALOGUE } from '../../../data/game-catalogue.generated';
 
 describe('GameBoxComponent', () => {
     let fixture: ComponentFixture<GameBoxComponent>;
@@ -20,11 +22,20 @@ describe('GameBoxComponent', () => {
         expect(el.querySelectorAll('.gb-cover polygon').length).toBe(5);
     });
 
-    it('gives every other game a stable tangram cover in one of the eight colours', () => {
-        const first = gameBoxArt('SushiTrain');
-        expect(gameBoxArt('SushiTrain')).toEqual(first);
+    it('gives every game on the shelf its own drawn cover', () => {
+        const ids = BUNDLED_GAME_CATALOGUE.games.map(g => g.id);
+        expect(ids.length).toBeGreaterThan(0);
+        for (const id of ids) {
+            expect(COVERS[id]).withContext(`${id} has no cover in game-box-covers.ts`).toBeDefined();
+            expect(gameBoxArt(id)).toBe(COVERS[id]);
+        }
+    });
+
+    it('gives a game without a drawn cover a stable tangram in one of the eight colours', () => {
+        const first = gameBoxArt('BrandNewGame');
+        expect(gameBoxArt('BrandNewGame')).toEqual(first);
         expect(first.shapes.length).toBe(7);
-        for (const id of ['SushiTrain', 'Wisecrack', 'Spectrum', 'x']) {
+        for (const id of ['BrandNewGame', 'AnotherGame', 'Mystery', 'x']) {
             const theme = gameBoxTheme(id);
             expect(theme).toBeGreaterThanOrEqual(0);
             expect(theme).toBeLessThan(8);
@@ -41,7 +52,7 @@ describe('GameBoxComponent', () => {
         expect([...render('Babble').querySelectorAll('.gb-letter')].map(t => t.textContent).join('')).toBe('BABLESORTWINGAME');
         expect(render('Warships').querySelector('circle.s-c')).not.toBeNull();
 
-        const turned = ['SushiTrain', 'Wisecrack', 'Spectrum', 'Terminal', 'Deepfake', 'Poppycock']
+        const turned = ['BrandNewGame', 'AnotherGame', 'Mystery', 'Placeholder', 'Unknown', 'NotYetDrawn', 'x', 'y']
             .find(id => gameBoxArt(id).turn);
         expect(turned).toBeDefined();
         expect(render(turned!).querySelector('.gb-cover g')?.getAttribute('transform')).toMatch(/^rotate\(\d+ 50 50\)$/);

@@ -56,13 +56,6 @@ describe('LandingPageComponent', () => {
     expect(component.featuredGames.map(g => g.id)).toEqual(['1', '2', '4', '5']);
   });
 
-  it('orders the shelf by id, whatever order the API returns', () => {
-    gamesSubject.next(['Yacht', 'Farkle', 'HotPotato', 'Babble', 'PictureBingo', 'AnimalSounds', 'CauldronChaos']
-      .map(id => ({ id, status: 'Testing' }) as any));
-    expect(component.featuredGames.map(g => g.id))
-      .toEqual(['AnimalSounds', 'Babble', 'CauldronChaos', 'Farkle', 'HotPotato', 'PictureBingo']);
-  });
-
   it('submits a typed room code when the expanded arrow is clicked', async () => {
     component.isCodeInputFocused = true;
     component.roomCode = 'ABCD';
@@ -120,6 +113,13 @@ describe('LandingPageComponent', () => {
     expect(el.querySelector('#shelf-heading')?.textContent).toBe('Take a game off the shelf');
     expect(el.querySelector('#how-heading')?.textContent).toContain('New to game night');
     expect(el.querySelectorAll('.home-shelf-item app-game-box').length).toBe(4);
+  });
+
+  it('links straight to the Little kids playlist on the shelf', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const link = el.querySelector<HTMLAnchorElement>('.home-shelf-kids');
+    expect(link?.textContent?.trim()).toBe('Games for little kids');
+    expect(link?.getAttribute('href')).toBe('/shelf?list=kids');
   });
 
   describe('toggleCodeEntry', () => {

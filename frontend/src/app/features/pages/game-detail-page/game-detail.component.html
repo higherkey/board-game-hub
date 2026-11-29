@@ -9,7 +9,7 @@
         <section class="gd-hero" aria-labelledby="gd-title">
             <app-game-box class="gd-box" [game]="g"></app-game-box>
             <div class="gd-intro">
-                <span class="gd-status" [class.is-playable]="playable()">{{ playable() ? 'Playable now' : 'Coming soon' }}</span>
+                <app-status-badge class="gd-status" [status]="g.status" size="lg"></app-status-badge>
                 <h1 class="gd-title" id="gd-title">{{ g.name }}</h1>
                 <p class="gd-desc">{{ g.description }}</p>
 
@@ -31,14 +31,18 @@
                 }
 
                 <div class="gd-actions">
-                    <a class="btn btn-primary gd-host" [routerLink]="['/game/create']" [queryParams]="{ gameType: g.id }">
-                        {{ playable() ? 'Host ' + g.name : 'Try it early' }}
-                    </a>
+                    @if (hostable()) {
+                        <a class="btn btn-primary gd-host" [routerLink]="['/game/create']" [queryParams]="{ gameType: g.id }">
+                            {{ playable() ? 'Host ' + g.name : 'Try it early' }}
+                        </a>
+                    }
                     <a class="btn btn-outline-primary gd-join" routerLink="/play">Join with a code</a>
                     <a class="gd-community" [routerLink]="['/social', g.id]">Talk about {{ g.name }}</a>
                 </div>
-                @if (!playable()) {
+                @if (g.status === 'InDevelopment') {
                     <p class="gd-early">This game is still being built. You can try it early, but expect rough edges.</p>
+                } @else if (g.status === 'Backlog') {
+                    <p class="gd-early">This game is coming soon. It isn't playable yet, so check back later.</p>
                 }
             </div>
         </section>
@@ -101,6 +105,7 @@
                             <a [routerLink]="['/shelf', slug(other.id)]" class="gd-box-link" [attr.aria-label]="other.name + ', game details'">
                                 <app-game-box [game]="other"></app-game-box>
                             </a>
+                            <app-status-badge class="gd-similar-status" [status]="other.status"></app-status-badge>
                         </li>
                     }
                 </ul>

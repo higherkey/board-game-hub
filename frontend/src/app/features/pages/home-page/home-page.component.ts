@@ -6,13 +6,14 @@ import { FormsModule } from '@angular/forms';
 import { HomeHeroComponent } from '../../../components/home-hero/home-hero.component';
 import { GameBoxComponent } from '../../../shared/components/game-box/game-box.component';
 import { gameSlug } from '../../../shared/game-slug';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { GameDataService, GameDefinition } from '../../../services/game-data.service';
 import { SignalRService } from '../../../services/signalr.service';
 
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, HomeHeroComponent, GameBoxComponent],
+  imports: [CommonModule, RouterModule, FormsModule, HomeHeroComponent, GameBoxComponent, StatusBadgeComponent],
   templateUrl: './home-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './home-page.component.scss'
@@ -115,12 +116,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     this.gameDataService.games$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(games => {
       if (games) {
         const visibleStatuses = new Set(['Deployed', 'Testing']);
-        // The API returns games in database order, where new games come last, while the
-        // bundled catalogue is sorted by id. Sort the same way so the shelf doesn't change
-        // once the API answers.
         this.featuredGames = games
           .filter(g => visibleStatuses.has(g.status))
-          .sort((a, b) => Number(a.id > b.id) - Number(a.id < b.id))
           .slice(0, 6);
       }
     });
