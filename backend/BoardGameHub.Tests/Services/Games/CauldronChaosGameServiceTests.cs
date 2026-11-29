@@ -121,7 +121,7 @@ public class CauldronChaosGameServiceTests
     }
 
     [Fact]
-    public async Task AllReaders_GetFiveNamedControlsAndOrdersForOtherPanels()
+    public async Task AllReaders_GetNamedControlsAndOrdersForOtherPanels()
     {
         var room = await Brewing(3, preset: "Readers");
         var state = State(room);
@@ -129,7 +129,7 @@ public class CauldronChaosGameServiceTests
         state.Target.Should().Be(9);
         foreach (var seat in state.Seats)
         {
-            seat.Controls.Should().HaveCount(CauldronRules.ReaderControls);
+            seat.Controls.Should().HaveCount(6);
             seat.Controls.Should().NotContain(c => c.Kind == CauldronControlKind.Picture);
             seat.Controls.Should().OnlyContain(c => c.Label.Contains(' '));
             seat.Order.Should().NotBeNull();
@@ -151,7 +151,7 @@ public class CauldronChaosGameServiceTests
         kids.Should().HaveCount(2);
         foreach (var kid in kids)
         {
-            kid.Controls.Should().HaveCount(CauldronRules.PictureControls).And.OnlyContain(c => c.Kind == CauldronControlKind.Picture && c.Emoji != "");
+            kid.Controls.Should().HaveCount(5).And.OnlyContain(c => c.Kind == CauldronControlKind.Picture && c.Emoji != "");
             kid.Order!.Kind.Should().Be(CauldronControlKind.Picture);
             kid.Order.IsPictureOrder.Should().BeTrue();
             kid.Order.Seconds.Should().Be(CauldronRules.PictureSeconds(1));
@@ -159,11 +159,63 @@ public class CauldronChaosGameServiceTests
         }
         foreach (var reader in readers)
         {
-            reader.Controls.Should().HaveCount(CauldronRules.ReaderControls);
-            reader.Controls.Count(c => c.Kind == CauldronControlKind.Picture).Should().Be(1);
+            reader.Controls.Should().HaveCount(6);
+            reader.Controls.Count(c => c.Kind == CauldronControlKind.Picture).Should().Be(3);
         }
         state.Seats.SelectMany(s => s.Controls).Where(c => c.Kind == CauldronControlKind.Picture)
             .Select(c => c.Emoji).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task TwoPlayers_OneReadingOnePictures_BothGetBigPanels()
+    {
+        var room = await Brewing(2, pictures: 1);
+        var state = State(room);
+        var kid = state.Seats.Single(s => !s.ReadsText);
+        var reader = state.Seats.Single(s => s.ReadsText);
+        kid.Controls.Should().HaveCount(6);
+        reader.Controls.Should().HaveCount(7);
+        // The picture player has three different pictures to call for on the reader's panel, not just one.
+        reader.Controls.Count(c => c.Kind == CauldronControlKind.Picture).Should().Be(3);
+        reader.Controls.Count(c => c.Kind != CauldronControlKind.Picture).Should().Be(4);
+        kid.Order!.OwnerId.Should().Be(reader.PlayerId);
+    }
+
+    [Fact]
+    public async Task BigGroups_GetSmallerPanels()
+    {
+        var readers = State(await Brewing(8, preset: "Readers"));
+        readers.Seats.Should().OnlyContain(s => s.Controls.Count == 4);
+        var kids = State(await Brewing(8, preset: "Pictures"));
+        kids.Seats.Should().OnlyContain(s => s.Controls.Count == 3);
+        kids.Seats.SelectMany(s => s.Controls).Select(c => c.Emoji).Should().OnlyHaveUniqueItems();
+    }
+
+    [Theory]
+    [InlineData(2, 7, 6)]
+    [InlineData(3, 6, 5)]
+    [InlineData(4, 6, 5)]
+    [InlineData(6, 5, 4)]
+    [InlineData(8, 4, 3)]
+    [InlineData(12, 4, 3)]
+    public void PanelSizes_ShrinkAsTheGroupGrows(int hands, int readerControls, int pictureControls)
+    {
+        CauldronRules.ReaderControls(hands).Should().Be(readerControls);
+        CauldronRules.PictureControls(hands).Should().Be(pictureControls);
+    }
+
+    [Theory]
+    [InlineData(2, 1, 1, 3)]
+    [InlineData(3, 1, 2, 3)]
+    [InlineData(3, 2, 1, 2)]
+    [InlineData(4, 2, 2, 3)]
+    [InlineData(10, 9, 1, 1)]
+    [InlineData(12, 6, 6, 2)]
+    [InlineData(4, 4, 0, 0)]
+    [InlineData(4, 0, 4, 0)]
+    public void ReaderPictureTiles_GiveEachPicturePlayerAFewToCall(int hands, int readers, int pictures, int expected)
+    {
+        CauldronRules.ReaderPictureTiles(hands, readers, pictures).Should().Be(expected);
     }
 
     [Fact]

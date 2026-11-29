@@ -85,6 +85,16 @@ public class GameHubTests
     }
 
     [Fact]
+    public void GetServerTime_ReturnsUtcUnixMilliseconds()
+    {
+        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var serverTime = _sut.GetServerTime();
+        var after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        Assert.InRange(serverTime, before, after);
+    }
+
+    [Fact]
     public async Task CreateRoom_ShouldCreateAndJoinGroupAndBroadcast()
     {
         // Arrange
