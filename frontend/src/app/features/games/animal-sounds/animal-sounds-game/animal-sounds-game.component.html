@@ -1,0 +1,97 @@
+<!-- Animal Sounds: the Table is the barn and the stage; a phone is the secret card or the picture grid. -->
+<section class="animal-game" [class.is-table]="isScreen" *ngIf="state as s">
+
+    <!-- The shared barn: one animal joins for every right tap. -->
+    <div class="barn" [class.is-full]="s.barnFull" role="group" aria-label="The barn">
+        <div class="barn-head">
+            <span class="barn-title">🏠 The barn</span>
+            <span class="barn-count">{{ s.barnFull ? 'Full! Everyone wins!' : s.barnCount + ' of ' + s.barnGoal }}</span>
+        </div>
+        <div class="barn-meter" role="progressbar" aria-label="Barn filled" [attr.aria-valuenow]="barnPercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="barn-fill" [style.inline-size.%]="barnPercent"></div>
+        </div>
+        <div class="barn-animals" *ngIf="isScreen && s.barn.length" aria-hidden="true">
+            <span *ngFor="let emoji of s.barn">{{ emoji }}</span>
+        </div>
+    </div>
+
+    <!-- Each phone picks its size; Little is for kids who can't read yet. -->
+    <div class="level-picker" *ngIf="!isScreen && s.phase !== 'GameOver'" role="group" aria-label="Picture size">
+        <button type="button" class="level-btn" [class.is-on]="level === 'Little'" [attr.aria-pressed]="level === 'Little'" (click)="setLevel('Little')">🐣 Little</button>
+        <button type="button" class="level-btn" [class.is-on]="level === 'Big'" [attr.aria-pressed]="level === 'Big'" (click)="setLevel('Big')">🦁 Big</button>
+    </div>
+
+    <div class="twist" *ngIf="s.phase === 'Performing' && s.twist" role="note">
+        <span class="twist-emoji" aria-hidden="true">{{ s.twist.emoji }}</span>
+        <span><strong>Twist!</strong> {{ s.twist.text }}</span>
+    </div>
+
+    <!-- PERFORMING -->
+    <ng-container *ngIf="s.phase === 'Performing'">
+        <!-- The noisemaker's secret card. -->
+        <div class="secret" *ngIf="isNoisemaker">
+            <p class="lead">Make this noise!</p>
+            <div class="secret-animal" aria-live="polite">
+                <span class="big-emoji" aria-hidden="true">{{ s.animal?.emoji }}</span>
+                <span class="animal-name">{{ s.animal?.name }}</span>
+            </div>
+            <p class="hint">Keep your screen hidden. {{ tappedCount }} of {{ guesserCount }} tapped.</p>
+        </div>
+
+        <!-- The Table: who's performing and how many have tapped. -->
+        <div class="stage" *ngIf="isScreen">
+            <p class="stage-title">🎤 {{ noisemakerName }} is making a noise!</p>
+            <p class="stage-sub">Tap the animal on your phone. {{ tappedCount }} of {{ guesserCount }} tapped.</p>
+        </div>
+
+        <!-- A guesser's picture grid. -->
+        <ng-container *ngIf="!isScreen && !isNoisemaker">
+            <p class="lead">{{ myGuess ? 'Locked in! Waiting for the others…' : 'Listen to ' + noisemakerName + ', then tap the animal!' }}</p>
+            <div class="grid" *ngIf="myOptions.length; else joinTurn" [class.is-little]="level === 'Little'">
+                <button type="button" class="pick" *ngFor="let a of myOptions"
+                    [class.is-picked]="myGuess === a.id" [class.is-dim]="!!myGuess && myGuess !== a.id"
+                    [disabled]="!!myGuess" [attr.aria-label]="a.name" (click)="guess(a)">
+                    <span class="pick-emoji" aria-hidden="true">{{ a.emoji }}</span>
+                    <span class="pick-name" *ngIf="level === 'Big'">{{ a.name }}</span>
+                </button>
+            </div>
+            <ng-template #joinTurn><p class="hint">Pick Little or Big above to join this turn.</p></ng-template>
+        </ng-container>
+
+        <div class="turn-actions" *ngIf="canRunTurn">
+            <button type="button" class="btn btn-outline-secondary fw-bold" *ngIf="canSwap" (click)="swap()">Don't know it? Swap</button>
+            <button type="button" class="btn btn-primary fw-bold" (click)="reveal()">Reveal the animal</button>
+        </div>
+    </ng-container>
+
+    <!-- REVEAL -->
+    <ng-container *ngIf="s.phase === 'Reveal'">
+        <div class="reveal" aria-live="polite">
+            <span class="big-emoji" aria-hidden="true">{{ s.animal?.emoji }}</span>
+            <p class="stage-title">It was a {{ s.animal?.name }}!</p>
+            <p class="stage-sub" *ngIf="!isScreen && !isNoisemaker">
+                {{ gotItRight ? 'You got it! +' + myTurnPoints : (myGuess ? 'Not this time.' : 'You didn’t tap this time.') }}
+            </p>
+            <p class="stage-sub" *ngIf="isNoisemaker">{{ myTurnPoints ? 'Great noise! +' + myTurnPoints : 'Nobody got it this time.' }}</p>
+            <p class="stage-sub" *ngIf="isScreen">{{ s.lastCorrect.length ? 'Got it: ' + correctNames : 'Nobody got it this time.' }}</p>
+        </div>
+        <div class="turn-actions" *ngIf="canRunTurn">
+            <button type="button" class="btn btn-primary fw-bold" (click)="next()">{{ isLastTurn ? 'Finish' : 'Next animal' }}</button>
+        </div>
+    </ng-container>
+
+    <!-- GAME OVER -->
+    <ng-container *ngIf="s.phase === 'GameOver'">
+        <div class="reveal">
+            <span class="big-emoji" aria-hidden="true">{{ s.barnFull ? '🎉' : '🐾' }}</span>
+            <p class="stage-title">{{ s.barnFull ? 'You filled the barn together!' : 'The barn got ' + s.barnCount + ' of ' + s.barnGoal + ' animals.' }}</p>
+        </div>
+        <div class="turn-actions" *ngIf="isHost">
+            <button type="button" class="btn btn-primary fw-bold" [disabled]="rematchPending" (click)="playAgain()">Play again</button>
+        </div>
+    </ng-container>
+
+    <app-tableau-ring class="animal-players" [entries]="entries" label="Players"></app-tableau-ring>
+</section>
+
+<ng-template #rules><app-animal-sounds-rules /></ng-template>

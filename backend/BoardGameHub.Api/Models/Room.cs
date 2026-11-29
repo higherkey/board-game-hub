@@ -192,5 +192,6 @@ public enum GameType
     CloverMinded = 16,
     Farkle = 17,
     Yacht = 18,
+    AnimalSounds = 21,
     CauldronChaos = 22
 }

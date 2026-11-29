@@ -575,6 +575,21 @@ namespace BoardGameHub.Api.Migrations
                         },
                         new
                         {
+                            Id = "AnimalSounds",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+                            Icon = "🐮",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Animal Sounds",
+                            Status = 1,
+                            Tags = "Party,Family,Audio",
+                            TimerType = 0
+                        },
+                        new
+                        {
                             Id = "CauldronChaos",
                             AveragePlayTime = 15,
                             Complexity = 1,

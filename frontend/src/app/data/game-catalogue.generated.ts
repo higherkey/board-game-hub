@@ -1,9 +1,24 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "0862f49a4ab42e9e14cf32c1d5bb6fc9fac1f6231da45fefb9c11a7eaeb1a9d7",
-  "generatedAt": "2026-11-29T21:45:00.0000000+00:00",
+  "version": "aa53d3a5e28a748781f78f5f82da5274c1c02aa6d1bd05b77bd817903e211247",
+  "generatedAt": "2026-11-29T22:05:57.1077501+00:00",
   "games": [
+    {
+      "id": "AnimalSounds",
+      "name": "Animal Sounds",
+      "icon": "\uD83D\uDC2E",
+      "description": "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 12,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Party,Family,Audio",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
+      "settingsMetadataJson": null
+    },
     {
       "id": "Babble",
       "name": "Babble",
