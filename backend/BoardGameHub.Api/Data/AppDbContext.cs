@@ -191,6 +191,11 @@ public class AppDbContext : IdentityDbContext<User>
                 MinPlayers = 2, MaxPlayers = 4, Complexity = 2, AveragePlayTime = 20, Tags = "Cooperative,Card Game,Social",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
+            new GameDefinition { 
+                Id = "HotPotato", Name = "Hot Potato", Icon = "🥔", Description = "Tap to toss the ticking potato before it pops! No reading needed.", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 16, Complexity = 1, AveragePlayTime = 5, Tags = "Party,Family,Real-Time",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
+            },
 
             // Backlog (Conceptual Games)
             new GameDefinition { 

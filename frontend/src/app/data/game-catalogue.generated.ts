@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "7fe5ad7acfec83787c041b635e342a64bb97b5893d398d6ee085917c53aef268",
-  "generatedAt": "2026-11-29T04:12:22.7666273+00:00",
+  "version": "05bc395da8bbbaaeb817a9b8853fb9b3972416870e54277dd891190995a62a3f",
+  "generatedAt": "2026-11-29T21:35:13.4039520+00:00",
   "games": [
     {
       "id": "Babble",
@@ -150,6 +150,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "complexity": 2,
       "averagePlayTime": 20,
       "tags": "Cooperative,Card Game,Social",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "HotPotato",
+      "name": "Hot Potato",
+      "icon": "\uD83E\uDD54",
+      "description": "Tap to toss the ticking potato before it pops! No reading needed.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 16,
+      "complexity": 1,
+      "averagePlayTime": 5,
+      "tags": "Party,Family,Real-Time",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null

@@ -424,6 +424,21 @@ namespace BoardGameHub.Api.Migrations
                         },
                         new
                         {
+                            Id = "HotPotato",
+                            AveragePlayTime = 5,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Tap to toss the ticking potato before it pops! No reading needed.",
+                            Icon = "🥔",
+                            MaxPlayers = 16,
+                            MinPlayers = 2,
+                            Name = "Hot Potato",
+                            Status = 1,
+                            Tags = "Party,Family,Real-Time",
+                            TimerType = 0
+                        },
+                        new
+                        {
                             Id = "Farkle",
                             AveragePlayTime = 20,
                             Complexity = 1,

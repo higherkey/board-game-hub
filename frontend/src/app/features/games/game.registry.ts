@@ -17,6 +17,7 @@ import { WisecrackPlayerComponent } from './wisecrack/wisecrack-player/wisecrack
 import { PictophoneGameComponent } from './pictophone/pictophone-game/pictophone-game.component';
 import { PictophoneHandComponent } from './pictophone/pictophone-hand/pictophone-hand.component';
 import { DeepfakeGameComponent } from './deepfake-game/deepfake-game/deepfake-game.component';
+import { HotPotatoComponent } from './hot-potato/hot-potato.component';
 import { SushiTrainComponent } from './sushi-train/sushi-train-game/sushi-train.component';
 import { FarkleTableComponent } from './farkle/farkle-table/farkle-table';
 import { FarkleHandComponent } from './farkle/farkle-hand/farkle-hand';
@@ -77,6 +78,10 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
     },
     'Deepfake': {
         tableComponent: DeepfakeGameComponent
+    },
+    'HotPotato': {
+        tableComponent: HotPotatoComponent,
+        handComponent: HotPotatoComponent
     },
     'SushiTrain': {
         tableComponent: SushiTrainComponent
