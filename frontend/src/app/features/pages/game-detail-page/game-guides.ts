@@ -1,7 +1,8 @@
 /**
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
- * CloverMindedGameService, FourInARowGameService). Keep them in step when rules change.
+ * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
+ * HotPotatoGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -86,6 +87,19 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             note: 'After a wrong first try, the wrong cards come off and the group gets one more go.'
         }
     },
+    HotPotato: {
+        stepsTitle: 'How a potato works',
+        steps: [
+            { title: 'Catch', body: 'The potato lands on someone\'s phone. Their whole screen turns into a big potato.' },
+            { title: 'Toss', body: 'Tap anywhere to toss it. It flies to a surprise player, and the table shows it flying.' },
+            { title: 'Pop', body: 'It pops at a secret time. Faster wobbles and ticks mean it\'s close. Whoever holds it gets splatted.' }
+        ],
+        scoring: {
+            title: 'Stars',
+            rows: [['Not holding it at the pop', '1 star'], ['Holding it at the pop', 'Splat, no star']],
+            note: 'Nobody is ever out, so little ones play to the end. The host\'s Rounds setting is how many potatoes you play.'
+        }
+    },
     FourInARow: {
         stepsTitle: 'How a game works',
         steps: [
@@ -93,6 +107,27 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             { title: 'Connect', body: 'Get four of your discs in a line, across, down or diagonally, and you win.' },
             { title: 'Draw', body: 'If all 42 spaces fill with no line of four, the game is a draw.' }
         ]
+    },
+    AnimalSounds: {
+        stepsTitle: 'How a turn works',
+        steps: [
+            { title: 'Make the noise', body: 'The noisemaker sees a secret animal on their phone and makes its noise out loud. Sometimes there is a twist, like whispering or acting it out with no sound.' },
+            { title: 'Tap the picture', body: 'Everyone else taps the matching animal. Little shows 4 big, easy pictures; Big shows 9 with tricky look-alikes.' },
+            { title: 'Fill the barn', body: 'Every right tap puts an animal in the shared barn. Fill it together and everyone wins.' }
+        ],
+        scoring: {
+            title: 'Scoring',
+            rows: [['Right tap', '1'], ['Noisemaker, per right tap', '1'], ['Noisemaker with a twist, per right tap', '2']]
+        }
+    },
+    CauldronChaos: {
+        stepsTitle: 'How a game works',
+        steps: [
+            { title: 'Pick', body: 'Each player taps I read or Pictures. Picture players get big picture buttons and picture orders with extra time.' },
+            { title: 'Shout', body: 'Your phone shows an order for a control on someone else\u2019s panel. Call it out so they do it before the timer runs out.' },
+            { title: 'Brew', body: 'Finished orders fill the cauldron and move you up a level. Missed orders shake the stability meter.' }
+        ],
+        notes: [{ title: 'Who can lose', body: 'With everyone reading, the cauldron boils over when stability runs out. Mixed and picture games end with a celebration after three levels.' }]
     }
 };
 

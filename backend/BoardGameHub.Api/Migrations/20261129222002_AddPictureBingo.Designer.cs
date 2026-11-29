@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BoardGameHub.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261129220000_AddPictureBingo")]
+    [Migration("20261129222002_AddPictureBingo")]
     partial class AddPictureBingo
     {
         /// <inheritdoc />
@@ -427,6 +427,21 @@ namespace BoardGameHub.Api.Migrations
                         },
                         new
                         {
+                            Id = "HotPotato",
+                            AveragePlayTime = 5,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Tap to toss the ticking potato before it pops! No reading needed.",
+                            Icon = "🥔",
+                            MaxPlayers = 16,
+                            MinPlayers = 2,
+                            Name = "Hot Potato",
+                            Status = 1,
+                            Tags = "Party,Family,Real-Time",
+                            TimerType = 0
+                        },
+                        new
+                        {
                             Id = "Farkle",
                             AveragePlayTime = 20,
                             Complexity = 1,
@@ -589,6 +604,36 @@ namespace BoardGameHub.Api.Migrations
                             SettingsMetadataJson = "[{\"id\":\"cloverAllowPerPlayerSingleCardRotation\",\"label\":\"Per-Hand Single-Card Rotation\",\"type\":\"checkbox\",\"default\":true}]",
                             Status = 1,
                             Tags = "Cooperative,Word,Party",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "AnimalSounds",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+                            Icon = "🐮",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Animal Sounds",
+                            Status = 1,
+                            Tags = "Party,Family,Audio",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "CauldronChaos",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+                            Icon = "🧪",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Cauldron Chaos",
+                            Status = 1,
+                            Tags = "Cooperative,Party,Real-Time,Family",
                             TimerType = 0
                         });
                 });

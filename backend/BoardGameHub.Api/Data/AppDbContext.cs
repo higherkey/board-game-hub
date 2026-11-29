@@ -191,6 +191,11 @@ public class AppDbContext : IdentityDbContext<User>
                 MinPlayers = 2, MaxPlayers = 4, Complexity = 2, AveragePlayTime = 20, Tags = "Cooperative,Card Game,Social",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
+            new GameDefinition { 
+                Id = "HotPotato", Name = "Hot Potato", Icon = "🥔", Description = "Tap to toss the ticking potato before it pops! No reading needed.", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 16, Complexity = 1, AveragePlayTime = 5, Tags = "Party,Family,Real-Time",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
+            },
 
             // Backlog (Conceptual Games)
             new GameDefinition { 
@@ -248,6 +253,16 @@ public class AppDbContext : IdentityDbContext<User>
                 MinPlayers = 3, MaxPlayers = 6, Complexity = 2, AveragePlayTime = 25, Tags = "Cooperative,Word,Party",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0,
                 SettingsMetadataJson = "[{\"id\":\"cloverAllowPerPlayerSingleCardRotation\",\"label\":\"Per-Hand Single-Card Rotation\",\"type\":\"checkbox\",\"default\":true}]"
+            },
+            new GameDefinition {
+                Id = "AnimalSounds", Name = "Animal Sounds", Icon = "🐮", Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Party,Family,Audio",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
+            },
+            new GameDefinition {
+                Id = "CauldronChaos", Name = "Cauldron Chaos", Icon = "🧪", Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Cooperative,Party,Real-Time,Family",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             }
         );
     }

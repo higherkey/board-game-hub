@@ -1,9 +1,24 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "693d1c82488eb0ba7e65261b7d6982287396cc9b2a087a7fd9674930dccc5c3c",
-  "generatedAt": "2026-11-29T21:37:42.6750000+00:00",
+  "version": "0873358ea9adcd4090fb0befcf222fb2e4fbe83ef60e91c5680fbd1846b43160",
+  "generatedAt": "2026-11-29T22:20:29.4003613+00:00",
   "games": [
+    {
+      "id": "AnimalSounds",
+      "name": "Animal Sounds",
+      "icon": "\uD83D\uDC2E",
+      "description": "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 12,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Party,Family,Audio",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
+      "settingsMetadataJson": null
+    },
     {
       "id": "Babble",
       "name": "Babble",
@@ -32,6 +47,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Humor,Social,Party,Timed",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "CauldronChaos",
+      "name": "Cauldron Chaos",
+      "icon": "\uD83E\uDDEA",
+      "description": "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 12,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Cooperative,Party,Real-Time,Family",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
     {
@@ -150,6 +180,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "complexity": 2,
       "averagePlayTime": 20,
       "tags": "Cooperative,Card Game,Social",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "HotPotato",
+      "name": "Hot Potato",
+      "icon": "\uD83E\uDD54",
+      "description": "Tap to toss the ticking potato before it pops! No reading needed.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 16,
+      "complexity": 1,
+      "averagePlayTime": 5,
+      "tags": "Party,Family,Real-Time",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
