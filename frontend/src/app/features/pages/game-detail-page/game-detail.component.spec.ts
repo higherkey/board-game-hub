@@ -40,7 +40,7 @@ describe('GameDetailComponent', () => {
     it('shows a playable game with its guide, scoring and a host action', async () => {
         await harness.navigateByUrl('/shelf/farkle');
         expect(text('h1')).toBe('Farkle');
-        expect(text('.gd-status')).toBe('Playable now');
+        expect(text('.gd-status')).toBe('Beta');
         expect(all('.gd-fact dd')).toEqual(['1 to 8', '20 min', 'Easy']);
         expect(all('.gd-step h3')).toEqual(['Roll', 'Keep scoring dice', 'Bank or push']);
         expect(all('.gd-table th').length).toBe(11);
@@ -55,11 +55,18 @@ describe('GameDetailComponent', () => {
 
     it('falls back to the game-night steps for a game without its own guide', async () => {
         await harness.navigateByUrl('/shelf/warships');
-        expect(text('.gd-status')).toBe('Coming soon');
+        expect(text('.gd-status')).toBe('Under construction');
         expect(text('#gd-steps')).toBe('How a game night works');
         expect(harness.routeNativeElement?.querySelector('.gd-table')).toBeNull();
         expect(text('.gd-host')).toBe('Try it early');
         expect(all('.gd-fact dd')).toEqual(['2', '15 min', 'Deep']);
+    });
+
+    it('shows a coming-soon game without a host action', async () => {
+        await harness.navigateByUrl('/shelf/terminal');
+        expect(text('.gd-status')).toBe('Coming soon');
+        expect(harness.routeNativeElement?.querySelector('.gd-host')).toBeNull();
+        expect(text('.gd-early')).toContain('coming soon');
     });
 
     it('redirects old /games/:id links to the readable address', async () => {

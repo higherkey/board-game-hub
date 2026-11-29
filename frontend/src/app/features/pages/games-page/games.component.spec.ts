@@ -40,11 +40,23 @@ describe('GamesComponent', () => {
   };
   const names = () => [...el.querySelectorAll('.game-card .gb-title')].map(t => t.textContent?.trim());
 
-  it('shows every game on the shelf, playable first, and leaves backlog games off', () => {
+  it('shows every game on the shelf, readiest first, with coming-soon games last', () => {
     expect(mockGameDataService.refreshGames).toHaveBeenCalled();
     expect(el.querySelector('h1')?.textContent).toBe('The shelf');
-    expect(names()).toEqual(['Babble', 'Yacht', 'Warships']);
+    expect(names()).toEqual(['Babble', 'Yacht', 'Warships', 'Terminal']);
     expect(el.querySelector('main')).toBeNull();
+  });
+
+  it('labels each game with its status and explains the labels', () => {
+    const badges = [...el.querySelectorAll('.shelf-grid .shelf-status')].map(b => b.textContent?.trim());
+    expect(badges).toEqual(['Beta', 'Beta', 'Under construction', 'Coming soon']);
+    const legend = [...el.querySelectorAll('.shelf-legend-item app-status-badge')].map(b => b.textContent?.trim());
+    expect(legend).toEqual(['Beta', 'Under construction', 'Coming soon']);
+  });
+
+  it('leaves coming-soon games out of playlists', () => {
+    const team = [...el.querySelectorAll('.shelf-playlist-title')].map(t => t.textContent?.trim());
+    expect(team).not.toContain('Team games');
   });
 
   it('builds playlists only from games that fit them', () => {

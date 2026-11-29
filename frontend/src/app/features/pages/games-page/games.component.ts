@@ -4,6 +4,8 @@ import { RouterModule } from '@angular/router';
 import { GameDataService, GameDefinition } from '../../../services/game-data.service';
 import { GameBoxComponent, gameBoxTheme, playerRange } from '../../../shared/components/game-box/game-box.component';
 import { gameSlug } from '../../../shared/game-slug';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { GAME_STATUS, GAME_STATUS_ORDER, canHost, isPlayable, statusRank } from '../../../shared/game-status';
 
 type Length = 'short' | 'mid' | 'long';
 type Sort = 'status' | 'name' | 'time';
@@ -35,13 +37,12 @@ const LENGTHS: { id: Length; label: string; test: (min: number) => boolean }[] =
     { id: 'long', label: 'Longer', test: m => m > 30 }
 ];
 
-const SHELF_STATUSES = new Set(['Deployed', 'Testing', 'InDevelopment']);
-const isPlayable = (g: GameDefinition) => g.status === 'Deployed' || g.status === 'Testing';
+const SHELF_STATUSES = new Set<string>(GAME_STATUS_ORDER);
 
 @Component({
     selector: 'app-games',
     standalone: true,
-    imports: [RouterModule, GameBoxComponent],
+    imports: [RouterModule, GameBoxComponent, StatusBadgeComponent],
     templateUrl: './games.component.html',
     styleUrls: ['./games.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -66,12 +67,18 @@ export class GamesComponent implements OnInit {
     protected readonly filtersOpen = signal(false);
     protected readonly filterCount = computed(() => Number(this.players() !== null) + Number(this.length() !== null));
 
-    /** Everything on the shelf: playable games and the ones coming soon. */
+    /** Everything on the shelf: Live, Beta, Under construction and Coming soon. */
     protected readonly shelf = computed(() => this.games().filter(g => SHELF_STATUSES.has(g.status)));
+
+    /** What each label means, with how many games wear it, in shelf order. */
+    protected readonly legend = computed(() => GAME_STATUS_ORDER
+        .map(status => ({ status, ...GAME_STATUS[status], count: this.shelf().filter(g => g.status === status).length }))
+        .filter(row => row.count > 0));
 
     protected readonly playlists = computed(() => PLAYLISTS
         .map(p => {
-            const games = this.shelf().filter(p.test);
+            // Playlists are for tonight's game, so they leave out games that can't be started yet.
+            const games = this.shelf().filter(g => canHost(g) && p.test(g));
             return { ...p, count: games.length, spines: games.slice(0, 3).map(g => gameBoxTheme(g.id)) };
         })
         .filter(p => p.count > 0));
@@ -163,11 +170,15 @@ export class GamesComponent implements OnInit {
         return isPlayable(g);
     }
 
+    protected canHost(g: GameDefinition): boolean {
+        return canHost(g);
+    }
+
     private sorted(list: GameDefinition[]): GameDefinition[] {
         const sort = this.sortBy();
         return [...list].sort((a, b) => {
             if (sort === 'time') return (a.averagePlayTime || 0) - (b.averagePlayTime || 0) || a.name.localeCompare(b.name);
-            if (sort === 'status' && isPlayable(a) !== isPlayable(b)) return isPlayable(a) ? -1 : 1;
+            if (sort === 'status' && statusRank(a) !== statusRank(b)) return statusRank(a) - statusRank(b);
             return a.name.localeCompare(b.name);
         });
     }

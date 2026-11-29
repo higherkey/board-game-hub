@@ -68,6 +68,7 @@
                     <a [routerLink]="['/shelf', slug(game.id)]" class="home-shelf-link" [attr.aria-label]="game.name + ', game details'">
                         <app-game-box [game]="game"></app-game-box>
                     </a>
+                    <app-status-badge class="home-shelf-status" [status]="game.status"></app-status-badge>
                 </li>
             }
         </ul>

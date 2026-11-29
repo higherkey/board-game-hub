@@ -6,13 +6,14 @@ import { FormsModule } from '@angular/forms';
 import { HomeHeroComponent } from '../../../components/home-hero/home-hero.component';
 import { GameBoxComponent } from '../../../shared/components/game-box/game-box.component';
 import { gameSlug } from '../../../shared/game-slug';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { GameDataService, GameDefinition } from '../../../services/game-data.service';
 import { SignalRService } from '../../../services/signalr.service';
 
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, HomeHeroComponent, GameBoxComponent],
+  imports: [CommonModule, RouterModule, FormsModule, HomeHeroComponent, GameBoxComponent, StatusBadgeComponent],
   templateUrl: './home-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './home-page.component.scss'
