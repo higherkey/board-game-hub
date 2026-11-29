@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "e409fb6e3818e788e368dcba809c1a49e25c62330d1177343b7f5110d3a6df65",
-  "generatedAt": "2026-11-29T21:36:17.9650000+00:00",
+  "version": "aa53d3a5e28a748781f78f5f82da5274c1c02aa6d1bd05b77bd817903e211247",
+  "generatedAt": "2026-11-29T22:05:57.1077501+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -47,6 +47,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Humor,Social,Party,Timed",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "CauldronChaos",
+      "name": "Cauldron Chaos",
+      "icon": "\uD83E\uDDEA",
+      "description": "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 12,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Cooperative,Party,Real-Time,Family",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
     {

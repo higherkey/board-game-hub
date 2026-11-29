@@ -1,7 +1,7 @@
 /**
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, BabbleService/BabbleGameService,
- * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService). Keep them in step when rules change.
+ * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -92,6 +92,15 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             title: 'Scoring',
             rows: [['Right tap', '1'], ['Noisemaker, per right tap', '1'], ['Noisemaker with a twist, per right tap', '2']]
         }
+    },
+    CauldronChaos: {
+        stepsTitle: 'How a game works',
+        steps: [
+            { title: 'Pick', body: 'Each player taps I read or Pictures. Picture players get big picture buttons and picture orders with extra time.' },
+            { title: 'Shout', body: 'Your phone shows an order for a control on someone else\u2019s panel. Call it out so they do it before the timer runs out.' },
+            { title: 'Brew', body: 'Finished orders fill the cauldron and move you up a level. Missed orders shake the stability meter.' }
+        ],
+        notes: [{ title: 'Who can lose', body: 'With everyone reading, the cauldron boils over when stability runs out. Mixed and picture games end with a celebration after three levels.' }]
     }
 };
 
