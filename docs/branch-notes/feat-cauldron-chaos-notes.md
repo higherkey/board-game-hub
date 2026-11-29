@@ -10,7 +10,7 @@ Adds Cauldron Chaos, an original co-op shouting game for 2 to 12 phones. Each ph
 - Timers: a per-room background ticker (Farkle's Task.Run + scope pattern), a sweep on every action, and a TICK nudge from the phone whose order ran out. Any one of these keeps the game moving, so a ticker lost to a restart doesn't stall play.
 - Phones count down from the order's length, measured from when they first see it, so a phone with a wrong clock still shows the right seconds.
 - Undo snapshots are skipped for this game in RoomService.SubmitAction, like SUBMIT_STROKE, since a snapshot per control press is noise.
-- GameType value 20 was taken to leave 19 for a sibling branch. Seed, migration snapshot and catalogue edits will still conflict as text with other new-game branches.
+- GameType 22, as agreed between the new-game branches (19 Hot Potato, 20 Picture Bingo, 21 Animal Sounds). Seed, migration snapshot and catalogue edits will still conflict as text with other new-game branches.
 
 ## Blockers & Risks (4a)
 - Nothing was compiled or run locally (no .NET SDK or node_modules in this environment); CI is the first build and test run.
