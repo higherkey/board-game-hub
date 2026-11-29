@@ -111,14 +111,22 @@
 }
 
 .input-wrapper input::placeholder {
-  color: #adb5bd;
+  color: var(--text-secondary);
   font-weight: 400;
 }
 
 .toggle-password {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  margin-inline-end: -0.75rem; // Sit in the wrapper's padding so the field keeps its width
   background: none;
   border: none;
-  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  padding: 0;
   cursor: pointer;
   color: var(--text-secondary);
   transition: color 0.2s;

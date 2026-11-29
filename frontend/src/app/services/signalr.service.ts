@@ -5,6 +5,7 @@ import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
 import { ToastService } from '../shared/services/toast.service';
 import { AuthService } from './auth.service';
 import { LoggerService } from '../core/services/logger.service';
+import { syncServerClock } from '../shared/server-clock';
 
 export interface GameSettings {
   timerDurationSeconds: number;
@@ -163,6 +164,7 @@ export class SignalRService {
       this.logger.info('SignalR Reconnected', id);
       this.connectionStatus$.next('Connected');
       this.connectionId$.next(id || null);
+      void this.syncServerClock();
 
       // Re-join active room so SignalR group membership and state diffs are restored
       const activeRoom = this.currentRoomSubject.value;
@@ -453,6 +455,11 @@ export class SignalRService {
 
   private connectionPromise: Promise<void> | null = null;
 
+  /** Measures how far this device's clock is from the server's, so round countdowns are right (#272). */
+  private async syncServerClock(): Promise<void> {
+    await syncServerClock(() => this.hubConnection.invoke<number>('GetServerTime'));
+  }
+
   public async startConnection(): Promise<void> {
     if (this.hubConnection.state === HubConnectionState.Connected) {
       return;
@@ -470,6 +477,7 @@ export class SignalRService {
         this.connectionId$.next(connectionId);
         this.connectionStatus$.next('Connected');
         console.info('SignalR Connection started', connectionId);
+        void this.syncServerClock();
 
         // Proactively validate active rooms on startup to catch any that closed while offline
         void this.validateActiveRooms();

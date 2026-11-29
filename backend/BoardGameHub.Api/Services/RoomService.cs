@@ -891,6 +891,7 @@ public class RoomService : IRoomService, IDisposable
             _logger.LogWarning("Timeout waiting for StateLock in EndGame for room {Code}", code);
             return null;
         }
+        Room? historySnapshot = null;
         try
         {
             // Guard is evaluated under the lock to avoid a check-then-act race (#112).
@@ -903,6 +904,7 @@ public class RoomService : IRoomService, IDisposable
                     room.TimeRemainingWhenPaused = null;
                     room.RoundStartTime = null;
                     room.RoundEndTime = null; // Clear timer
+                    historySnapshot = GameHistorySnapshot.Capture(room);
                     break;
                 case GameState.Finished:
                     room.GameType = GameType.None;
@@ -919,7 +921,27 @@ public class RoomService : IRoomService, IDisposable
 
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
+    }
+
+    /// <summary>
+    /// Saves one finished game to history (#238). Called after the room lock is released and the
+    /// update is queued, so the database never delays a finishing move. Failures are logged, never thrown.
+    /// </summary>
+    public async Task RecordGameHistoryAsync(Room finishedGame)
+    {
+        if (_scopeFactory == null || finishedGame.Players.Count == 0) return;
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var history = scope.ServiceProvider.GetService<IGameHistoryService>();
+            if (history != null) await history.RecordGameSession(finishedGame);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error recording game history for room {RoomCode}", finishedGame.Code);
+        }
     }
 
     /// <summary>
@@ -955,6 +977,7 @@ public class RoomService : IRoomService, IDisposable
 
         var action = new GameAction(actionType, payload);
         bool success;
+        Room? historySnapshot = null;
         await room.StateLock.WaitAsync();
         try
         {
@@ -966,10 +989,13 @@ public class RoomService : IRoomService, IDisposable
                 || room.GameType == GameType.Pictophone && actionType is "REVEAL_NEXT" or "STAR_PAGE";
             if (room.State != GameState.Playing && !(room.State == GameState.Finished && resultReview)) return null;
 
-            var snapshot = actionType != "SUBMIT_STROKE" ? CaptureUndoStateLocked(room) : null;
+            // Real-time games skip undo: a snapshot per stroke or control press is noise nobody can vote back.
+            var snapshot = actionType != "SUBMIT_STROKE" && room.GameType != GameType.CauldronChaos ? CaptureUndoStateLocked(room) : null;
+            var wasGameOver = GameHistorySnapshot.IsGameOver(room);
             success = await service.HandleAction(room, action, connectionId);
             if (success && snapshot != null) room.StateHistory.Push(snapshot);
             success |= RoomLifecyclePolicy.Normalize(room);
+            if (success && !wasGameOver && GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
         }
         finally
         {
@@ -980,6 +1006,7 @@ public class RoomService : IRoomService, IDisposable
         // Game actions may change any Room field, so use a full diff.
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
     }
 
@@ -989,6 +1016,7 @@ public class RoomService : IRoomService, IDisposable
 
         var service = _gameServices.FirstOrDefault(s => s.GameType == room.GameType);
         if (service == null) return null;
+        Room? historySnapshot = null;
         await room.StateLock.WaitAsync();
         try
         {
@@ -996,14 +1024,16 @@ public class RoomService : IRoomService, IDisposable
             if (room.State != GameState.Playing) return null;
             await service.EndRound(room);
             RoomLifecyclePolicy.Normalize(room);
+            if (GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
         }
         finally
         {
             room.StateLock.Release();
         }
-        
+
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
     }
 

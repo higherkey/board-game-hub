@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "e409fb6e3818e788e368dcba809c1a49e25c62330d1177343b7f5110d3a6df65",
-  "generatedAt": "2026-11-29T21:36:17.9650000+00:00",
+  "version": "0873358ea9adcd4090fb0befcf222fb2e4fbe83ef60e91c5680fbd1846b43160",
+  "generatedAt": "2026-11-29T22:20:29.4003613+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -47,6 +47,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Humor,Social,Party,Timed",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "CauldronChaos",
+      "name": "Cauldron Chaos",
+      "icon": "\uD83E\uDDEA",
+      "description": "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 12,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Cooperative,Party,Real-Time,Family",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
     {
@@ -170,6 +185,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "settingsMetadataJson": null
     },
     {
+      "id": "HotPotato",
+      "name": "Hot Potato",
+      "icon": "\uD83E\uDD54",
+      "description": "Tap to toss the ticking potato before it pops! No reading needed.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 16,
+      "complexity": 1,
+      "averagePlayTime": 5,
+      "tags": "Party,Family,Real-Time",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
+      "settingsMetadataJson": null
+    },
+    {
       "id": "LostInTranslation",
       "name": "Lost in Translation",
       "icon": "\uD83D\uDDE3️",
@@ -227,6 +257,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Drawing,Party,Humor",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "PictureBingo",
+      "name": "Picture Bingo",
+      "icon": "\uD83D\uDC2E",
+      "description": "Mark the animals and foods the TV calls. Spot them early for stars!",
+      "status": "Testing",
+      "minPlayers": 1,
+      "maxPlayers": 16,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Family,Party,Pictures",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
     {

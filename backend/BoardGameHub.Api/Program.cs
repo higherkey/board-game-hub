@@ -202,7 +202,10 @@ builder.Services.AddSingleton<IGameService, FourInARowGameService>();
 builder.Services.AddSingleton<IGameService, CloverMindedGameService>();
 builder.Services.AddSingleton<IGameService, FarkleService>();
 builder.Services.AddSingleton<IGameService, YachtGameService>();
+builder.Services.AddSingleton<IGameService, HotPotatoGameService>();
 builder.Services.AddSingleton<IGameService, AnimalSoundsGameService>();
+builder.Services.AddSingleton<IGameService, CauldronChaosGameService>();
+builder.Services.AddSingleton<IGameService, PictureBingoGameService>();
 
 // Server Authority Services
 builder.Services.AddSingleton<StateDiffService>();

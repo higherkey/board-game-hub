@@ -1,0 +1,67 @@
+<!-- Picture Bingo's Table: the called picture is the hero, the round's shape and scores sit beside it. -->
+@if (state; as game) {
+<div class="bingo-table">
+  <section class="bingo-caller" aria-label="Called picture">
+    @if (game.currentCall) {
+      <!-- Rebuilt for each call so the reveal starts again; a page opened mid-call starts part way. -->
+      @for (call of [game.callNumber]; track call) {
+        <div class="bingo-call" [class.is-golden]="game.currentCallGolden"
+          [style.--peek-ms]="revealMs + 'ms'" [style.--peek-delay]="peekDelayMs + 'ms'">
+          <span class="bingo-call-emoji" aria-hidden="true">{{ picture(game.currentCall).emoji }}</span>
+          <span class="bingo-call-name">{{ picture(game.currentCall).name }}</span>
+          @if (game.currentCallGolden) {
+            <span class="bingo-call-golden">Golden! Mark any square</span>
+          }
+        </div>
+      }
+    } @else {
+      <p class="bingo-ready">Get ready!</p>
+    }
+    <p class="sr-only" aria-live="polite">{{ picture(game.currentCall).name }}</p>
+
+    @if (earlierCalls.length) {
+      <ol class="bingo-history" aria-label="Already called">
+        @for (id of earlierCalls; track id) {
+          <li [title]="picture(id).name"><span aria-hidden="true">{{ picture(id).emoji }}</span><span class="sr-only">{{ picture(id).name }}</span></li>
+        }
+      </ol>
+    }
+  </section>
+
+  <aside class="bingo-side">
+    <section class="bingo-shape" aria-label="This round's shape">
+      <h2 class="bingo-label">Round {{ game.round }}: {{ shape.label }}</h2>
+      <div class="bingo-shape-grid" aria-hidden="true">
+        @for (i of squares; track i) {
+          <span [class.is-on]="isShapeCell(i)"></span>
+        }
+      </div>
+      <p class="bingo-shape-hint">{{ shape.hint }}</p>
+    </section>
+
+    <section class="bingo-scores" aria-label="Scores">
+      <h2 class="bingo-label">Scores</h2>
+      <app-tableau-ring [entries]="entries" label="Scores"></app-tableau-ring>
+    </section>
+  </aside>
+
+  @if (game.phase === 'RoundOver') {
+    <div class="bingo-announce" role="alert">
+      @if (game.roundWinnerIds.length) {
+        <span class="bingo-burst">Bingo!</span>
+        <span class="bingo-winners">{{ winners }}</span>
+      } @else {
+        <span class="bingo-winners">No bingo this round</span>
+      }
+    </div>
+  }
+  @if (game.phase === 'GameOver') {
+    <div class="bingo-announce" role="alert">
+      <span class="bingo-burst">{{ winners || 'Game over' }}</span>
+      @if (game.winnerIds.length) { <span class="bingo-winners">{{ game.winnerIds.length > 1 ? 'tie for the win!' : 'wins!' }}</span> }
+    </div>
+  }
+</div>
+}
+
+<ng-template #rules><app-picture-bingo-rules></app-picture-bingo-rules></ng-template>

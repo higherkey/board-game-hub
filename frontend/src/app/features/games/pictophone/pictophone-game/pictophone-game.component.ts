@@ -7,6 +7,7 @@ import { map } from 'rxjs/operators';
 import { PictophoneInputComponent } from '../pictophone-input/pictophone-input.component';
 import { PictophoneDrawingComponent } from '../pictophone-drawing/pictophone-drawing.component';
 import { PictophoneResultsComponent } from '../pictophone-results/pictophone-results.component';
+import { serverNow } from '../../../../shared/server-clock';
 
 @Component({
     selector: 'app-pictophone-game',
@@ -32,7 +33,7 @@ export class PictophoneGameComponent {
             map(() => {
                 if (!this.room?.roundEndTime || this.room?.isPaused) return 0;
                 const end = new Date(this.room.roundEndTime).getTime();
-                const now = Date.now();
+                const now = serverNow();
                 return Math.max(0, Math.ceil((end - now) / 1000));
             })
         );

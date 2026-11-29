@@ -1,0 +1,85 @@
+<!-- Picture Bingo's Hand: the call peeks in at the top, my card fills the rest, buddy controls at the bottom. -->
+@if (state; as game) {
+<div class="bingo-hand" [class.has-buddy]="!!card?.buddyName">
+  <header class="bingo-now">
+    <div class="bingo-now-call" [class.is-golden]="game.currentCallGolden" aria-hidden="true">
+      @if (game.currentCall) {
+        @for (call of [game.callNumber]; track call) {
+          <span class="bingo-now-emoji" [style.--peek-ms]="revealMs + 'ms'" [style.--peek-delay]="peekDelayMs + 'ms'">{{ picture(game.currentCall).emoji }}</span>
+        }
+      } @else {
+        <span class="bingo-now-emoji">👀</span>
+      }
+    </div>
+    <div class="bingo-now-text">
+      <span class="bingo-now-shape">{{ shape.label }}</span>
+      <span class="bingo-now-hint">{{ shape.hint }}</span>
+    </div>
+  </header>
+
+  @if (card; as mine) {
+    @if (mine.wildMarks > 0 && game.phase === 'Calling') {
+      <p class="bingo-wild" role="status">Golden! Tap any square to mark it.</p>
+    }
+
+    <div class="bingo-card" [class.is-resting]="resting" role="group" aria-label="Your bingo card">
+      @for (id of mine.pictures; track $index) {
+        <button type="button" class="bingo-square"
+          [class.is-marked]="isMarked($index)" [disabled]="!canMark || isMarked($index)"
+          [attr.aria-label]="squareLabel($index)" (click)="mark($index)">
+          <span class="bingo-square-emoji" aria-hidden="true">{{ picture(id).emoji }}</span>
+          <span class="bingo-square-name" aria-hidden="true">{{ picture(id).name }}</span>
+        </button>
+      }
+    </div>
+
+    @if (resting) {
+      <p class="bingo-rest" role="status">Not called yet! Wait for it on the TV.</p>
+    }
+    @if (error) {
+      <p class="bingo-error" role="alert">{{ error }}</p>
+    }
+
+    <footer class="bingo-buddy">
+      @if (editingBuddy) {
+        <form class="bingo-buddy-form" (ngSubmit)="saveBuddy()">
+          <label for="bingo-buddy-name">Who's playing with you?</label>
+          <input id="bingo-buddy-name" name="buddy" [(ngModel)]="buddyDraft" maxlength="20" autocomplete="off" placeholder="Their name">
+          <button type="submit" class="bingo-btn">Save</button>
+        </form>
+      } @else if (mine.buddyName) {
+        <span class="bingo-buddy-name">Playing with {{ mine.buddyName }}</span>
+        <button type="button" class="bingo-btn bingo-btn--quiet" (click)="editBuddy()">Change</button>
+        <button type="button" class="bingo-btn bingo-btn--quiet" (click)="removeBuddy()">Just me</button>
+      } @else {
+        <button type="button" class="bingo-btn bingo-btn--quiet" (click)="editBuddy()">Add a buddy</button>
+      }
+    </footer>
+  } @else {
+    <div class="bingo-join">
+      <p>You joined after the cards were dealt.</p>
+      <button type="button" class="bingo-btn" (click)="join()">Get a card</button>
+    </div>
+  }
+
+  @if (game.phase !== 'Calling') {
+    <div class="bingo-announce" [class.is-final]="game.phase === 'GameOver'" role="alert">
+      @if (game.phase === 'GameOver') {
+        <span class="bingo-burst">{{ winners || 'Game over' }}</span>
+        @if (game.winnerIds.length) { <span>{{ game.winnerIds.length > 1 ? 'tie for the win!' : (winners === 'You' ? 'win!' : 'wins!') }}</span> }
+      } @else if (iWonRound) {
+        <span class="bingo-burst">Bingo!</span>
+      } @else if (game.roundWinnerIds.length) {
+        <span class="bingo-burst bingo-burst--small">Bingo for {{ winners }}</span>
+      } @else {
+        <span class="bingo-burst bingo-burst--small">No bingo this round</span>
+      }
+      @if (game.phase === 'RoundOver' && game.round < game.totalRounds) {
+        <span>New cards are coming</span>
+      }
+    </div>
+  }
+</div>
+}
+
+<ng-template #rules><app-picture-bingo-rules></app-picture-bingo-rules></ng-template>

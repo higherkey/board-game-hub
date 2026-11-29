@@ -21,6 +21,7 @@ import { GameRoomStateService } from './services/game-room-state.service';
 import { DeviceService } from '../../services/device.service';
 import { SoundService } from '../../core/services/sound.service';
 import { RoundClock, roundClock } from '../../shared/round-timing';
+import { serverNow } from '../../shared/server-clock';
 import { GameChromeService } from './services/game-chrome.service';
 import { GameBarComponent } from './components/game-bar/game-bar.component';
 import { GameMenuComponent } from './components/game-menu/game-menu.component';
@@ -391,7 +392,7 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
    * One clock tick: refresh the shared clock and end a timed-out round once. The host ends it at the
    * buzzer; anyone else steps in after a short grace, so a dropped host can't leave the round stuck.
    */
-  tick(now = Date.now()) {
+  tick(now = serverNow()) {
     // Untimed games still get a round end time from the server; it means nothing to players.
     if (!this.isTimedGame) {
       if (this.clock() !== null) this.zone.run(() => this.clock.set(null));

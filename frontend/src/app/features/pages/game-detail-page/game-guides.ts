@@ -1,7 +1,8 @@
 /**
  * Short guides for the playable games, written from the backend game services
- * (FarkleService, YachtGameService, BabbleService/BabbleGameService,
- * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService). Keep them in step when rules change.
+ * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
+ * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
+ * HotPotatoGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -48,6 +49,19 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             note: 'Score 63 or more in Ones to Sixes for a 35-point bonus. Every Yacht after your first adds 100.'
         }
     },
+    PictureBingo: {
+        stepsTitle: 'How a round works',
+        steps: [
+            { title: 'Watch the TV', body: 'The TV calls animals and foods one at a time. Each picture starts blurry and comes into focus.' },
+            { title: 'Tap your card', body: 'Have it? Tap it on your phone. Tap while it is still blurry for a star. Tap one that has not been called and your card rests for two seconds.' },
+            { title: 'Make the shape', body: 'Round 1 wants a line, round 2 the four corners, round 3 a big X. The first to finish gets bingo, and anyone who finishes on the same picture shares it.' }
+        ],
+        scoring: { title: 'Scoring', rows: [['Bingo', '5'], ['Star', '1']], note: 'Most points after three rounds wins.' },
+        notes: [
+            { title: 'Golden pictures', body: 'Now and then a picture is golden. Everyone who has it can also mark any one square they like.' },
+            { title: 'Buddies', body: 'A little one can share a phone with a grown-up. Add a buddy on the phone and the card shows bigger pictures with both names.' }
+        ]
+    },
     Babble: {
         stepsTitle: 'How a round works',
         steps: [
@@ -73,6 +87,19 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             note: 'After a wrong first try, the wrong cards come off and the group gets one more go.'
         }
     },
+    HotPotato: {
+        stepsTitle: 'How a potato works',
+        steps: [
+            { title: 'Catch', body: 'The potato lands on someone\'s phone. Their whole screen turns into a big potato.' },
+            { title: 'Toss', body: 'Tap anywhere to toss it. It flies to a surprise player, and the table shows it flying.' },
+            { title: 'Pop', body: 'It pops at a secret time. Faster wobbles and ticks mean it\'s close. Whoever holds it gets splatted.' }
+        ],
+        scoring: {
+            title: 'Stars',
+            rows: [['Not holding it at the pop', '1 star'], ['Holding it at the pop', 'Splat, no star']],
+            note: 'Nobody is ever out, so little ones play to the end. The host\'s Rounds setting is how many potatoes you play.'
+        }
+    },
     FourInARow: {
         stepsTitle: 'How a game works',
         steps: [
@@ -92,6 +119,15 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             title: 'Scoring',
             rows: [['Right tap', '1'], ['Noisemaker, per right tap', '1'], ['Noisemaker with a twist, per right tap', '2']]
         }
+    },
+    CauldronChaos: {
+        stepsTitle: 'How a game works',
+        steps: [
+            { title: 'Pick', body: 'Each player taps I read or Pictures. Picture players get big picture buttons and picture orders with extra time.' },
+            { title: 'Shout', body: 'Your phone shows an order for a control on someone else\u2019s panel. Call it out so they do it before the timer runs out.' },
+            { title: 'Brew', body: 'Finished orders fill the cauldron and move you up a level. Missed orders shake the stability meter.' }
+        ],
+        notes: [{ title: 'Who can lose', body: 'With everyone reading, the cauldron boils over when stability runs out. Mixed and picture games end with a celebration after three levels.' }]
     }
 };
 
