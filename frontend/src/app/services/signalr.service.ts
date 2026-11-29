@@ -581,7 +581,7 @@ export class SignalRService {
       timestamp: h.gameSession?.endTime ? new Date(h.gameSession.endTime) : new Date(),
       result: this.getOrdinal(h.rank),
       score: h.score,
-      players: h.gameSession?.players?.length || h.score ? 1 : 0, // Fallback if players not included yet
+      players: h.gameSession?.players?.length || (h.score ? 1 : 0), // Fallback if players not included yet
       roomCode: h.gameSession?.roomCode
     }));
   }
