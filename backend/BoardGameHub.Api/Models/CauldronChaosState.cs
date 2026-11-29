@@ -83,8 +83,8 @@ public static class CauldronRules
     public const int MaxPlayers = 12;
     public const int MaxStability = 10;
     public const int DialMax = 3;
-    public const int ReaderControls = 5;
-    public const int PictureControls = 3;
+    /// <summary>How many pictures each picture player should have to call for on readers' panels in a mixed game.</summary>
+    public const int PictureTargetsPerPicturePlayer = 3;
     /// <summary>Mixed and Everyone pictures games end with a celebration after this many levels.</summary>
     public const int FriendlyLevels = 3;
     public const int LevelUpSeconds = 4;
@@ -92,4 +92,20 @@ public static class CauldronRules
     public static int ReaderSeconds(int level) => Math.Max(6, 13 - 2 * level);
     public static int PictureSeconds(int level) => Math.Max(14, 26 - 3 * level);
     public static int LevelTarget(int hands) => Math.Max(6, hands * 3);
+
+    /// <summary>Small groups get bigger panels so everyone has more to do; big groups get smaller ones.</summary>
+    public static int ReaderControls(int hands) => hands switch { <= 2 => 7, <= 4 => 6, <= 6 => 5, _ => 4 };
+
+    public static int PictureControls(int hands) => hands switch { <= 2 => 6, <= 4 => 5, <= 6 => 4, _ => 3 };
+
+    /// <summary>
+    /// Picture tiles on each reader's panel in a mixed game: enough that every picture player has a few to call for,
+    /// at least one, and never more than half the reader's panel.
+    /// </summary>
+    public static int ReaderPictureTiles(int hands, int readers, int picturePlayers)
+    {
+        if (readers == 0 || picturePlayers == 0) return 0;
+        var wanted = (PictureTargetsPerPicturePlayer * picturePlayers + readers - 1) / readers;
+        return Math.Clamp(wanted, 1, ReaderControls(hands) / 2);
+    }
 }
