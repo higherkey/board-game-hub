@@ -94,6 +94,9 @@
                         </a>
                         <span class="shelf-fit">{{ fit(game) }}</span>
                         <span class="shelf-status" [class.is-playable]="isPlayable(game)">{{ isPlayable(game) ? 'Playable now' : 'Coming soon' }}</span>
+                        @if (isKids(game)) {
+                            <span class="shelf-kids">For little kids</span>
+                        }
                     </li>
                 }
             </ul>
@@ -126,6 +129,9 @@
                         </a>
                         <div class="shelf-result-text">
                             <p class="shelf-fit">{{ fit(game) }}</p>
+                            @if (isKids(game)) {
+                                <span class="shelf-kids">For little kids</span>
+                            }
                             <p class="shelf-desc">{{ game.description }}</p>
                             <div class="shelf-result-actions">
                                 <a class="btn btn-primary shelf-host" [routerLink]="['/game/create']" [queryParams]="{ gameType: game.id }">
