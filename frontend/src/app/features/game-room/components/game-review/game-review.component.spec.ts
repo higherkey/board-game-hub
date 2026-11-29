@@ -113,8 +113,9 @@ describe('GameReviewComponent', () => {
         render(makeRoom());
 
         expect(component.sortedPlayers.map(p => p.name)).toEqual(['Ben', 'Cy', 'Ada']);
-        const rows = Array.from(page().querySelectorAll('tbody tr')).map(r => r.textContent!.replace(/\s+/g, ' ').trim());
-        expect(rows).toEqual(['Ben +2 7', 'Cy +0 5', 'Ada HOST +1 3']);
+        const rows = Array.from(page().querySelectorAll('tbody tr')).map(r =>
+            Array.from(r.querySelectorAll('td')).map(td => td.textContent!.replace(/\s+/g, ' ').trim()));
+        expect(rows).toEqual([['Ben', '+2', '7'], ['Cy', '+0', '5'], ['Ada HOST', '+1', '3']]);
     });
 
     it('keeps the score table in step when the room changes', () => {
