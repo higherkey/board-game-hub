@@ -7,17 +7,12 @@ button:disabled { opacity: .45; cursor: default; box-shadow: none; }
 button:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
 .board { background: var(--game-rack, var(--primary)); padding: 8px; border: 2px solid var(--primary); border-radius: var(--radius-sm); display: grid; gap: 4px; box-shadow: 4px 4px 0 var(--primary); overflow: hidden; }
 .cell { aspect-ratio: 1; border-radius: 50%; background: var(--bg-base); display: grid; place-items: center; }
-.cell.droppable { cursor: pointer; }
-/* On your move, the column under your finger or pointer lights up. */
-@media (hover: hover) {
-    .board:has(.droppable[data-column="0"]:hover) .cell[data-column="0"],
-    .board:has(.droppable[data-column="1"]:hover) .cell[data-column="1"],
-    .board:has(.droppable[data-column="2"]:hover) .cell[data-column="2"],
-    .board:has(.droppable[data-column="3"]:hover) .cell[data-column="3"],
-    .board:has(.droppable[data-column="4"]:hover) .cell[data-column="4"],
-    .board:has(.droppable[data-column="5"]:hover) .cell[data-column="5"],
-    .board:has(.droppable[data-column="6"]:hover) .cell[data-column="6"] { background: var(--bg-surface); }
-}
+/* Full-height column targets over the rack; the column under the pointer lights up. */
+.board { position: relative; }
+.column-targets { position: absolute; inset: 8px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.column-target { min-inline-size: 0; min-block-size: 0; padding: 0; background: transparent; border: 0; border-radius: var(--radius-sm); box-shadow: none; cursor: pointer; }
+.column-target:disabled { cursor: default; }
+@media (hover: hover) { .column-target:not(:disabled):hover { background: oklch(100% 0 0 / .16); } }
 .token { inline-size: 90%; block-size: 90%; border-radius: 50%; box-shadow: inset 0 -4px 0 oklch(0% 0 0 / .18); }
 .red { background: var(--game-red, var(--contrast-pink)); }
 .yellow { background: var(--game-yellow, var(--accent)); }

@@ -113,12 +113,15 @@ describe('FourInARowGameComponent', () => {
     });
 
     it('drops when a column itself is tapped, only on your move', () => {
-        fixture.nativeElement.querySelector('[aria-label="Row 1, column 5: empty"]').click();
+        const target = fixture.nativeElement.querySelector('.column-target[data-column="4"]');
+        expect(target.getAttribute('tabindex')).toBe('-1');
+        expect(target.closest('[aria-hidden="true"]')).not.toBeNull();
+        target.click();
         expect(transport.sendGameAction).toHaveBeenCalledOnceWith('DROP', { column: 4 });
         transport.sendGameAction.calls.reset();
         room.gameData!.currentPlayerId = 'yellow';
         render();
-        fixture.nativeElement.querySelector('[aria-label="Row 1, column 5: empty"]').click();
+        expect(fixture.nativeElement.querySelector('.column-target')).toBeNull();
         expect(transport.sendGameAction).not.toHaveBeenCalled();
     });
 

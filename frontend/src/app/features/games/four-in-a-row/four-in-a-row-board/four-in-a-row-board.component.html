@@ -1,15 +1,19 @@
 <div class="board-shell" [class.interactive]="interactive">
     <div class="board" role="table" aria-label="Four in a Row board" [class.decided]="hasWinner">
         <div class="board-row" role="row" *ngFor="let row of rows">
-            <!-- On your move, tapping anywhere in a column drops there. -->
             <div class="cell" role="cell" *ngFor="let column of columns" [attr.aria-label]="cellLabel(column, row)"
-                [class.droppable]="canDrop(column)" [class.winning]="isWinning(column, row)"
-                [attr.data-column]="column" (click)="drop(column)">
+                [class.winning]="isWinning(column, row)">
                 <span *ngIf="room?.gameData?.grid?.[column]?.[row] as token" class="token"
                     [class.red]="token === 1" [class.yellow]="token === 2"
                     [class.just-dropped]="room?.gameData?.lastMove?.column === column && room?.gameData?.lastMove?.row === row"
                     [style.--fall-rows]="row + 1" aria-hidden="true"></span>
             </div>
+        </div>
+        <!-- On your move, a tap anywhere in a column drops there. A pointer shortcut only: the labelled
+             column buttons below are the keyboard and screen reader path, so these stay out of both. -->
+        <div class="column-targets" *ngIf="interactive" aria-hidden="true">
+            <button type="button" tabindex="-1" class="column-target" *ngFor="let column of columns"
+                [attr.data-column]="column" [disabled]="!canDrop(column)" (click)="drop(column)"></button>
         </div>
     </div>
     <!-- Column buttons sit under their columns, in thumb reach, and stay put between turns. -->

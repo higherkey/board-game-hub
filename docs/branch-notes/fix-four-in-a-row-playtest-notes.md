@@ -21,3 +21,5 @@ Fixes the 12 issues from the Four in a Row playtest (Nov 28, 2026), played local
 ## Deferred Items (4c)
 - No preview of where a disc will land before it drops (a ghost disc on hover/press).
 - A general host hand-off when the host leaves, beyond Play Again.
+
+- SonarCloud flagged the clickable board cells (no keyboard equivalent). The tap-a-column shortcut now uses full-height column buttons laid over the rack, hidden from the tab order and screen readers, so the labelled Drop buttons stay the one keyboard path.
