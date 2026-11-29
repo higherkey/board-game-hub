@@ -109,7 +109,7 @@
 }
 
 .input-wrapper input::placeholder {
-    color: #adb5bd;
+    color: var(--text-secondary);
     font-weight: 400;
 }
 

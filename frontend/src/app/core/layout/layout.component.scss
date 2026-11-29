@@ -259,6 +259,7 @@
 
     .main-footer {
         background: var(--primary);
+        --focus-ring: var(--accent); // The brighter teal reads better on navy (#248)
         color: rgba(255, 255, 255, 0.8);
         padding: 4rem var(--space-lg) 1.5rem;
         margin-top: auto;
