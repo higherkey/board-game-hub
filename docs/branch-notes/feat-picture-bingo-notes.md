@@ -14,7 +14,7 @@ Three additions on top of plain bingo, as picked in planning: peek-a-boo calls, 
 - The EF migration (`20261129220000_AddPictureBingo`) and `game-catalogue.generated.ts` were written by hand because the .NET SDK and node_modules are not installed in the cloud session; the catalogue version hash was reproduced with the same algorithm as CatalogueExport and checked against the previous hash. CI is the first full compile and test run.
 
 ## Blockers & Risks (4a)
-- Sibling branches for Hot Potato, Animal Sounds and the co-op control-panel game also add a `GameType` value and touch the same shared files (`Room.cs`, `Program.cs`, `RoomLifecyclePolicy.cs`, `AppDbContext.cs`, the model snapshot, the catalogue, `game.registry.ts`, `game-guides.ts`). Whichever merges second will need the enum number, the migration timestamp and the catalogue hash redone.
+- Sibling branches for Hot Potato, Animal Sounds and the co-op control-panel game also add a `GameType` value and touch the same shared files (`Room.cs`, `Program.cs`, `RoomLifecyclePolicy.cs`, `AppDbContext.cs`, the model snapshot, the catalogue, `game.registry.ts`, `game-guides.ts`). GameType numbers were agreed across the sibling threads (Hot Potato 19, Picture Bingo 20, Animal Sounds 21, co-op control panel 22), so the enum will not collide; whichever merges second still regenerates its migration, model snapshot and catalogue hash on top of dev.
 
 ## Quick Wins (4b)
 - Cover art in `game-box.component.ts` (a hand-drawn bingo card) instead of the default tangram.

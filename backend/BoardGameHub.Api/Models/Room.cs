@@ -192,5 +192,5 @@ public enum GameType
     CloverMinded = 16,
     Farkle = 17,
     Yacht = 18,
-    PictureBingo = 19
+    PictureBingo = 20
 }
