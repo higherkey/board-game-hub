@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "34a5e64f2286cbb5604d4cdff7be190b0411d990b6d6626530d940edaf78d5de",
-  "generatedAt": "2026-11-29T22:53:42.7459898+00:00",
+  "version": "203b03d50db138242bb6de67a9d0d6e4413791a454d6d7e4aab3716a00b21103",
+  "generatedAt": "2026-11-29T23:01:37.5172924+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -14,7 +14,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 12,
       "complexity": 1,
       "averagePlayTime": 15,
-      "tags": "Party,Family,Audio",
+      "tags": "Party,Family,Audio,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -59,7 +59,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 12,
       "complexity": 1,
       "averagePlayTime": 15,
-      "tags": "Cooperative,Party,Real-Time,Family",
+      "tags": "Cooperative,Party,Real-Time,Family,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -134,7 +134,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 8,
       "complexity": 1,
       "averagePlayTime": 20,
-      "tags": "Dice,Party,Luck",
+      "tags": "Dice,Party,Luck,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -164,7 +164,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 2,
       "complexity": 1,
       "averagePlayTime": 5,
-      "tags": "Strategy,Classic,Family",
+      "tags": "Strategy,Classic,Family,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -194,7 +194,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 16,
       "complexity": 1,
       "averagePlayTime": 5,
-      "tags": "Party,Family,Real-Time",
+      "tags": "Party,Family,Real-Time,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -254,7 +254,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 12,
       "complexity": 1,
       "averagePlayTime": 30,
-      "tags": "Drawing,Party,Humor",
+      "tags": "Drawing,Party,Humor,Kids",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
       "settingsMetadataJson": null
@@ -269,7 +269,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 16,
       "complexity": 1,
       "averagePlayTime": 15,
-      "tags": "Family,Party,Pictures",
+      "tags": "Family,Party,Pictures,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
@@ -404,7 +404,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "maxPlayers": 2,
       "complexity": 2,
       "averagePlayTime": 15,
-      "tags": "Strategy,Combat",
+      "tags": "Strategy,Combat,Kids",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
