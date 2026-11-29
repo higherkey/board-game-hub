@@ -76,20 +76,6 @@
     @media (max-width: 768px) { display: contents; }
 }
 
-.gd-status {
-    padding: 0.2rem 0.6rem;
-    border: 2px solid var(--text-secondary);
-    border-radius: var(--radius-sm);
-    font-family: 'Outfit', sans-serif;
-    font-weight: 700;
-    color: var(--text-secondary);
-
-    &.is-playable {
-        border-color: color-mix(in oklch, var(--accent-dark), black 18%);
-        color: color-mix(in oklch, var(--accent-dark), black 18%);
-    }
-}
-
 .gd-title {
     margin: 0;
     font-family: 'Outfit', sans-serif;
@@ -326,6 +312,8 @@
 
     .gd-shelf-link { margin-inline-start: auto; }
 }
+
+.gd-similar-status { margin-block-start: var(--space-md); }
 
 .gd-similar {
     display: grid;
