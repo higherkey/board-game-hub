@@ -1,0 +1,167 @@
+<!-- Cauldron Chaos: the Table shows the cauldron; each Hand shows its order and its own panel. -->
+<section class="cauldron" [class.is-table]="isScreen">
+    @if (state; as game) {
+        <!-- Setup: who reads, the preset, and the start button. -->
+        @if (game.phase === 'Setup') {
+            <div class="setup">
+                <h2 class="title">🧪 Cauldron Chaos</h2>
+
+                @if (!isScreen) {
+                    @if (game.preset === 'Mixed') {
+                        <p class="prompt">Can you read the orders?</p>
+                        <div class="choice" role="group" aria-label="Reading or pictures">
+                            <button type="button" class="choice-btn" [class.is-picked]="choiceFor(myConnectionId) === 'reads'"
+                                [attr.aria-pressed]="choiceFor(myConnectionId) === 'reads'" (click)="chooseReading(true)">
+                                <span class="choice-icon" aria-hidden="true">📖</span> I read
+                            </button>
+                            <button type="button" class="choice-btn" [class.is-picked]="choiceFor(myConnectionId) === 'pictures'"
+                                [attr.aria-pressed]="choiceFor(myConnectionId) === 'pictures'" (click)="chooseReading(false)">
+                                <span class="choice-icon" aria-hidden="true">🖼️</span> Pictures
+                            </button>
+                        </div>
+                    } @else {
+                        <p class="prompt">{{ game.preset === 'Readers' ? 'Everyone reads this game.' : 'Everyone plays with pictures this game.' }}</p>
+                    }
+                }
+
+                @if (canRunSetup) {
+                    <div class="presets" role="group" aria-label="Who is playing">
+                        @for (preset of presets; track preset.id) {
+                            <button type="button" class="preset-btn" [class.is-picked]="game.preset === preset.id"
+                                [attr.aria-pressed]="game.preset === preset.id" (click)="choosePreset(preset.id)">
+                                <strong>{{ preset.label }}</strong><span>{{ preset.hint }}</span>
+                            </button>
+                        }
+                    </div>
+                }
+
+                @if (isScreen || canRunSetup) {
+                    <ul class="roster" aria-label="Players">
+                        @for (player of hands; track player.connectionId) {
+                            <li [class]="'roster-' + choiceFor(player.connectionId)">
+                                <span aria-hidden="true">{{ choiceFor(player.connectionId) === 'reads' ? '📖' : choiceFor(player.connectionId) === 'pictures' ? '🖼️' : '❔' }}</span>
+                                {{ player.name }}
+                                <span class="sr-only">{{ choiceFor(player.connectionId) === 'reads' ? 'reads' : choiceFor(player.connectionId) === 'pictures' ? 'pictures' : 'has not picked yet' }}</span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (canRunSetup) {
+                    <button type="button" class="start-btn" [disabled]="!canBegin" (click)="begin()">Start brewing</button>
+                    @if (hands.length < 2) { <p class="hint">Cauldron Chaos needs at least 2 phones.</p> }
+                } @else {
+                    <p class="hint">Waiting for the host to start brewing…</p>
+                }
+            </div>
+        }
+
+        <!-- Brewing and level-up -->
+        @if (game.phase === 'Brewing' || game.phase === 'LevelUp') {
+            <div class="meters">
+                <div class="meter" aria-label="Potion progress">
+                    <span class="meter-label">Level {{ game.level }}</span>
+                    <div class="meter-track"><div class="meter-fill brew" [style.width.%]="fill"></div></div>
+                </div>
+                <div class="meter" aria-label="Cauldron stability">
+                    <span class="meter-label" aria-hidden="true">{{ friendly ? '🫧' : '💥' }}</span>
+                    <div class="meter-track"><div class="meter-fill stability" [class.is-low]="stabilityPercent <= 30" [style.width.%]="stabilityPercent"></div></div>
+                </div>
+            </div>
+
+            @if (isScreen) {
+                <div class="pot" [style.--fill]="fill + '%'" aria-hidden="true">
+                    <div class="pot-liquid"></div>
+                    <span class="pot-emoji">🧪</span>
+                </div>
+                <p class="table-line">{{ game.phase === 'LevelUp' ? 'Level ' + game.level + ' brewed! Next level coming…' : 'Shout your orders! ' + game.progress + ' of ' + game.target }}</p>
+            }
+
+            @if (game.phase === 'LevelUp') {
+                @if (!isScreen) { <p class="level-up" role="status">✨ Level {{ game.level }} brewed! Get ready…</p> }
+            } @else if (!isScreen) {
+                <!-- My order: words for readers, a big picture for picture players. -->
+                @if (myOrder; as order) {
+                    <div class="order" [class.is-picture]="!iRead" role="status" aria-live="polite">
+                        @if (iRead) {
+                            <p class="order-text">{{ orderText(order) }}</p>
+                        } @else {
+                            <div class="order-picture" [attr.data-color]="order.color">
+                                <span class="order-emoji">{{ order.emoji }}</span>
+                            </div>
+                            <p class="order-word">{{ order.label }}</p>
+                        }
+                        <div class="order-timer" [class.is-urgent]="secondsLeft(order) <= 3">
+                            <div class="order-timer-fill" [style.width.%]="timeFraction(order) * 100"></div>
+                        </div>
+                    </div>
+                } @else {
+                    <div class="order"><p class="order-text">Stir and wait for an order…</p></div>
+                }
+
+                <!-- My panel -->
+                @if (mySeat; as seat) {
+                    <div class="panel" [class.is-pictures]="!iRead">
+                        @for (control of seat.controls; track control.id) {
+                            @switch (control.kind) {
+                                @case ('Picture') {
+                                    <button type="button" class="ctl ctl-picture" [attr.data-color]="control.color"
+                                        [attr.aria-label]="control.label" (click)="press(control)">
+                                        <span class="ctl-emoji" aria-hidden="true">{{ control.emoji }}</span>
+                                        <span class="ctl-word">{{ control.label }}</span>
+                                    </button>
+                                }
+                                @case ('Switch') {
+                                    <button type="button" class="ctl ctl-switch" [attr.data-color]="control.color" role="switch"
+                                        [attr.aria-checked]="control.value === 1" (click)="press(control)">
+                                        <span class="ctl-label">{{ control.label }}</span>
+                                        <span class="switch-track" [class.is-on]="control.value === 1"><span class="switch-knob"></span></span>
+                                        <span class="ctl-state">{{ control.value === 1 ? 'ON' : 'OFF' }}</span>
+                                    </button>
+                                }
+                                @case ('Dial') {
+                                    <div class="ctl ctl-dial" [attr.data-color]="control.color" role="radiogroup" [attr.aria-label]="control.label">
+                                        <span class="ctl-label">{{ control.label }}</span>
+                                        <div class="dial-steps">
+                                            @for (step of dialSteps; track step) {
+                                                <button type="button" class="dial-step" role="radio" [class.is-on]="control.value === step"
+                                                    [attr.aria-checked]="control.value === step" (click)="turn(control, step)">{{ step }}</button>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                                @default {
+                                    <button type="button" class="ctl ctl-button" [attr.data-color]="control.color" (click)="press(control)">
+                                        <span class="ctl-label">{{ control.label }}</span>
+                                    </button>
+                                }
+                            }
+                        }
+                    </div>
+                } @else {
+                    <p class="hint">You'll get a panel next level.</p>
+                }
+            }
+        }
+
+        <!-- Game over -->
+        @if (game.phase === 'GameOver') {
+            <div class="finale" role="status">
+                <span class="finale-emoji" aria-hidden="true">{{ game.boiledOver ? '💥' : '🎉' }}</span>
+                <h2>{{ game.boiledOver ? 'Kaboom! The cauldron boiled over.' : 'Potion complete!' }}</h2>
+                <p>You brewed {{ levelsText(game.levelsCleared) }} and finished {{ game.completed }} {{ game.completed === 1 ? 'order' : 'orders' }}.</p>
+                @if (isScreen || isHost) {
+                    <button type="button" class="start-btn" [disabled]="rematchPending" (click)="playAgain()">Brew again</button>
+                }
+            </div>
+        }
+    } @else {
+        <p class="hint">Lighting the fire…</p>
+    }
+</section>
+
+<ng-template #rules>
+    <p>Everyone is a wizard in the same workshop. Each phone shows its own panel of buttons, switches and dials, and an order for something on <em>someone else's</em> panel. Shout your order out loud so the right person does it before the timer runs out.</p>
+    <p>Before you start, each player picks <strong>I read</strong> or <strong>Pictures</strong>. Picture players get big picture buttons and only ever get picture orders, like a frog to tap, with extra time. The host can also choose <strong>Everyone reads</strong> or <strong>Everyone pictures</strong>.</p>
+    <p>Finished orders fill the cauldron and move you up a level, where the orders come faster. Missed orders shake the stability meter. With everyone reading, the cauldron boils over when it empties. Mixed and picture games can't be lost and end with a celebration after {{ friendlyLevels }} levels.</p>
+</ng-template>

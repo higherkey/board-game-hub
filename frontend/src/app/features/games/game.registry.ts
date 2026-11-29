@@ -29,6 +29,7 @@ import { CloverMindedHandComponent } from './clover-minded/clover-minded-hand/cl
 import { NomDeCodeGameComponent } from './nom-de-code/nom-de-code-game/nom-de-code-game.component';
 import { WarshipsGameComponent } from './warships/warships-game/warships-game.component';
 import { FourInARowGameComponent } from './four-in-a-row/four-in-a-row-game/four-in-a-row-game.component';
+import { CauldronChaosComponent } from './cauldron-chaos/cauldron-chaos.component';
 
 export interface GameConfig {
     tableComponent: Type<any>;
@@ -98,5 +99,9 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
     'Farkle': {
         tableComponent: FarkleTableComponent,
         handComponent: FarkleHandComponent
+    },
+    'CauldronChaos': {
+        tableComponent: CauldronChaosComponent,
+        handComponent: CauldronChaosComponent
     }
 };

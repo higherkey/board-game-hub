@@ -202,6 +202,7 @@ builder.Services.AddSingleton<IGameService, FourInARowGameService>();
 builder.Services.AddSingleton<IGameService, CloverMindedGameService>();
 builder.Services.AddSingleton<IGameService, FarkleService>();
 builder.Services.AddSingleton<IGameService, YachtGameService>();
+builder.Services.AddSingleton<IGameService, CauldronChaosGameService>();
 
 // Server Authority Services
 builder.Services.AddSingleton<StateDiffService>();

@@ -572,6 +572,21 @@ namespace BoardGameHub.Api.Migrations
                             Status = 1,
                             Tags = "Cooperative,Word,Party",
                             TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "CauldronChaos",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+                            Icon = "🧪",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Cauldron Chaos",
+                            Status = 1,
+                            Tags = "Cooperative,Party,Real-Time,Family",
+                            TimerType = 0
                         });
                 });
 

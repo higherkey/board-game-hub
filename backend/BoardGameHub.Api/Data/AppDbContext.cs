@@ -243,6 +243,11 @@ public class AppDbContext : IdentityDbContext<User>
                 MinPlayers = 3, MaxPlayers = 6, Complexity = 2, AveragePlayTime = 25, Tags = "Cooperative,Word,Party",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0,
                 SettingsMetadataJson = "[{\"id\":\"cloverAllowPerPlayerSingleCardRotation\",\"label\":\"Per-Hand Single-Card Rotation\",\"type\":\"checkbox\",\"default\":true}]"
+            },
+            new GameDefinition {
+                Id = "CauldronChaos", Name = "Cauldron Chaos", Icon = "🧪", Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Cooperative,Party,Real-Time,Family",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             }
         );
     }

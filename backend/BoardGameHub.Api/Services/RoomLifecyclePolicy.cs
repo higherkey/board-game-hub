@@ -15,6 +15,7 @@ public static class RoomLifecyclePolicy
             FarkleState s => s.Phase == FarklePhase.GameOver,
             YachtState s => s.Phase == "GameOver",
             FourInARowState s => s.Phase == FourInARowPhase.GameOver,
+            CauldronChaosState s => s.Phase == CauldronPhase.GameOver,
             CloverMindedState s => s.Phase == CloverMindedPhase.GameOver.ToString(),
             SushiTrainState s => s.IsGameOver,
             GreatMindsGameState s => s.IsGameOver,
@@ -37,7 +38,7 @@ public static class RoomLifecyclePolicy
             return (GameState.Playing, null);
 
         var selfManaged = room.GameType is GameType.Farkle or GameType.Yacht or GameType.FourInARow
-            or GameType.CloverMinded or GameType.SushiTrain or GameType.NomDeCode or GameType.Warships or GameType.None;
+            or GameType.CloverMinded or GameType.CauldronChaos or GameType.SushiTrain or GameType.NomDeCode or GameType.Warships or GameType.None;
         var finalRound = room.GameType == GameType.Wisecrack ? 3
             : Math.Clamp(room.Settings.TotalRounds, GameSettings.MinTotalRounds, GameSettings.MaxTotalRounds);
         return (GameState.Finished, terminal || selfManaged || room.RoundNumber >= finalRound
