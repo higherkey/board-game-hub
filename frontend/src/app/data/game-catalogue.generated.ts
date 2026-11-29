@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "0873358ea9adcd4090fb0befcf222fb2e4fbe83ef60e91c5680fbd1846b43160",
-  "generatedAt": "2026-11-29T22:20:29.4003613+00:00",
+  "version": "1d189e597c2168722cdee980f4116f94d5a88f1987df5e3935753960bab4e96c",
+  "generatedAt": "2026-11-29T23:01:53.4404928+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -39,7 +39,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "name": "Breaking News",
       "icon": "\uD83D\uDCF0",
       "description": "Frantic teleprompter fun where writers sabotage the anchor.",
-      "status": "InDevelopment",
+      "status": "Testing",
       "minPlayers": 3,
       "maxPlayers": 10,
       "complexity": 1,

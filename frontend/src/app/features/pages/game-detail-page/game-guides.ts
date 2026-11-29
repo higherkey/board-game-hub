@@ -2,7 +2,7 @@
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
  * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
- * HotPotatoGameService). Keep them in step when rules change.
+ * HotPotatoGameService, BreakingNewsGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -98,6 +98,19 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             title: 'Stars',
             rows: [['Not holding it at the pop', '1 star'], ['Holding it at the pop', 'Splat, no star']],
             note: 'Nobody is ever out, so little ones play to the end. The host\'s Rounds setting is how many potatoes you play.'
+        }
+    },
+    BreakingNews: {
+        stepsTitle: 'How a story works',
+        steps: [
+            { title: 'Write', body: 'One player is the news anchor. Everyone else secretly fills in the blanks of the anchor\'s script, and can write one surprise bulletin.' },
+            { title: 'Go live', body: 'The anchor reads the script out loud, one line at a time, seeing each line for the first time. Writers can interrupt once with their bulletin.' },
+            { title: 'Vote', body: 'Everyone votes for the writer who made it funniest, and writers say whether the anchor kept a straight face. Then the next player anchors.' }
+        ],
+        scoring: {
+            title: 'Points',
+            rows: [['Each vote for a writer', '100'], ['Each writer who says the anchor kept a straight face', '50 to the anchor']],
+            note: 'Blanks nobody filled get a spare word, which scores for nobody. The host\'s Rounds setting is how many stories you play, and the timer is how long writers get.'
         }
     },
     FourInARow: {
