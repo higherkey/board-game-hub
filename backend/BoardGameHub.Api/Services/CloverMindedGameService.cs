@@ -98,8 +98,10 @@ public class CloverMindedGameService : BaseGameService<CloverMindedState>
         };
     }
 
+    // Cards are drawn with words[0..3] on top/right/bottom/left and then turned clockwise
+    // by rotation * 90deg, so the word that ends up on edge e is words[e - rotation].
     private static string GetWord(CloverCardModel card, int rotation, int edgeLocal)
-        => card.Words[(edgeLocal + rotation) % 4];
+        => card.Words[((edgeLocal - rotation) % 4 + 4) % 4];
 
     private List<string> PickWords(int count)
     {
@@ -443,6 +445,12 @@ public class CloverMindedGameService : BaseGameService<CloverMindedState>
 
         state.ClueSubmitted.RebindKey(oldConnectionId, newConnectionId);
         state.RotationCardIdByPlayerThisAttempt.RebindKey(oldConnectionId, newConnectionId);
+
+        // Submitted clues live outside the broadcast state, so they must follow the player too.
+        if (_privateClues.TryGetValue(room.Code, out var clueMap))
+        {
+            clueMap.RebindKey(oldConnectionId, newConnectionId);
+        }
 
         if (state.CurrentSpectatorId == oldConnectionId)
         {
