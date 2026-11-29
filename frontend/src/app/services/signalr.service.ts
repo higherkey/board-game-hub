@@ -878,6 +878,14 @@ export class SignalRService {
       .catch(err => console.error(err));
   }
 
+  /** How far this player is lifting their card (0 to 1). Relayed to the room as a GM_PRESENCE game event, never stored. */
+  public sendGreatMindsPresence(value: number) {
+    const code = this.currentRoomSubject.value?.code;
+    if (!code) return;
+    this.hubConnection.invoke('GreatMindsPresence', code, value)
+      .catch(err => console.error(err));
+  }
+
   private applyPatch(target: any, patch: any) {
     if (!target || !patch) return;
 

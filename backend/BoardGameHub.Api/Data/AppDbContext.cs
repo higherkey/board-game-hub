@@ -187,7 +187,7 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "GreatMinds", Name = "Great Minds", Icon = "🌟", Description = "Synchronize your minds and play cards in ascending order without speaking!", Status = GameStatus.InDevelopment,
+                Id = "GreatMinds", Name = "Great Minds", Icon = "🌟", Description = "Synchronize your minds and play cards in ascending order without speaking!", Status = GameStatus.Testing,
                 MinPlayers = 2, MaxPlayers = 4, Complexity = 2, AveragePlayTime = 20, Tags = "Cooperative,Card Game,Social",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },

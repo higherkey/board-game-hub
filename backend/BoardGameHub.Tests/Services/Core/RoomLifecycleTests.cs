@@ -209,7 +209,7 @@ public class RoomLifecycleTests
         { GameType.FourInARow, new FourInARowState { Phase = FourInARowPhase.GameOver } },
         { GameType.CloverMinded, new CloverMindedState { Phase = "GameOver" } },
         { GameType.SushiTrain, new SushiTrainState { IsGameOver = true } },
-        { GameType.GreatMinds, new GreatMindsGameState { Lives = 0 } }
+        { GameType.GreatMinds, new GreatMindsGameState { Phase = GreatMindsPhase.GameOver } }
     };
 
     [Theory]

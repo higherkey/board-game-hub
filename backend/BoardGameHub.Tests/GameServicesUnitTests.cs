@@ -319,35 +319,25 @@ public class GameServicesUnitTests
     [Fact]
     public async Task GreatMindsGameService_StartRound_HandleAction_Flow()
     {
-        var hubContext = new Mock<IHubContext<GameHub>>();
-        var hubClients = new Mock<IHubClients>();
-        var clientProxy = new Mock<IClientProxy>();
-        hubClients.Setup(c => c.Group(It.IsAny<string>())).Returns(clientProxy.Object);
-        hubContext.Setup(h => h.Clients).Returns(hubClients.Object);
         var logger = new Mock<ILogger<GreatMindsGameService>>();
 
-        var service = new GreatMindsGameService(hubContext.Object, logger.Object);
+        var service = new GreatMindsGameService(logger.Object);
         var room = CreateTestRoom(GameType.GreatMinds, 3);
+        room.State = GameState.Playing;
 
         await service.StartRound(room, new GameSettings());
         var state = room.GameData as GreatMindsGameState;
         state.Should().NotBeNull();
         state!.Lives.Should().BeGreaterThan(0);
 
-        // Submit presence action
-        var presencePayload = JsonDocument.Parse("{\"value\": 0.8}").RootElement;
-        var handledPresence = await service.HandleAction(room, new GameAction("PRESENCE_UPDATE", presencePayload), "conn_1");
-        handledPresence.Should().BeTrue();
+        foreach (var player in room.Players.Where(p => !p.IsScreen))
+            (await service.HandleAction(room, new GameAction("READY", null), player.ConnectionId)).Should().BeTrue();
+        state.Phase.Should().Be(GreatMindsPhase.Playing);
 
-        // Submit play card action
-        var playerCard = state.PlayerHands["conn_1"].FirstOrDefault();
-        if (playerCard > 0)
-        {
-            var cardPayload = JsonDocument.Parse($"{{\"cardValue\": {playerCard}}}").RootElement;
-            await service.HandleAction(room, new GameAction("PLAY_CARD", cardPayload), "conn_1");
-        }
+        var playerCard = state.PlayerHands["conn_1"].First();
+        var cardPayload = JsonDocument.Parse($"{{\"cardValue\": {playerCard}}}").RootElement;
+        (await service.HandleAction(room, new GameAction("PLAY_CARD", cardPayload), "conn_1")).Should().BeTrue();
 
-        // Rebind player
         service.RebindPlayer(room, "conn_1", "new_minds_conn");
         state.PlayerHands.Should().ContainKey("new_minds_conn");
     }
