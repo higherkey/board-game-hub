@@ -174,4 +174,91 @@ public class FourInARowTests
         Assert.Empty(state.WinningCells);
         Assert.Empty(room.RoundScores);
     }
+
+    private async Task Win(Room room, string winnerId)
+    {
+        // Winner stacks column 0; the other player alternates columns 1 and 2 so never makes a line.
+        var state = (FourInARowState)room.GameData!;
+        var other = 0;
+        while (state.Phase == FourInARowPhase.Playing)
+            Assert.True(await Drop(room, state.CurrentPlayerId == winnerId ? 0 : 1 + other++ % 2));
+        Assert.Equal(winnerId, state.WinnerId);
+    }
+
+    private async Task Rematch(Room room)
+    {
+        room.State = GameState.Playing;
+        await _service.StartRound(room, room.Settings);
+    }
+
+    [Fact]
+    public async Task Rematch_AlternatesOpenerKeepsColoursAndRunningWins()
+    {
+        var room = await NewGame();
+        await Win(room, "yellow");
+        await Rematch(room);
+        var state = (FourInARowState)room.GameData!;
+        Assert.Equal(new[] { "red", "yellow" }, state.PlayerOrder);
+        Assert.Equal("yellow", state.CurrentPlayerId);
+        Assert.Equal(2, state.MatchNumber);
+        Assert.Equal(1, room.Players.Single(p => p.ConnectionId == "yellow").Score);
+        await Win(room, "red");
+        await Rematch(room);
+        state = (FourInARowState)room.GameData!;
+        Assert.Equal("red", state.CurrentPlayerId);
+        Assert.Equal(3, state.MatchNumber);
+        Assert.Equal(1, room.Players.Single(p => p.ConnectionId == "red").Score);
+        Assert.Equal(1, room.Players.Single(p => p.ConnectionId == "yellow").Score);
+    }
+
+    [Fact]
+    public async Task Rematch_WithNewSeatsStartsAFreshSeries()
+    {
+        var room = await NewGame();
+        await Win(room, "red");
+        room.Players.RemoveAll(p => p.ConnectionId == "yellow");
+        room.Players.Add(new Player { ConnectionId = "green", Name = "Green" });
+        await Rematch(room);
+        var state = (FourInARowState)room.GameData!;
+        Assert.Equal(new[] { "red", "green" }, state.PlayerOrder);
+        Assert.Equal("red", state.CurrentPlayerId);
+        Assert.Equal(1, state.MatchNumber);
+        Assert.All(room.Players.Where(p => !p.IsScreen), p => Assert.Equal(0, p.Score));
+    }
+
+    [Fact]
+    public async Task Drop_HighlightsBothLinesWhenOneDiscCompletesTwo()
+    {
+        var room = await NewGame();
+        var state = (FourInARowState)room.GameData!;
+        // Red sits at columns 0-2 of the bottom row and three high in column 3 except the bottom.
+        foreach (var column in new[] { 0, 1, 2 }) state.Grid[column][5] = 1;
+        foreach (var row in new[] { 4, 3, 2 }) state.Grid[3][row] = 1;
+        state.MoveCount = 6;
+        Assert.True(await Drop(room, 3));
+        Assert.Equal("red", state.WinnerId);
+        Assert.Equal(7, state.WinningCells.Count);
+        Assert.Equal(7, state.WinningCells.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ClaimWin_OnlyAfterTheOtherPlayerHasBeenGoneForTheGracePeriod()
+    {
+        var room = await NewGame();
+        var claim = new GameAction("CLAIM_WIN", null);
+        var yellow = room.Players.Single(p => p.ConnectionId == "yellow");
+        Assert.False(await _service.HandleAction(room, claim, "red"));
+        yellow.IsConnected = false;
+        yellow.DisconnectedAt = DateTime.UtcNow;
+        Assert.False(await _service.HandleAction(room, claim, "red"));
+        Assert.False(await _service.HandleAction(room, claim, "table"));
+        yellow.DisconnectedAt = DateTime.UtcNow - FourInARowGameService.ClaimWinGrace - TimeSpan.FromSeconds(1);
+        Assert.False(await _service.HandleAction(room, claim, "yellow"));
+        Assert.True(await _service.HandleAction(room, claim, "red"));
+        var state = (FourInARowState)room.GameData!;
+        Assert.Equal("red", state.WinnerId);
+        Assert.True(state.WonByForfeit);
+        Assert.Equal(GameState.Finished, room.State);
+        Assert.Equal(1, room.Players.Single(p => p.ConnectionId == "red").Score);
+    }
 }

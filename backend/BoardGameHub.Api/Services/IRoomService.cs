@@ -13,6 +13,7 @@ public interface IRoomService
     Room? GetRoom(string code);
     List<Room> GetPublicRooms();
     bool IsAuthorizedHost(Room room, string connectionId, string? userId = null);
+    bool CanPlayAgain(Room room, string connectionId, string? userId = null);
     bool IsRoomMember(Room room, string connectionId);
     bool AreInSameRoom(string connectionIdA, string connectionIdB);
     Room? SetHostPlayer(string code, string connectionId);

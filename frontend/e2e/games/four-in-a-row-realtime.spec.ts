@@ -44,8 +44,14 @@ test('Four in a Row synchronizes two Hands and a read-only Table through a compl
             expect(room.roundScores[red.connectionId!]).toBe(1);
             expect(room.gameData.grid).toEqual(rooms[0].gameData.grid);
         }
-        await red.invoke('PlayAgain', code);
+        // Either seated player may ask for the rematch; the other player opens it and the win carries over.
+        await yellow.invoke('PlayAgain', code);
         await expect.poll(() => rooms.every(room => room.gameData?.moveCount === 0 && room.state === 'Playing')).toBe(true);
+        for (const room of rooms) {
+            expect(room.gameData.currentPlayerId).toBe(yellow.connectionId);
+            expect(room.gameData.matchNumber).toBe(2);
+            expect(room.players.find((p: any) => p.connectionId === red.connectionId).score).toBe(1);
+        }
         await red.invoke('EndGame', code);
         await expect.poll(() => rooms.every(room => room.state === 'Finished')).toBe(true);
         await red.invoke('EndGame', code);

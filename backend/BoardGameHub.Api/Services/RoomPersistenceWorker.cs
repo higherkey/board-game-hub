@@ -198,6 +198,7 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
                     foreach (var player in room.Players)
                     {
                         player.IsConnected = false;
+                        player.DisconnectedAt ??= DateTime.UtcNow;
                     }
 
                     roomService.RehydrateRoom(room);

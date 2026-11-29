@@ -3,14 +3,31 @@
 .drop-controls, .board-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .drop-controls { margin-block-start: var(--space-sm); }
 button { min-inline-size: 44px; min-block-size: 44px; background: var(--bg-surface); color: var(--primary); border: 2px solid var(--primary); border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0 var(--primary); }
-button:disabled { opacity: .5; cursor: default; }
+button:disabled { opacity: .45; cursor: default; box-shadow: none; }
 button:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
-.board { background: var(--game-rack, var(--primary)); padding: 8px; border: 2px solid var(--primary); border-radius: var(--radius-sm); display: grid; gap: 4px; box-shadow: 4px 4px 0 var(--primary); }
+.board { background: var(--game-rack, var(--primary)); padding: 8px; border: 2px solid var(--primary); border-radius: var(--radius-sm); display: grid; gap: 4px; box-shadow: 4px 4px 0 var(--primary); overflow: hidden; }
 .cell { aspect-ratio: 1; border-radius: 50%; background: var(--bg-base); display: grid; place-items: center; }
-.token { inline-size: 90%; block-size: 90%; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: clamp(1rem, 3vw, 1.7rem); }
-.red { background: var(--game-red, var(--contrast-pink)); color: oklch(25% 0.08 25); }
-.yellow { background: var(--game-yellow, var(--accent)); color: oklch(30% 0.06 80); }
-.winning { outline: 3px solid var(--bg-surface); outline-offset: -2px; }
-.just-dropped { animation: drop .25s ease-out; }
-@keyframes drop { from { transform: translateY(-45px); } to { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .just-dropped { animation: none; } }
+.cell.droppable { cursor: pointer; }
+/* On your move, the column under your finger or pointer lights up. */
+@media (hover: hover) {
+    .board:has(.droppable[data-column="0"]:hover) .cell[data-column="0"],
+    .board:has(.droppable[data-column="1"]:hover) .cell[data-column="1"],
+    .board:has(.droppable[data-column="2"]:hover) .cell[data-column="2"],
+    .board:has(.droppable[data-column="3"]:hover) .cell[data-column="3"],
+    .board:has(.droppable[data-column="4"]:hover) .cell[data-column="4"],
+    .board:has(.droppable[data-column="5"]:hover) .cell[data-column="5"],
+    .board:has(.droppable[data-column="6"]:hover) .cell[data-column="6"] { background: var(--bg-surface); }
+}
+.token { inline-size: 90%; block-size: 90%; border-radius: 50%; box-shadow: inset 0 -4px 0 oklch(0% 0 0 / .18); }
+.red { background: var(--game-red, var(--contrast-pink)); }
+.yellow { background: var(--game-yellow, var(--accent)); }
+/* A decided board: the winning line rings and pulses, every other disc steps back. */
+.decided .token { opacity: .4; transition: opacity .3s ease; }
+.decided .winning .token { opacity: 1; box-shadow: 0 0 0 4px var(--bg-surface), 0 0 0 7px var(--primary); animation: win-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes win-pulse { to { transform: scale(1.08); } }
+/* A dropped disc falls from above the rack to its slot; lower slots fall further and a little longer. */
+.just-dropped { animation: fall calc(.12s + var(--fall-rows, 1) * .05s) cubic-bezier(.5, 0, 1, 1); }
+@keyframes fall { from { transform: translateY(calc(var(--fall-rows, 1) * -116%)); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .just-dropped, .decided .winning .token { animation: none; }
+}

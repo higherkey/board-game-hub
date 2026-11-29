@@ -1,19 +1,21 @@
-<div class="board-shell">
-    <div class="board" role="table" aria-label="Four in a Row board">
+<div class="board-shell" [class.interactive]="interactive">
+    <div class="board" role="table" aria-label="Four in a Row board" [class.decided]="hasWinner">
         <div class="board-row" role="row" *ngFor="let row of rows">
+            <!-- On your move, tapping anywhere in a column drops there. -->
             <div class="cell" role="cell" *ngFor="let column of columns" [attr.aria-label]="cellLabel(column, row)"
-                [class.winning]="isWinning(column, row)">
+                [class.droppable]="canDrop(column)" [class.winning]="isWinning(column, row)"
+                [attr.data-column]="column" (click)="drop(column)">
                 <span *ngIf="room?.gameData?.grid?.[column]?.[row] as token" class="token"
                     [class.red]="token === 1" [class.yellow]="token === 2"
                     [class.just-dropped]="room?.gameData?.lastMove?.column === column && room?.gameData?.lastMove?.row === row"
-                    aria-hidden="true">{{ token }}</span>
+                    [style.--fall-rows]="row + 1" aria-hidden="true"></span>
             </div>
         </div>
     </div>
-    <!-- Column buttons sit under their columns, in thumb reach. -->
-    <div class="drop-controls" *ngIf="interactive" aria-label="Choose a column">
-        <button type="button" *ngFor="let column of columns" (click)="columnDrop.emit(column)"
-            [disabled]="room?.gameData?.grid?.[column]?.[0] !== 0"
+    <!-- Column buttons sit under their columns, in thumb reach, and stay put between turns. -->
+    <div class="drop-controls" *ngIf="showControls" aria-label="Choose a column">
+        <button type="button" *ngFor="let column of columns" (click)="drop(column)"
+            [disabled]="!canDrop(column)"
             [attr.aria-label]="'Drop in column ' + (column + 1)">{{ column + 1 }} <i class="bi bi-arrow-up" aria-hidden="true"></i></button>
     </div>
 </div>

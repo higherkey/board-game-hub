@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "83b41e9419559fbb937579d5f735546509c5c2ddcf179d9b2bac79a991a6d766",
-  "generatedAt": "2026-11-13T13:46:30.2325481+00:00",
+  "version": "7fe5ad7acfec83787c041b635e342a64bb97b5893d398d6ee085917c53aef268",
+  "generatedAt": "2026-11-29T04:12:22.7666273+00:00",
   "games": [
     {
       "id": "Babble",
@@ -128,13 +128,13 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "FourInARow",
       "name": "Four in a Row",
       "icon": "\uD83D\uDD34",
-      "description": "Connect four of your checkers in a row.",
+      "description": "Drop discs in turn and line up four before your rival does.",
       "status": "Testing",
       "minPlayers": 2,
       "maxPlayers": 2,
       "complexity": 1,
       "averagePlayTime": 5,
-      "tags": "Strategy,Puzzle",
+      "tags": "Strategy,Classic,Family",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null

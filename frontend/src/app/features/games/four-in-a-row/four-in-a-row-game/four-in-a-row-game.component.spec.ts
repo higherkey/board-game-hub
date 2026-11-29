@@ -16,7 +16,8 @@ describe('FourInARowGameComponent', () => {
     }
 
     beforeEach(async () => {
-        transport = jasmine.createSpyObj('SignalRService', ['sendGameAction']);
+        transport = jasmine.createSpyObj('SignalRService', ['sendGameAction', 'playAgain']);
+        transport.playAgain.and.resolveTo();
         await TestBed.configureTestingModule({
             imports: [FourInARowGameComponent],
             providers: [{ provide: SignalRService, useValue: transport }, GameChromeService]
@@ -53,16 +54,22 @@ describe('FourInARowGameComponent', () => {
         expect(transport.sendGameAction).not.toHaveBeenCalled();
     });
 
-    it('hides controls for waiting, paused, and finished players', () => {
+    function controlsDisabled(): boolean {
+        const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.drop-controls button'));
+        return buttons.length === 7 && buttons.every(button => button.disabled);
+    }
+
+    it('keeps controls in place but disabled for waiting, paused, and finished players', () => {
         room.gameData!.currentPlayerId = 'yellow';
         render();
-        expect(fixture.nativeElement.querySelector('.drop-controls')).toBeNull();
+        expect(controlsDisabled()).toBeTrue();
+        expect(fixture.nativeElement.querySelector('.turn-hint').textContent).toContain('Bob is choosing a column.');
         component.drop(1);
         room.gameData!.currentPlayerId = 'red';
         room.isPaused = true;
         render();
         expect(component.status).toContain('paused');
-        expect(fixture.nativeElement.querySelector('.drop-controls')).toBeNull();
+        expect(controlsDisabled()).toBeTrue();
         component.drop(1);
         room.isPaused = false;
         room.state = 'Finished';
@@ -79,7 +86,8 @@ describe('FourInARowGameComponent', () => {
         room.gameData!.winningCells = [{ column: 0, row: 0 }];
         render();
         expect(fixture.nativeElement.querySelector('[aria-label="Drop in column 1"]').disabled).toBeTrue();
-        expect(fixture.nativeElement.querySelector('[aria-label="Row 1, column 1: Red, 1, winning line"]')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[aria-label="Row 1, column 1: Red, winning line"]')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.token').textContent.trim()).toBe('');
     });
 
     it('publishes status, colours and rules, and leaves the header to the room', () => {
@@ -102,5 +110,68 @@ describe('FourInARowGameComponent', () => {
         const board = fixture.nativeElement.querySelector('.board');
         const controls = fixture.nativeElement.querySelector('.drop-controls');
         expect(board.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('drops when a column itself is tapped, only on your move', () => {
+        fixture.nativeElement.querySelector('[aria-label="Row 1, column 5: empty"]').click();
+        expect(transport.sendGameAction).toHaveBeenCalledOnceWith('DROP', { column: 4 });
+        transport.sendGameAction.calls.reset();
+        room.gameData!.currentPlayerId = 'yellow';
+        render();
+        fixture.nativeElement.querySelector('[aria-label="Row 1, column 5: empty"]').click();
+        expect(transport.sendGameAction).not.toHaveBeenCalled();
+    });
+
+    it('rings every winning disc and steps the rest back', () => {
+        room.gameData!.grid[0] = [0, 0, 1, 1, 1, 1];
+        room.gameData!.grid[1] = [0, 0, 0, 0, 0, 2];
+        room.gameData!.winningCells = [2, 3, 4, 5].map(row => ({ column: 0, row }));
+        render();
+        expect(fixture.nativeElement.querySelector('.board.decided')).not.toBeNull();
+        expect(fixture.nativeElement.querySelectorAll('.winning .token').length).toBe(4);
+    });
+
+    it('offers either seated player the rematch and sends it once', async () => {
+        room.state = 'Finished';
+        room.gameData!.phase = 'GameOver';
+        room.gameData!.winnerId = 'yellow';
+        component.isHost = false;
+        render();
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector('.hand-actions button');
+        expect(button.textContent).toContain('Play again');
+        expect(fixture.nativeElement.querySelector('.turn-hint').textContent).toContain('Bob wins this one.');
+        button.click();
+        button.click();
+        expect(transport.playAgain).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when a player has left and lets the other claim the win after the grace period', () => {
+        jasmine.clock().install();
+        try {
+            jasmine.clock().mockDate(new Date('2026-11-29T12:00:00Z'));
+            room.players[1] = { ...room.players[1], isConnected: false, disconnectedAt: '2026-11-29T11:59:50Z' };
+            fixture.componentRef.setInput('room', { ...room });
+            fixture.detectChanges();
+            expect(component.status).toBe('Bob left. Waiting for them to rejoin.');
+            expect(fixture.nativeElement.querySelector('.claim-wait').textContent).toContain('20s');
+            jasmine.clock().tick(21_000);
+            fixture.detectChanges();
+            fixture.nativeElement.querySelector('.hand-actions button').click();
+            expect(transport.sendGameAction).toHaveBeenCalledOnceWith('CLAIM_WIN', {});
+        } finally {
+            fixture.destroy();
+            jasmine.clock().uninstall();
+        }
+    });
+
+    it('keeps a running tally across rematches', () => {
+        room.gameData!.matchNumber = 3;
+        room.gameData!.draws = 1;
+        room.players[0].score = 1;
+        fixture.componentRef.setInput('room', { ...room });
+        fixture.detectChanges();
+        const chrome = TestBed.inject(GameChromeService);
+        expect(chrome.progress()).toBe('Match 3 · 1 draw');
+        expect(chrome.scores()!.map(entry => entry.score)).toEqual(['Red · 1 win', 'Yellow · 0 wins']);
     });
 });

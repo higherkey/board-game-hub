@@ -82,7 +82,9 @@ export class GameRoomStateService {
     const victoryTransition = room.resultPhase != null
       ? finalGameOver && !this.previousGameOver
       : finalGameOver && this.previousRoomState === 'Playing';
-    if (victoryTransition && (this.isScreen || !room.players.some(p => p.isScreen))) {
+    // A Four in a Row draw has no winner to celebrate.
+    const drawnFourInARow = room.gameType === 'FourInARow' && !(room.gameData as { winnerId?: string } | undefined)?.winnerId;
+    if (victoryTransition && !drawnFourInARow && (this.isScreen || !room.players.some(p => p.isScreen))) {
       this.soundService.playVictory();
     }
     this.previousRoomState = room.state;

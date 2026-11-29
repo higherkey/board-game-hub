@@ -124,6 +124,20 @@ public class RoomService : IRoomService, IDisposable
                 && room.Players.Any(p => p.IsConnected && p.IsHost && p.UserId == userId));
     }
 
+    /// <summary>
+    /// Play Again is the host's, with two exceptions so a finished table is never stuck: in Four in a Row
+    /// either seated player may ask for the rematch, and when no host is connected any connected member may.
+    /// </summary>
+    public bool CanPlayAgain(Room room, string connectionId, string? userId = null)
+    {
+        if (IsAuthorizedHost(room, connectionId, userId)) return true;
+        if (!IsRoomMember(room, connectionId)) return false;
+        if (room.GameType == GameType.FourInARow &&
+            room.Players.Any(p => p.ConnectionId == connectionId && !p.IsScreen)) return true;
+        return !room.Players.Any(p => p.IsConnected && (p.IsHost || p.ConnectionId == room.CreatorConnectionId ||
+            p.ConnectionId == room.HostPlayerId || p.ConnectionId == room.HostScreenId));
+    }
+
     public bool IsRoomMember(Room room, string connectionId)
     {
         return room != null && !string.IsNullOrEmpty(connectionId)
@@ -373,6 +387,7 @@ public class RoomService : IRoomService, IDisposable
                 
                 existingPlayer.ConnectionId = connectionId;
                 existingPlayer.IsConnected = true; // Mark as connected
+                existingPlayer.DisconnectedAt = null;
                 existingPlayer.Name = playerName; // Update name in case it changed
                 
                 if (cleanUserId != null) existingPlayer.UserId = cleanUserId;
@@ -509,6 +524,7 @@ public class RoomService : IRoomService, IDisposable
             foreach (var player in room.Players)
             {
                 player.IsConnected = false;
+                player.DisconnectedAt ??= DateTime.UtcNow;
             }
 
             if (_rooms.TryAdd(NormalizeCode(room.Code), room))
@@ -578,6 +594,7 @@ public class RoomService : IRoomService, IDisposable
                     {
                         // SOFT DELETE: Just mark as disconnected
                         player.IsConnected = false;
+                        player.DisconnectedAt = DateTime.UtcNow;
                     }
                     else
                     {
@@ -748,13 +765,16 @@ public class RoomService : IRoomService, IDisposable
 
             if (!nextRound)
             {
+                // A Four in a Row rematch keeps the finished match so the game can alternate the opener
+                // and carry the running wins; the game resets them itself when the seats change.
+                var rematch = playAgain && room.GameType == GameType.FourInARow;
                 room.Settings = settings ?? room.Settings;
                 room.RoundNumber = 0;
-                room.GameData = null;
+                if (!rematch) room.GameData = null;
                 room.StateHistory.Clear();
                 room.CurrentVote = null;
                 room.NextGameVotes.Clear();
-                foreach (var p in room.Players) p.Score = 0;
+                if (!rematch) foreach (var p in room.Players) p.Score = 0;
             }
 
             room.Settings.Clamp();
