@@ -483,7 +483,7 @@ describe('GameRoomComponent', () => {
       expect(menuButton('End round')).toBeUndefined();
     });
 
-    it('ends a timed-out round once, on the host only, never while paused', () => {
+    it('ends a timed-out round once, the host at once and players after a grace, never while paused', () => {
       play({ roundNumber: 2, roundEndTime: at(-1000) });
       component.chrome.publish({ autoEndRound: true });
       component.tick(); component.tick(); component.tick();
@@ -493,6 +493,11 @@ describe('GameRoomComponent', () => {
       play({ roundNumber: 3, roundEndTime: at(-1000) }, { host: false });
       component.tick();
       expect(mockStateService.endRound).not.toHaveBeenCalled();
+
+      play({ roundNumber: 3, roundEndTime: at(-1000 - GameRoomComponent.PLAYER_END_ROUND_GRACE_MS) }, { host: false });
+      component.tick(); component.tick();
+      expect(mockStateService.endRound).toHaveBeenCalledTimes(1);
+      mockStateService.endRound.calls.reset();
 
       play({ roundNumber: 4, roundEndTime: at(-1000), isPaused: true });
       component.tick();

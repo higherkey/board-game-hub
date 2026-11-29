@@ -300,6 +300,53 @@ public class GameHubTests
     }
 
     [Fact]
+    public async Task EndRound_LetsASeatedPlayerEndARoundWhoseTimeIsUp()
+    {
+        var room = new Room
+        {
+            Code = "TEST",
+            State = GameState.Playing,
+            RoundEndTime = DateTime.UtcNow.AddSeconds(-5),
+            Players = new List<Player> { new Player { ConnectionId = "conn1", Name = "P1" } }
+        };
+        _mockRoomService.Setup(r => r.GetRoom("TEST")).Returns(room);
+        _mockRoomService.Setup(r => r.IsAuthorizedHost(room, "conn1", It.IsAny<string?>())).Returns(false);
+        _mockRoomService.Setup(r => r.CalculateRoundScores("TEST")).ReturnsAsync(room);
+
+        await _sut.EndRound("TEST");
+
+        _mockRoomService.Verify(r => r.CalculateRoundScores("TEST"), Times.Once);
+    }
+
+    [Fact]
+    public async Task EndRound_StillNeedsTheHostWhileTimeRemainsOrForStrangers()
+    {
+        var running = new Room
+        {
+            Code = "TEST",
+            State = GameState.Playing,
+            RoundEndTime = DateTime.UtcNow.AddSeconds(30),
+            Players = new List<Player> { new Player { ConnectionId = "conn1" } }
+        };
+        _mockRoomService.Setup(r => r.GetRoom("TEST")).Returns(running);
+        _mockRoomService.Setup(r => r.IsAuthorizedHost(It.IsAny<Room>(), "conn1", It.IsAny<string?>())).Returns(false);
+
+        await _sut.Invoking(h => h.EndRound("TEST")).Should().ThrowAsync<HubException>().WithMessage("*Only an authorized host*");
+
+        var stranger = new Room
+        {
+            Code = "TEST",
+            State = GameState.Playing,
+            RoundEndTime = DateTime.UtcNow.AddSeconds(-5),
+            Players = new List<Player> { new Player { ConnectionId = "someone-else" } }
+        };
+        _mockRoomService.Setup(r => r.GetRoom("TEST")).Returns(stranger);
+
+        await _sut.Invoking(h => h.EndRound("TEST")).Should().ThrowAsync<HubException>().WithMessage("*Only an authorized host*");
+        _mockRoomService.Verify(r => r.CalculateRoundScores(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
     public async Task ToggleReady_ShouldUpdateAndBroadcast()
     {
         // Arrange
