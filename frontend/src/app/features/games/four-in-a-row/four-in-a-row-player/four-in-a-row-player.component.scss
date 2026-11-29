@@ -1,1 +1,5 @@
 .turn-hint { margin: 0 0 var(--space-sm); font-weight: 600; text-align: center; color: var(--text-secondary); }
+.turn-hint.is-turn { color: var(--primary); }
+.hand-actions { display: flex; justify-content: center; margin-block-start: var(--space-md); }
+.hand-actions .btn { min-block-size: 44px; }
+.claim-wait { color: var(--text-secondary); text-align: center; }

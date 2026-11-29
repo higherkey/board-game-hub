@@ -9,6 +9,9 @@ import { GameSettings, SignalRService, Player, RoomResultPhase, getRoomResultPha
 import { GameDataService, GameDefinition } from '../../../../services/game-data.service';
 import { GameComboboxComponent } from '../game-combobox/game-combobox.component';
 
+/** Games whose server ignores Rounds. */
+const SINGLE_MATCH_GAMES = new Set(['FourInARow']);
+
 @Component({
   selector: 'app-host-settings',
   standalone: true,
@@ -260,6 +263,11 @@ export class HostSettingsComponent implements OnChanges, OnInit {
     if (hands < game.minPlayers) return `${game.name} needs ${atLeast}${game.minPlayers} ${game.minPlayers === 1 ? 'player' : 'players'}. ${hands} ${hands === 1 ? 'has' : 'have'} joined.`;
     if (game.maxPlayers && hands > game.maxPlayers) return `${game.name} takes at most ${game.maxPlayers} players. ${hands} have joined.`;
     return null;
+  }
+
+  /** Four in a Row is one match at a time, with rematches keeping a running tally; a Rounds field would do nothing. */
+  get usesRounds(): boolean {
+    return !SINGLE_MATCH_GAMES.has(this.selectedGameType);
   }
 
   get isGameOver(): boolean {

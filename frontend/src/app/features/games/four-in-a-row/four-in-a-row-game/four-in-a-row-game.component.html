@@ -2,7 +2,9 @@
 <section class="four-game" [class.is-table]="isScreen">
     <div class="four-stage">
         <app-four-in-a-row-board *ngIf="isScreen" [room]="room" />
-        <app-four-in-a-row-player *ngIf="!isScreen" [room]="room" [myConnectionId]="myConnectionId" (columnDrop)="drop($event)" />
+        <app-four-in-a-row-player *ngIf="!isScreen" [room]="room" [myConnectionId]="myConnectionId"
+            [rematchPending]="rematchPending" (columnDrop)="drop($event)" (playAgain)="playAgain()" (claimWin)="claimWin()" />
+        <p class="rematch-error" *ngIf="rematchError" role="alert">{{ rematchError }}</p>
     </div>
     <app-tableau-ring class="four-players" [entries]="entries" label="Players"></app-tableau-ring>
 </section>

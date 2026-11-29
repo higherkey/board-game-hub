@@ -67,6 +67,7 @@ public class GameHubTests
         var room = new Room { Code = "TEST", State = GameState.Finished };
         _mockRoomService.Setup(r => r.GetRoom("TEST")).Returns(room);
         _mockRoomService.Setup(r => r.IsAuthorizedHost(room, "conn1", "user123")).Returns(true);
+        _mockRoomService.Setup(r => r.CanPlayAgain(room, "conn1", "user123")).Returns(true);
         _mockRoomService.Setup(r => r.PlayAgain("TEST")).ReturnsAsync(room);
         _mockRoomService.Setup(r => r.NextRound("TEST")).ReturnsAsync(room);
         if (replay)

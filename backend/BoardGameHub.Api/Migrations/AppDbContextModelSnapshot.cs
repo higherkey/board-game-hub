@@ -278,13 +278,13 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 5,
                             Complexity = 1,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Connect four of your checkers in a row.",
+                            Description = "Drop discs in turn and line up four before your rival does.",
                             Icon = "🔴",
                             MaxPlayers = 2,
                             MinPlayers = 2,
                             Name = "Four in a Row",
                             Status = 1,
-                            Tags = "Strategy,Puzzle",
+                            Tags = "Strategy,Classic,Family",
                             TimerType = 0
                         },
                         new

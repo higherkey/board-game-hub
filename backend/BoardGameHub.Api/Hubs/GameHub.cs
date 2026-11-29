@@ -100,6 +100,7 @@ public class GameHub : Hub
         var existingRoom = _roomService.GetRoom(roomCode);
         if (existingRoom == null) return;
         EnsureHost(existingRoom);
+        EnsurePlayerCount(existingRoom);
 
         if (existingRoom.State == GameState.Lobby && !existingRoom.CanStartNewGame())
         {
@@ -604,7 +605,10 @@ public class GameHub : Hub
         if (string.IsNullOrEmpty(roomCode)) return;
         var existingRoom = _roomService.GetRoom(roomCode);
         if (existingRoom == null) return;
-        EnsureHost(existingRoom);
+        var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!_roomService.CanPlayAgain(existingRoom, Context.ConnectionId, userId))
+            throw new HubException("Unauthorized: Only an authorized host can perform this action.");
+        EnsurePlayerCount(existingRoom);
 
         var room = await _roomService.PlayAgain(roomCode);
         if (room != null)
@@ -780,6 +784,13 @@ public class GameHub : Hub
         var claimId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!string.IsNullOrEmpty(claimId)) return claimId;
         return string.IsNullOrWhiteSpace(guestId) ? null : "guest:" + guestId.Trim();
+    }
+
+    /// <summary>Say why a start would be refused, rather than letting it fail silently.</summary>
+    private static void EnsurePlayerCount(Room room)
+    {
+        if (room.GameType == GameType.FourInARow && room.Players.Count(p => !p.IsScreen) != 2)
+            throw new HubException("Four in a Row needs exactly 2 players on phones.");
     }
 
     private bool IsTimedOutRoundMember(Room room) =>
