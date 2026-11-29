@@ -336,8 +336,17 @@
 }
 
 .home-shelf-item {
+    position: relative;
     flex: 0 0 clamp(8.5rem, 26vw, 11.75rem);
     scroll-snap-align: start;
+}
+
+/* The status rides on the box's top corner so the boxes still stand on the ledge. */
+.home-shelf-status {
+    position: absolute;
+    inset-block-start: calc(var(--space-sm) * -0.5);
+    inset-inline-start: calc(var(--space-sm) * -0.5);
+    pointer-events: none;
 }
 
 .home-shelf-link {

@@ -9,17 +9,23 @@ import { LoggerService } from './logger.service';
 
 /** Routes where a page reload would drop the player out of a live room. */
 const LIVE_GAME_ROUTE = /^\/game\//;
+/** Marks that this tab already removed a worker whose update failed, so it never loops. */
+const RECOVERY_KEY = 'bgh_sw_recovered';
 
 /**
  * Applies new service-worker versions without interrupting play.
  *
- * A downloaded update is held until the next navigation that lands outside a
- * live game room, then the page reloads onto the new version. Waiting for a
- * navigation (rather than reloading as soon as it is ready) avoids wiping a
- * half-typed room code or form. Both Table and
- * Hand devices sit on `/game/:code` for a whole session, so neither is ever
- * reloaded mid-game; the old version keeps serving them, including its lazy
- * chunks, until they leave the room or relaunch the app.
+ * The worker keeps serving the version it cached until the page reloads onto a
+ * newer one, so a reload alone could leave someone on an old build. A downloaded
+ * update is therefore applied straight away, unless the player is in a live game
+ * room or is typing; then it waits for the next navigation outside a game room or
+ * for the tab to come back into view. Both Table and Hand devices sit on
+ * `/game/:code` for a whole session, so neither is ever reloaded mid-game.
+ *
+ * If a new version fails to install (for example, a file the host served does not
+ * match the build's hash), the worker would keep serving the old build forever, so
+ * outside a game the worker is removed once per tab session and the page reloads
+ * from the network.
  */
 @Injectable({ providedIn: 'root' })
 export class AppUpdateService {
@@ -44,9 +50,11 @@ export class AppUpdateService {
                     case 'VERSION_READY':
                         this.logger.info(`[AppUpdate] Version ${event.latestVersion.hash} ready`);
                         this.updatePending = true;
+                        if (!this.isTyping()) this.applyIfSafe(this.router.url);
                         break;
                     case 'VERSION_INSTALLATION_FAILED':
                         this.logger.warn(`[AppUpdate] Failed to install ${event.version.hash}: ${event.error}`);
+                        if (!this.isLiveGame(this.router.url)) void this.recoverFromFailedInstall();
                         break;
                 }
             });
@@ -72,10 +80,15 @@ export class AppUpdateService {
 
         // Installed PWAs are often resumed rather than relaunched, so check when they come back.
         const onVisible = () => {
-            if (this.document.visibilityState === 'visible') this.checkForUpdate();
+            if (this.document.visibilityState !== 'visible') return;
+            this.applyIfSafe(this.router.url);
+            this.checkForUpdate();
         };
         this.document.addEventListener('visibilitychange', onVisible);
         this.destroyRef.onDestroy(() => this.document.removeEventListener('visibilitychange', onVisible));
+
+        // Look for a newer build as soon as the app starts, not only when the worker next checks.
+        this.checkForUpdate();
     }
 
     private applyIfSafe(url: string): void {
@@ -91,6 +104,27 @@ export class AppUpdateService {
 
     private isLiveGame(url: string): boolean {
         return LIVE_GAME_ROUTE.test(url);
+    }
+
+    /** A focused text field may hold a half-typed room code or form, which a reload would wipe. */
+    private isTyping(): boolean {
+        const active = this.document.activeElement;
+        return !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' ||
+            active.tagName === 'SELECT' || (active as HTMLElement).isContentEditable);
+    }
+
+    private async recoverFromFailedInstall(): Promise<void> {
+        const storage = this.document.defaultView?.sessionStorage;
+        const workers = this.document.defaultView?.navigator.serviceWorker;
+        try {
+            if (!workers || storage?.getItem(RECOVERY_KEY)) return;
+            storage?.setItem(RECOVERY_KEY, '1');
+            const registrations = await workers.getRegistrations();
+            await Promise.all(registrations.map(r => r.unregister()));
+            this.reload();
+        } catch (err) {
+            this.logger.warn('[AppUpdate] Could not remove the failed service worker', err);
+        }
     }
 
     protected reload(): void {

@@ -401,13 +401,30 @@
     color: var(--primary);
 }
 
-.shelf-status {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--text-secondary);
+.shelf-status { align-self: flex-start; }
 
-    /* Darker than --accent-dark so small text keeps APCA Lc 75+ on parchment. */
-    &.is-playable { color: color-mix(in oklch, var(--accent-dark), black 18%); }
+/* ---------- What the labels mean ---------- */
+.shelf-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+    margin: 0 0 var(--space-lg);
+    padding: 0;
+    list-style: none;
+}
+
+.shelf-legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.shelf-legend-count {
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
 }
 
 .shelf-kids {
