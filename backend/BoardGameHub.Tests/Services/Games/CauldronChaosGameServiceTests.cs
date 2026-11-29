@@ -420,9 +420,11 @@ public class CauldronChaosGameServiceTests
         copy.Seats[0].Order!.ControlId.Should().Be(State(room).Seats[0].Order!.ControlId);
     }
 
-    private static (ServiceProvider Provider, GameStateManager Manager) TickerDependencies(Room room)
+    private static (ServiceProvider Provider, GameStateManager Manager) TickerDependencies(Room room) =>
+        TickerDependencies(room, new Mock<IRoomService>());
+
+    private static (ServiceProvider Provider, GameStateManager Manager) TickerDependencies(Room room, Mock<IRoomService> rooms)
     {
-        var rooms = new Mock<IRoomService>();
         rooms.Setup(r => r.GetRoom(room.Code)).Returns(room);
         var clients = new Mock<IHubClients>();
         clients.Setup(c => c.Group(It.IsAny<string>())).Returns(Mock.Of<IClientProxy>());
@@ -463,6 +465,29 @@ public class CauldronChaosGameServiceTests
             room.State.Should().Be(GameState.Finished);
             (await ticker.TickRoomAsync(room.Code)).Should().BeFalse();
             (await ticker.TickRoomAsync("GONE")).Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public async Task TickRoom_BoilOverRecordsHistoryOnce()
+    {
+        var room = await Brewing(2, preset: "Readers");
+        var rooms = new Mock<IRoomService>();
+        var (provider, manager) = TickerDependencies(room, rooms);
+        using (provider)
+        using (manager)
+        {
+            var ticker = new CauldronChaosGameService(provider, new Random(3));
+            var state = State(room);
+            state.Stability = 1;
+            foreach (var seat in state.Seats) seat.Order!.ExpiresAt = DateTime.UtcNow.AddSeconds(-1);
+
+            (await ticker.TickRoomAsync(room.Code)).Should().BeFalse();
+            (await ticker.TickRoomAsync(room.Code)).Should().BeFalse();
+
+            room.ResultPhase.Should().Be(ResultPhase.GameOver);
+            rooms.Verify(r => r.RecordGameHistoryAsync(It.Is<Room>(snapshot =>
+                snapshot.Code == room.Code && snapshot.GameType == GameType.CauldronChaos)), Times.Once);
         }
     }
 

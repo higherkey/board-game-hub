@@ -361,7 +361,10 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
         using var scope = _serviceProvider.CreateScope();
         var room = scope.ServiceProvider.GetRequiredService<IRoomService>().GetRoom(roomCode);
         if (room == null) return false;
+        var roomService = scope.ServiceProvider.GetRequiredService<IRoomService>();
         var manager = scope.ServiceProvider.GetRequiredService<GameStateManager>();
+        Room? historySnapshot = null;
+        bool stillPlaying;
 
         await room.StateLock.WaitAsync();
         try
@@ -373,14 +376,19 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
             if (Tick(room, state, DateTime.UtcNow))
             {
                 RoomLifecyclePolicy.Normalize(room);
+                // A boil-over or the last level ends the game here, outside RoomService (#238).
+                if (GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
                 manager.MarkDirty(room.Code);
             }
-            return room.State == GameState.Playing;
+            stillPlaying = room.State == GameState.Playing;
         }
         finally
         {
             room.StateLock.Release();
         }
+
+        if (historySnapshot != null) await roomService.RecordGameHistoryAsync(historySnapshot);
+        return stillPlaying;
     }
 
     public override void RebindPlayer(Room room, string oldConnectionId, string newConnectionId)
