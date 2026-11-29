@@ -456,7 +456,8 @@ describe('GameRoomComponent', () => {
     });
 
     it('keeps the same clock while nothing on it changes, so the page is not redrawn each tick', () => {
-      play({ roundEndTime: at(60000) });
+      // Half a second off a whole second, so the 100ms step can't cross a second boundary.
+      play({ roundEndTime: at(60500) });
       const now = Date.now();
       component.tick(now);
       const first = component.clock();

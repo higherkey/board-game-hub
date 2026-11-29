@@ -1,7 +1,8 @@
 /**
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, BabbleService/BabbleGameService,
- * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService). Keep them in step when rules change.
+ * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
+ * HotPotatoGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -71,6 +72,19 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             title: 'Scoring',
             rows: [['All four right, first try', '6'], ['All four right, second try', '4'], ['Second try, some right', '1 per card']],
             note: 'After a wrong first try, the wrong cards come off and the group gets one more go.'
+        }
+    },
+    HotPotato: {
+        stepsTitle: 'How a potato works',
+        steps: [
+            { title: 'Catch', body: 'The potato lands on someone\'s phone. Their whole screen turns into a big potato.' },
+            { title: 'Toss', body: 'Tap anywhere to toss it. It flies to a surprise player, and the table shows it flying.' },
+            { title: 'Pop', body: 'It pops at a secret time. Faster wobbles and ticks mean it\'s close. Whoever holds it gets splatted.' }
+        ],
+        scoring: {
+            title: 'Stars',
+            rows: [['Not holding it at the pop', '1 star'], ['Holding it at the pop', 'Splat, no star']],
+            note: 'Nobody is ever out, so little ones play to the end. The host\'s Rounds setting is how many potatoes you play.'
         }
     },
     FourInARow: {
