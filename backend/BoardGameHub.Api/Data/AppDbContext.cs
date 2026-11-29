@@ -128,9 +128,9 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "NomDeCode", Name = "Nom de Code", Icon = "🕵️‍♀️", Description = "Give one-word clues to help your team guess their agents.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 8, Complexity = 2, AveragePlayTime = 25, Tags = "Teams,Word,Social",
-                TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
+                Id = "NomDeCode", Name = "Nom de Code", Icon = "🕵️‍♀️", Description = "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!", Status = GameStatus.Testing,
+                MinPlayers = 4, MaxPlayers = 12, Complexity = 2, AveragePlayTime = 20, Tags = "Teams,Word,Social",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
 
             new GameDefinition { 
