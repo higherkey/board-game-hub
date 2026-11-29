@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { BUNDLED_GAME_CATALOGUE } from '../../src/app/data/game-catalogue.generated';
+
+// Home's shelf shows up to six playable games, so the count follows the catalogue as games are added.
+const HOME_SHELF_SIZE = Math.min(6, BUNDLED_GAME_CATALOGUE.games.filter(g => g.status === 'Deployed' || g.status === 'Testing').length);
 
 test.beforeEach(async ({ page }) => {
   // Keep external services out of these browsing tests.
@@ -44,7 +48,7 @@ test('Home shows the shelf before the API responds', async ({ page }) => {
   });
   try {
     await page.goto('/');
-    await expect(page.locator('.home-shelf-item')).toHaveCount(5);
+    await expect(page.locator('.home-shelf-item')).toHaveCount(HOME_SHELF_SIZE);
     await expect(page.locator('.home-shelf-item .gb-title').first()).not.toBeEmpty();
   } finally { release(); }
 });
