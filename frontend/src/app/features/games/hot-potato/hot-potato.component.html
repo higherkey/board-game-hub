@@ -1,0 +1,95 @@
+<!-- Hot Potato. A Table shows the circle of players and the flying potato; a Hand is one big button while you hold it. -->
+<section class="hot-potato" *ngIf="state as game" [class.table-view]="isViewer" [class.hand-view]="!isViewer"
+  [attr.data-phase]="game.phase" [attr.data-heat]="game.heat" (pointerdown)="sounds.unlock()" aria-label="Hot Potato">
+
+  <button type="button" class="mute" (click)="toggleMute()" [attr.aria-pressed]="sounds.muted"
+    [attr.aria-label]="sounds.muted ? 'Turn sound on' : 'Turn sound off'">{{ sounds.muted ? '🔇' : '🔊' }}</button>
+
+  @if (room.isPaused) {
+    <p class="paused" role="status"><span aria-hidden="true">⏸️</span> Paused</p>
+  }
+
+  @if (isViewer) {
+    <div class="stage">
+      @for (seat of seats; track seat.id) {
+        <div class="seat" [style.left.%]="seat.x" [style.top.%]="seat.y" [style.--seat]="seat.colour"
+          [class.is-holding]="game.phase === 'Passing' && seat.id === game.holderId"
+          [class.is-popped]="game.phase !== 'Passing' && game.phase !== 'Ready' && seat.id === game.poppedOnId"
+          [class.is-winner]="game.phase === 'GameOver' && game.winnerIds.includes(seat.id)">
+          <span class="badge" aria-hidden="true">{{ seat.initial }}</span>
+          <span class="name">{{ seat.name }}</span>
+          <span class="stars" [attr.aria-label]="seat.stars + (seat.stars === 1 ? ' star' : ' stars')">⭐ {{ seat.stars }}</span>
+        </div>
+      }
+
+      <!-- The potato glides to its holder; the glide is the toss. -->
+      <div class="potato" [style.left.%]="potatoSpot.x" [style.top.%]="potatoSpot.y" aria-hidden="true">
+        <span class="spud">{{ game.phase === 'Passing' || game.phase === 'Ready' ? '🥔' : '💥' }}</span>
+      </div>
+
+      <div class="centre" aria-live="polite">
+        @switch (game.phase) {
+          @case ('Ready') { <p class="shout">Get ready!</p> }
+          @case ('Passing') { <p class="hint">Tap your phone to toss it!</p> }
+          @case ('Popped') { <p class="shout pop">POP!</p><p class="hint">{{ poppedSeat?.name }} got splatted. Everyone else gets a star.</p> }
+          @case ('GameOver') {
+            <p class="shout"><span aria-hidden="true">🏆</span> {{ status }}</p>
+            <p class="hint">Most stars wins. Play again from the menu.</p>
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="hand" [style.--seat]="mySeat?.colour ?? null">
+      @switch (game.phase) {
+        @case ('Passing') {
+          @if (holdingIt) {
+            <button type="button" class="tap-zone" [class.is-tossing]="tossing" (click)="toss()" aria-label="Toss the potato">
+              <span class="big-potato" aria-hidden="true">🥔</span>
+              <span class="tap-word">TAP!</span>
+              <span class="tap-hand" aria-hidden="true">👆</span>
+            </button>
+          } @else {
+            <div class="waiting" [style.--holder]="holderSeat?.colour ?? null">
+              <span class="eyes" aria-hidden="true">👀</span>
+              <span class="holder"><span class="badge" aria-hidden="true">{{ holderSeat?.initial }}</span><span class="small-potato" aria-hidden="true">🥔</span></span>
+              <p>{{ holderSeat?.name ?? 'Someone' }} has it. Get ready to catch!</p>
+            </div>
+          }
+        }
+        @case ('Ready') {
+          <div class="ready"><span class="big-potato bounce" aria-hidden="true">🥔</span><p class="shout">Get ready!</p></div>
+        }
+        @case ('Popped') {
+          @if (poppedOnMe) {
+            <div class="splat"><span class="face" aria-hidden="true">💥😝</span><p class="shout">Splat!</p><p>It popped on you. Next potato!</p></div>
+          } @else {
+            <div class="phew"><span class="face" aria-hidden="true">😅</span><p class="shout">Phew!</p><p class="plus">+1 <span aria-hidden="true">⭐</span><span class="visually-hidden">star</span></p></div>
+          }
+        }
+        @case ('GameOver') {
+          <div class="game-over">
+            <span class="face" aria-hidden="true">{{ mySeat && game.winnerIds.includes(mySeat.id) ? '🏆' : '🎉' }}</span>
+            <p class="shout">{{ status }}</p>
+          </div>
+        }
+      }
+
+      @if (mySeat; as me) {
+        <footer class="me" [attr.aria-label]="'You have ' + me.stars + (me.stars === 1 ? ' star' : ' stars')">
+          <span class="badge" aria-hidden="true">{{ me.initial }}</span>
+          <span class="star-row" aria-hidden="true">
+            @for (slot of starSlots(me.stars); track slot) { <span>⭐</span> }
+            @if (me.stars > 10) { <b>{{ me.stars }}</b> }
+          </span>
+        </footer>
+      }
+    </div>
+  }
+</section>
+
+<ng-template #rules>
+  <p>The potato is ticking! When it lands on your phone, tap anywhere to toss it to someone else. It flies to a surprise player.</p>
+  <p>When it pops, whoever is holding it gets splatted and everyone else gets a star. Nobody is ever out. Most stars after the last potato wins.</p>
+  <p>Faster wobbles and ticks mean it's about to pop. The host's Rounds setting is how many potatoes you play.</p>
+</ng-template>

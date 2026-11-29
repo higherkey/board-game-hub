@@ -1,9 +1,24 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "031d340e18decf62a43815381bffaead7124838c7eb4183a500a5e8992faf4c2",
-  "generatedAt": "2026-11-29T21:30:04.1803420+00:00",
+  "version": "37003fd573a393c841d961b46e98500a8aaa12420e1c4169592e6d4c557394a3",
+  "generatedAt": "2026-11-29T22:26:26.2862369+00:00",
   "games": [
+    {
+      "id": "AnimalSounds",
+      "name": "Animal Sounds",
+      "icon": "\uD83D\uDC2E",
+      "description": "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 12,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Party,Family,Audio,Kids",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
+      "settingsMetadataJson": null
+    },
     {
       "id": "Babble",
       "name": "Babble",
@@ -32,6 +47,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Humor,Social,Party,Timed",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "CauldronChaos",
+      "name": "Cauldron Chaos",
+      "icon": "\uD83E\uDDEA",
+      "description": "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 12,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Cooperative,Party,Real-Time,Family,Kids",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
     {
@@ -155,6 +185,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "settingsMetadataJson": null
     },
     {
+      "id": "HotPotato",
+      "name": "Hot Potato",
+      "icon": "\uD83E\uDD54",
+      "description": "Tap to toss the ticking potato before it pops! No reading needed.",
+      "status": "Testing",
+      "minPlayers": 2,
+      "maxPlayers": 16,
+      "complexity": 1,
+      "averagePlayTime": 5,
+      "tags": "Party,Family,Real-Time,Kids",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
+      "settingsMetadataJson": null
+    },
+    {
       "id": "LostInTranslation",
       "name": "Lost in Translation",
       "icon": "\uD83D\uDDE3️",
@@ -212,6 +257,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Drawing,Party,Humor,Kids",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "PictureBingo",
+      "name": "Picture Bingo",
+      "icon": "\uD83D\uDC2E",
+      "description": "Mark the animals and foods the TV calls. Spot them early for stars!",
+      "status": "Testing",
+      "minPlayers": 1,
+      "maxPlayers": 16,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Family,Party,Pictures,Kids",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
     {

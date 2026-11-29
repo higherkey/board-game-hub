@@ -1,5 +1,7 @@
 import { Type } from '@angular/core';
 import { YachtComponent } from './yacht/yacht.component';
+import { PictureBingoTableComponent } from './picture-bingo/picture-bingo-table/picture-bingo-table.component';
+import { PictureBingoHandComponent } from './picture-bingo/picture-bingo-hand/picture-bingo-hand.component';
 
 import { BabbleComponent } from './babble/babble-game/babble.component';
 import { BabbleHandComponent } from './babble/babble-hand/babble-hand.component';
@@ -17,6 +19,7 @@ import { WisecrackPlayerComponent } from './wisecrack/wisecrack-player/wisecrack
 import { PictophoneGameComponent } from './pictophone/pictophone-game/pictophone-game.component';
 import { PictophoneHandComponent } from './pictophone/pictophone-hand/pictophone-hand.component';
 import { DeepfakeGameComponent } from './deepfake-game/deepfake-game/deepfake-game.component';
+import { HotPotatoComponent } from './hot-potato/hot-potato.component';
 import { SushiTrainComponent } from './sushi-train/sushi-train-game/sushi-train.component';
 import { FarkleTableComponent } from './farkle/farkle-table/farkle-table';
 import { FarkleHandComponent } from './farkle/farkle-hand/farkle-hand';
@@ -29,6 +32,8 @@ import { CloverMindedHandComponent } from './clover-minded/clover-minded-hand/cl
 import { NomDeCodeGameComponent } from './nom-de-code/nom-de-code-game/nom-de-code-game.component';
 import { WarshipsGameComponent } from './warships/warships-game/warships-game.component';
 import { FourInARowGameComponent } from './four-in-a-row/four-in-a-row-game/four-in-a-row-game.component';
+import { AnimalSoundsGameComponent } from './animal-sounds/animal-sounds-game/animal-sounds-game.component';
+import { CauldronChaosComponent } from './cauldron-chaos/cauldron-chaos.component';
 
 export interface GameConfig {
     tableComponent: Type<any>;
@@ -39,6 +44,10 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
     'Yacht': {
         tableComponent: YachtComponent,
         handComponent: YachtComponent
+    },
+    'PictureBingo': {
+        tableComponent: PictureBingoTableComponent,
+        handComponent: PictureBingoHandComponent
     },
     'Babble': {
         tableComponent: BabbleComponent,
@@ -78,6 +87,10 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
     'Deepfake': {
         tableComponent: DeepfakeGameComponent
     },
+    'HotPotato': {
+        tableComponent: HotPotatoComponent,
+        handComponent: HotPotatoComponent
+    },
     'SushiTrain': {
         tableComponent: SushiTrainComponent
     },
@@ -98,5 +111,13 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
     'Farkle': {
         tableComponent: FarkleTableComponent,
         handComponent: FarkleHandComponent
+    },
+    'AnimalSounds': {
+        handComponent: AnimalSoundsGameComponent,
+        tableComponent: AnimalSoundsGameComponent
+    },
+    'CauldronChaos': {
+        tableComponent: CauldronChaosComponent,
+        handComponent: CauldronChaosComponent
     }
 };

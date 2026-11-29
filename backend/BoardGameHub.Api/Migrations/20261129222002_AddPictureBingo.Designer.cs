@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BoardGameHub.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261129213000_TagKidsGames")]
-    partial class TagKidsGames
+    [Migration("20261129222002_AddPictureBingo")]
+    partial class AddPictureBingo
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -272,7 +272,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Warships",
                             Status = 2,
-                            Tags = "Strategy,Combat,Kids",
+                            Tags = "Strategy,Combat",
                             TimerType = 0
                         },
                         new
@@ -287,7 +287,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Four in a Row",
                             Status = 1,
-                            Tags = "Strategy,Classic,Family,Kids",
+                            Tags = "Strategy,Classic,Family",
                             TimerType = 0
                         },
                         new
@@ -317,7 +317,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 4,
                             Name = "Pictophone",
                             Status = 2,
-                            Tags = "Drawing,Party,Humor,Kids",
+                            Tags = "Drawing,Party,Humor",
                             TimerType = 2
                         },
                         new
@@ -427,6 +427,21 @@ namespace BoardGameHub.Api.Migrations
                         },
                         new
                         {
+                            Id = "HotPotato",
+                            AveragePlayTime = 5,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Tap to toss the ticking potato before it pops! No reading needed.",
+                            Icon = "🥔",
+                            MaxPlayers = 16,
+                            MinPlayers = 2,
+                            Name = "Hot Potato",
+                            Status = 1,
+                            Tags = "Party,Family,Real-Time",
+                            TimerType = 0
+                        },
+                        new
+                        {
                             Id = "Farkle",
                             AveragePlayTime = 20,
                             Complexity = 1,
@@ -437,7 +452,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 1,
                             Name = "Farkle",
                             Status = 1,
-                            Tags = "Dice,Party,Luck,Kids",
+                            Tags = "Dice,Party,Luck",
                             TimerType = 0
                         },
                         new
@@ -547,6 +562,21 @@ namespace BoardGameHub.Api.Migrations
                         },
                         new
                         {
+                            Id = "PictureBingo",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Mark the animals and foods the TV calls. Spot them early for stars!",
+                            Icon = "🐮",
+                            MaxPlayers = 16,
+                            MinPlayers = 1,
+                            Name = "Picture Bingo",
+                            Status = 1,
+                            Tags = "Family,Party,Pictures",
+                            TimerType = 0
+                        },
+                        new
+                        {
                             Id = "Terminal",
                             AveragePlayTime = 20,
                             Complexity = 3,
@@ -574,6 +604,36 @@ namespace BoardGameHub.Api.Migrations
                             SettingsMetadataJson = "[{\"id\":\"cloverAllowPerPlayerSingleCardRotation\",\"label\":\"Per-Hand Single-Card Rotation\",\"type\":\"checkbox\",\"default\":true}]",
                             Status = 1,
                             Tags = "Cooperative,Word,Party",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "AnimalSounds",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+                            Icon = "🐮",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Animal Sounds",
+                            Status = 1,
+                            Tags = "Party,Family,Audio",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "CauldronChaos",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+                            Icon = "🧪",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Cauldron Chaos",
+                            Status = 1,
+                            Tags = "Cooperative,Party,Real-Time,Family",
                             TimerType = 0
                         });
                 });
