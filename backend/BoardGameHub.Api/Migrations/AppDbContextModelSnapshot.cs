@@ -559,6 +559,21 @@ namespace BoardGameHub.Api.Migrations
                         },
                         new
                         {
+                            Id = "PictureBingo",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Mark the animals and foods the TV calls. Spot them early for stars!",
+                            Icon = "🐮",
+                            MaxPlayers = 16,
+                            MinPlayers = 1,
+                            Name = "Picture Bingo",
+                            Status = 1,
+                            Tags = "Family,Party,Pictures",
+                            TimerType = 0
+                        },
+                        new
+                        {
                             Id = "Terminal",
                             AveragePlayTime = 20,
                             Complexity = 3,

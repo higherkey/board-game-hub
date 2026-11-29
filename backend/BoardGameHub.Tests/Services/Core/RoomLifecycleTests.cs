@@ -205,6 +205,7 @@ public class RoomLifecycleTests
     {
         { GameType.Farkle, new FarkleState { Phase = FarklePhase.GameOver } },
         { GameType.Yacht, new YachtState { Phase = "GameOver" } },
+        { GameType.PictureBingo, new PictureBingoState { Phase = "GameOver" } },
         { GameType.FourInARow, new FourInARowState { Phase = FourInARowPhase.GameOver } },
         { GameType.CloverMinded, new CloverMindedState { Phase = "GameOver" } },
         { GameType.SushiTrain, new SushiTrainState { IsGameOver = true } },
@@ -226,6 +227,7 @@ public class RoomLifecycleTests
     [Theory]
     [InlineData(GameType.Farkle)]
     [InlineData(GameType.Yacht)]
+    [InlineData(GameType.PictureBingo)]
     [InlineData(GameType.FourInARow)]
     [InlineData(GameType.CloverMinded)]
     [InlineData(GameType.SushiTrain)]

@@ -1,0 +1,60 @@
+/* Picture Bingo's own look, shared by Table and Hand: a sunny playroom with a grape-purple ink and a gold for golden calls. */
+@mixin theme {
+  --game-surface: oklch(96% 0.04 95);
+  --game-paper: oklch(99.5% 0.01 95);
+  --game-ink: oklch(30% 0.09 300);
+  --game-accent: oklch(58% 0.19 300);
+  --game-gold: oklch(82% 0.16 85);
+  --game-stamp: oklch(68% 0.19 25);
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow-y: auto;
+  container-type: inline-size;
+  background: var(--game-surface);
+  color: var(--game-ink);
+}
+
+@mixin label {
+  margin: 0 0 var(--space-sm);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--game-accent);
+}
+
+/* The reveal: blurry and zoomed in, then sharp. Driven by --peek-ms and a negative --peek-delay. */
+@keyframes bingo-peek {
+  from { filter: blur(22px) saturate(0.4); transform: scale(2.2); }
+  to { filter: none; transform: none; }
+}
+
+@keyframes bingo-peek-still {
+  from { filter: blur(22px) saturate(0.4); }
+  to { filter: none; }
+}
+
+@keyframes bingo-name-in {
+  0%, 85% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@mixin peek {
+  animation: bingo-peek var(--peek-ms, 5000ms) ease-out var(--peek-delay, 0ms) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: bingo-peek-still;
+  }
+}
+
+@mixin sr-only {
+  position: absolute;
+  inline-size: 1px; block-size: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

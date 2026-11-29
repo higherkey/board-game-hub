@@ -1,5 +1,7 @@
 import { Type } from '@angular/core';
 import { YachtComponent } from './yacht/yacht.component';
+import { PictureBingoTableComponent } from './picture-bingo/picture-bingo-table/picture-bingo-table.component';
+import { PictureBingoHandComponent } from './picture-bingo/picture-bingo-hand/picture-bingo-hand.component';
 
 import { BabbleComponent } from './babble/babble-game/babble.component';
 import { BabbleHandComponent } from './babble/babble-hand/babble-hand.component';
@@ -42,6 +44,10 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
     'Yacht': {
         tableComponent: YachtComponent,
         handComponent: YachtComponent
+    },
+    'PictureBingo': {
+        tableComponent: PictureBingoTableComponent,
+        handComponent: PictureBingoHandComponent
     },
     'Babble': {
         tableComponent: BabbleComponent,
