@@ -284,7 +284,10 @@ export class HostSettingsComponent implements OnChanges, OnInit {
 
     // Starting a new game requires readiness or the host override; next rounds are not gated.
     if (!this.isIntermission && !this.canStartNewGame) {
-      this.toastService.showWarning('Waiting for players to ready up. Use "Force Room Ready" on the Table to start anyway.');
+      // Point to the button this device actually shows: the Table can force the room ready, a phone readies itself.
+      this.toastService.showWarning(this.isScreen
+        ? 'Waiting for players to ready up. Tap "Force Room Ready" to start anyway.'
+        : 'Waiting for players to ready up. Tap "Set Personal Ready" when you are set.');
       return;
     }
 

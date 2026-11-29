@@ -9,7 +9,10 @@
           *ngFor="let char of gridChars; let i = index"
           class="hand-tile"
           [attr.data-letter]="char === 'Q' ? 'Qu' : char"
-          (click)="addLetter(char)"
+          [class.in-path]="isInPath(i)"
+          [class.path-end]="isPathEnd(i)"
+          [attr.aria-pressed]="isInPath(i)"
+          (click)="addLetter(i)"
           [disabled]="isBlurred || isPaused"
           [attr.aria-label]="'Letter ' + (char === 'Q' ? 'Qu' : char)">
           {{ char === 'Q' ? 'Qu' : char }}
@@ -20,6 +23,7 @@
 
     <!-- Word Entry Controls -->
     <section class="entry-section" aria-label="Word Submission">
+      <p class="word-feedback" role="status" aria-live="polite" [class.is-ok]="feedback?.tone === 'ok'" [class.is-warn]="feedback?.tone === 'warn'">{{ feedback?.text }}</p>
 
       <!-- Found Words Chips -->
       <div class="found-words-box">
@@ -43,7 +47,8 @@
           id="babbleHandWord"
           type="text"
           class="form-control word-input"
-          [(ngModel)]="currentWord"
+          [ngModel]="currentWord"
+          (ngModelChange)="onWordTyped($event)"
           name="currentWord"
           placeholder="Type or tap letters..."
           [disabled]="!isPlaying || isPaused || isBlurred"

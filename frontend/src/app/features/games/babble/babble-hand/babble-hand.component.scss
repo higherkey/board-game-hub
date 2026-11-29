@@ -92,6 +92,30 @@
 
   &:disabled { cursor: default; }
   &:focus-visible { outline: 3px solid var(--contrast-pink); outline-offset: 1px; }
+
+  /* The traced word lights up on the board, the last tile darker so the next tap has a target. */
+  &.in-path {
+    background: var(--accent);
+    color: var(--bg-surface);
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--primary);
+  }
+
+  &.path-end {
+    background: var(--accent-dark);
+  }
+}
+
+.word-feedback {
+  min-block-size: 1.4em;
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-align: center;
+  color: var(--text-secondary);
+
+  &.is-ok { color: var(--accent-dark); }
+  &.is-warn { color: var(--contrast-pink); }
 }
 
 /* ---------- Word entry ---------- */

@@ -35,9 +35,9 @@ public class BabbleService : IBabbleService
         if (size == 5) diceSource = Dice5x5;
         else if (size == 6) 
         {
-            // Combine for 36 dice: 5x5 + 11 random from 4x4
+            // Combine for 36 dice: 5x5 + 11 random from 4x4, so every classic die can show up
             var list = new List<string>(Dice5x5);
-            list.AddRange(Dice4x4.Take(11)); 
+            list.AddRange(Dice4x4.OrderBy(_ => Random.Shared.Next()).Take(11));
             diceSource = list.ToArray();
         }
         else diceSource = Dice4x4;
