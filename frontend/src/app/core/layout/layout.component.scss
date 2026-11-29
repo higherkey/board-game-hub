@@ -60,7 +60,7 @@
         }
 
         @media (max-width: 576px) {
-            gap: 0.4rem; // Slimmer gap on mobile
+            gap: 0.5rem; // Keeps 8px between the menu toggle and the logo link
         }
     }
 
@@ -126,8 +126,8 @@
         cursor: pointer;
         padding: 0.25rem;
         margin-left: -0.25rem;
-        min-inline-size: 44px;
-        min-block-size: 44px;
+        min-inline-size: 48px;
+        min-block-size: 48px;
         align-items: center;
         justify-content: center;
 
@@ -220,17 +220,14 @@
 
     .auth-actions {
         display: flex;
-        gap: clamp(0.25rem, 1vw, 0.75rem);
+        gap: clamp(0.5rem, 1vw, 0.75rem); // At least 8px between adjacent tap targets
         align-items: center;
         justify-content: flex-end;
-
-        @media (max-width: 480px) {
-            gap: 0.25rem;
-        }
 
         .btn {
             white-space: nowrap;
             min-width: fit-content;
+            min-block-size: 48px;
             padding-left: 0.75rem;
             padding-right: 0.75rem;
             font-size: 0.75rem;
