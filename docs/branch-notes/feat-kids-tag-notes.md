@@ -7,6 +7,7 @@ Adds a Kids tag so games little kids can play are easy to find on the shelf.
 - Tagged Kids: Pictophone (drawing), Four in a Row (no reading), Warships (tap a grid), Farkle (roll dice, the app scores). Left out: Yacht (pick scoring categories by name), Sushi Train (set-collection scoring), and the word, bluffing and deduction games.
 - Shelf: a "Little kids" playlist comes first, each kids game shows a "For little kids" badge, and /shelf?list=kids opens that playlist directly. The home page links to it. The detail page already lists tags, so Kids shows there with no change.
 - Migration TagKidsGames updates the four seed rows; the bundled catalogue is regenerated to match.
+- SonarCloud failed the PR on 28.6% duplication: the EF Designer file is a generated copy of the model snapshot, and in a small PR it dominates new code. With Isaac's yes, migration Designer files and the snapshot are now in sonar.cpd.exclusions (they were already out of coverage).
 
 ## How a new game gets tagged
 - Add Kids to its Tags in AppDbContext seeds. For a game added in a new migration, that migration carries the tag. For an existing game, add an UpdateData migration like TagKidsGames.
@@ -14,7 +15,7 @@ Adds a Kids tag so games little kids can play are easy to find on the shelf.
 - Frontend code should use isKidsGame or KIDS_TAG from shared/game-tags.ts rather than the string.
 
 ## Blockers & Risks (4a)
-- The migration, its Designer file, the snapshot and the catalogue were written without the .NET SDK or frontend packages installed here; CI builds, checks the catalogue and runs the specs.
+- Checked locally: backend tests pass, catalogue:check passes, no pending model changes, and the migration script updates only the four Tags rows. Karma specs ran in CI only (no browser download in this environment).
 - Other branches adding games will also touch AppDbContextModelSnapshot.cs and the generated catalogue; whichever merges second needs a regenerate.
 
 ## Quick Wins (4b)
