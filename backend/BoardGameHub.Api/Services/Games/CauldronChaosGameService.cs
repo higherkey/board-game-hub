@@ -148,7 +148,9 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
 
     private void DealPanels(CauldronChaosState state)
     {
-        var anyPictures = state.Seats.Any(s => !s.ReadsText);
+        var hands = state.Seats.Count;
+        var picturePlayers = state.Seats.Count(s => !s.ReadsText);
+        var readerPictureTiles = CauldronRules.ReaderPictureTiles(hands, hands - picturePlayers, picturePlayers);
         var labels = Shuffle(CauldronContent.Adjectives.SelectMany(a => CauldronContent.Nouns.Select(n => $"{a} {n}")).ToList());
         var pictures = Shuffle(CauldronContent.Pictures.ToList());
         int labelIndex = 0, pictureIndex = 0, colorIndex = 0;
@@ -168,11 +170,11 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
             seat.Controls = [];
             if (!seat.ReadsText)
             {
-                for (var i = 0; i < CauldronRules.PictureControls; i++) seat.Controls.Add(Picture());
+                for (var i = 0; i < CauldronRules.PictureControls(hands); i++) seat.Controls.Add(Picture());
                 continue;
             }
-            // Readers carry one picture control in a mixed game so picture players always have orders to call.
-            var textCount = anyPictures ? CauldronRules.ReaderControls - 1 : CauldronRules.ReaderControls;
+            // In a mixed game readers carry picture tiles too, so picture players always have a few orders to call.
+            var textCount = CauldronRules.ReaderControls(hands) - readerPictureTiles;
             for (var i = 0; i < textCount; i++)
             {
                 var kind = CauldronContent.TextKinds[i % CauldronContent.TextKinds.Length];
@@ -188,7 +190,7 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
                     }
                 });
             }
-            if (anyPictures) seat.Controls.Insert(_random.Next(seat.Controls.Count + 1), Picture());
+            for (var i = 0; i < readerPictureTiles; i++) seat.Controls.Insert(_random.Next(seat.Controls.Count + 1), Picture());
         }
     }
 
@@ -359,7 +361,10 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
         using var scope = _serviceProvider.CreateScope();
         var room = scope.ServiceProvider.GetRequiredService<IRoomService>().GetRoom(roomCode);
         if (room == null) return false;
+        var roomService = scope.ServiceProvider.GetRequiredService<IRoomService>();
         var manager = scope.ServiceProvider.GetRequiredService<GameStateManager>();
+        Room? historySnapshot = null;
+        bool stillPlaying;
 
         await room.StateLock.WaitAsync();
         try
@@ -371,14 +376,19 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
             if (Tick(room, state, DateTime.UtcNow))
             {
                 RoomLifecyclePolicy.Normalize(room);
+                // A boil-over or the last level ends the game here, outside RoomService (#238).
+                if (GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
                 manager.MarkDirty(room.Code);
             }
-            return room.State == GameState.Playing;
+            stillPlaying = room.State == GameState.Playing;
         }
         finally
         {
             room.StateLock.Release();
         }
+
+        if (historySnapshot != null) await roomService.RecordGameHistoryAsync(historySnapshot);
+        return stillPlaying;
     }
 
     public override void RebindPlayer(Room room, string oldConnectionId, string newConnectionId)

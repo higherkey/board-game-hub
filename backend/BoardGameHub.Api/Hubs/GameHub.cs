@@ -15,6 +15,9 @@ public class GameHub : Hub
     private readonly IGameHistoryService _historyService;
     private readonly IConfiguration _configuration;
 
+    /// <summary>The server's clock in Unix milliseconds, so clients can correct their countdowns (#272).</summary>
+    public long GetServerTime() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
     public async Task<List<GameSessionPlayer>> GetGameHistory()
     {
         var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -549,19 +552,7 @@ public class GameHub : Hub
 
             if (room != null)
             {
-                // Record history with extra safety
-                try
-                {
-                    if (_historyService != null && room.Players.Any())
-                    {
-                        await _historyService.RecordGameSession(room);
-                    }
-                }
-                catch (Exception hex)
-                {
-                    _logger.LogError(hex, "Error recording game history for room {RoomCode}", roomCode);
-                }
-
+                // History is recorded once, when the game ends, by RoomService (#238).
                 await Clients.Group(NormalizeCode(roomCode)).SendAsync("RoundEnded", room);
             }
         }

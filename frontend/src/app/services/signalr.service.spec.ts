@@ -4,6 +4,7 @@ import { HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { AuthService } from './auth.service';
 import { ToastService } from '../shared/services/toast.service';
 import { LoggerService } from '../core/services/logger.service';
+import { resetServerClock, serverClockOffset } from '../shared/server-clock';
 
 describe('SignalRService', () => {
   let service: SignalRService;
@@ -130,6 +131,15 @@ describe('SignalRService', () => {
       mockHubConnection.state = HubConnectionState.Connected;
       await service.startConnection();
       expect(mockHubConnection.start).not.toHaveBeenCalled();
+    });
+
+    it('measures the server clock once connected (#272)', async () => {
+      mockHubConnection.invoke.withArgs('GetServerTime').and.callFake(() => Promise.resolve(Date.now() + 30000));
+      await service.startConnection();
+      await new Promise(resolve => setTimeout(resolve));
+      expect(mockHubConnection.invoke).toHaveBeenCalledWith('GetServerTime');
+      expect(Math.abs(serverClockOffset() - 30000)).toBeLessThan(500);
+      resetServerClock();
     });
 
     it('should update status to Error if start fails', async () => {

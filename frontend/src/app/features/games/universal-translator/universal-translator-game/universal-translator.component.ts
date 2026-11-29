@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } f
 import { CommonModule } from '@angular/common';
 import { Room, SignalRService } from '../../../../services/signalr.service';
 import { UniversalTranslatorRulesComponent } from '../universal-translator-rules/universal-translator-rules.component';
+import { serverNow } from '../../../../shared/server-clock';
 
 @Component({
     selector: 'app-universal-translator',
@@ -76,7 +77,7 @@ export class UniversalTranslatorComponent implements OnChanges {
         const end = this.room.roundEndTime ? new Date(this.room.roundEndTime).getTime() : 0;
 
         this.timerInterval = setInterval(() => {
-            const now = Date.now();
+            const now = serverNow();
             const diff = Math.max(0, end - now);
 
             if (diff <= 0) {

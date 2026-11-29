@@ -33,6 +33,8 @@ public interface IRoomService
     Task<Room?> EndGame(string code);
     Task<Room?> SubmitAction(string code, string connectionId, string actionType, System.Text.Json.JsonElement? payload);
     Task<Room?> CalculateRoundScores(string code);
+    /// <summary>Saves one finished game to history. Pass a snapshot taken under the room lock; failures are logged, never thrown.</summary>
+    Task RecordGameHistoryAsync(Room finishedGame);
     
     // Settings & Configuration
     Room? SetGameType(string code, GameType gameType);
