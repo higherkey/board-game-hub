@@ -10,7 +10,7 @@ import { GameDataService, GameDefinition } from '../../../../services/game-data.
 import { GameComboboxComponent } from '../game-combobox/game-combobox.component';
 
 /** Games whose server ignores Rounds. */
-const SINGLE_MATCH_GAMES = new Set(['FourInARow']);
+const SINGLE_MATCH_GAMES = new Set(['FourInARow', 'AnimalSounds']);
 
 @Component({
   selector: 'app-host-settings',

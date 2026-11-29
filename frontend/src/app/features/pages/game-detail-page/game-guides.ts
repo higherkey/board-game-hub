@@ -1,7 +1,7 @@
 /**
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, BabbleService/BabbleGameService,
- * CloverMindedGameService, FourInARowGameService). Keep them in step when rules change.
+ * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -80,6 +80,18 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             { title: 'Connect', body: 'Get four of your discs in a line, across, down or diagonally, and you win.' },
             { title: 'Draw', body: 'If all 42 spaces fill with no line of four, the game is a draw.' }
         ]
+    },
+    AnimalSounds: {
+        stepsTitle: 'How a turn works',
+        steps: [
+            { title: 'Make the noise', body: 'The noisemaker sees a secret animal on their phone and makes its noise out loud. Sometimes there is a twist, like whispering or acting it out with no sound.' },
+            { title: 'Tap the picture', body: 'Everyone else taps the matching animal. Little shows 4 big, easy pictures; Big shows 9 with tricky look-alikes.' },
+            { title: 'Fill the barn', body: 'Every right tap puts an animal in the shared barn. Fill it together and everyone wins.' }
+        ],
+        scoring: {
+            title: 'Scoring',
+            rows: [['Right tap', '1'], ['Noisemaker, per right tap', '1'], ['Noisemaker with a twist, per right tap', '2']]
+        }
     }
 };
 

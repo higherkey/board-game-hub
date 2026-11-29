@@ -20,6 +20,7 @@ public static class RoomLifecyclePolicy
             GreatMindsGameState s => s.IsGameOver,
             NomDeCodeState s => s.Phase == NomDeCodePhase.GameOver,
             WarshipsState s => s.Phase == WarshipsPhase.GameOver,
+            AnimalSoundsState s => s.Phase == AnimalSoundsPhase.GameOver,
             _ => false
         };
         // These native result phases have already resolved scoring. Reveal and validation phases remain interactive.
@@ -37,7 +38,7 @@ public static class RoomLifecyclePolicy
             return (GameState.Playing, null);
 
         var selfManaged = room.GameType is GameType.Farkle or GameType.Yacht or GameType.FourInARow
-            or GameType.CloverMinded or GameType.SushiTrain or GameType.NomDeCode or GameType.Warships or GameType.None;
+            or GameType.CloverMinded or GameType.SushiTrain or GameType.NomDeCode or GameType.Warships or GameType.AnimalSounds or GameType.None;
         var finalRound = room.GameType == GameType.Wisecrack ? 3
             : Math.Clamp(room.Settings.TotalRounds, GameSettings.MinTotalRounds, GameSettings.MaxTotalRounds);
         return (GameState.Finished, terminal || selfManaged || room.RoundNumber >= finalRound
