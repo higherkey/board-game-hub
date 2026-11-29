@@ -193,5 +193,6 @@ public enum GameType
     Farkle = 17,
     Yacht = 18,
     HotPotato = 19,
-    AnimalSounds = 21
+    AnimalSounds = 21,
+    CauldronChaos = 22
 }

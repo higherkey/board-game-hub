@@ -27,8 +27,9 @@
           <i class="bi bi-lock"></i>
           <input [type]="showPassword ? 'text' : 'password'" id="password" name="password" formControlName="password"
             [attr.autocomplete]="showPassword ? 'off' : 'current-password'" placeholder="Enter your password">
-          <button type="button" class="toggle-password" (click)="togglePassword()" tabindex="-1">
-            <i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword"></i>
+          <button type="button" class="toggle-password" (click)="togglePassword()"
+            aria-controls="password" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+            <i class="bi" aria-hidden="true" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword"></i>
           </button>
         </div>
         <span class="error-message" *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">

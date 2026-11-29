@@ -253,6 +253,11 @@ public class AppDbContext : IdentityDbContext<User>
                 Id = "AnimalSounds", Name = "Animal Sounds", Icon = "🐮", Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.", Status = GameStatus.Testing,
                 MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Party,Family,Audio",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
+            },
+            new GameDefinition {
+                Id = "CauldronChaos", Name = "Cauldron Chaos", Icon = "🧪", Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Cooperative,Party,Real-Time,Family",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             }
         );
     }

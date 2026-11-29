@@ -966,7 +966,8 @@ public class RoomService : IRoomService, IDisposable
                 || room.GameType == GameType.Pictophone && actionType is "REVEAL_NEXT" or "STAR_PAGE";
             if (room.State != GameState.Playing && !(room.State == GameState.Finished && resultReview)) return null;
 
-            var snapshot = actionType != "SUBMIT_STROKE" ? CaptureUndoStateLocked(room) : null;
+            // Real-time games skip undo: a snapshot per stroke or control press is noise nobody can vote back.
+            var snapshot = actionType != "SUBMIT_STROKE" && room.GameType != GameType.CauldronChaos ? CaptureUndoStateLocked(room) : null;
             success = await service.HandleAction(room, action, connectionId);
             if (success && snapshot != null) room.StateHistory.Push(snapshot);
             success |= RoomLifecyclePolicy.Normalize(room);
