@@ -223,8 +223,9 @@ describe('CauldronChaosComponent', () => {
         room.gameData = { ...brewingState(), phase: 'GameOver' };
         render();
         component.playAgain();
-        await fixture.whenStable();
-        await Promise.resolve();
+        expect(component.rematchPending).toBeTrue();
+        // The component's 250 ms timer keeps the fixture from ever being stable, so wait one task for the rejection.
+        await new Promise(resolve => setTimeout(resolve));
         expect(component.rematchPending).toBeFalse();
     });
 
