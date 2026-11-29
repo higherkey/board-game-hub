@@ -203,6 +203,7 @@ builder.Services.AddSingleton<IGameService, CloverMindedGameService>();
 builder.Services.AddSingleton<IGameService, FarkleService>();
 builder.Services.AddSingleton<IGameService, YachtGameService>();
 builder.Services.AddSingleton<IGameService, HotPotatoGameService>();
+builder.Services.AddSingleton<IGameService, AnimalSoundsGameService>();
 
 // Server Authority Services
 builder.Services.AddSingleton<StateDiffService>();

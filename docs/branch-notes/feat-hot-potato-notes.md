@@ -11,7 +11,7 @@ Hot Potato, an original Table + Hand party game for big mixed-age groups (8+ pla
 - Sounds are made with Web Audio oscillators, so the game ships no audio files. Mute is remembered per device.
 
 ## Blockers & Risks (4a)
-- `GameType.HotPotato = 19` and the `AddHotPotato` migration may clash with sibling game branches built at the same time (Picture Bingo, Animal Sounds, the co-op control panel game). Whichever merges second renumbers its enum value and regenerates its migration and snapshot.
+- Merged after Animal Sounds (#281): kept `GameType.HotPotato = 19` beside `AnimalSounds = 21`, renamed the migration to `20261129220500_AddHotPotato` so it sorts after `AddAnimalSounds`, rebuilt its Designer from the merged snapshot and recomputed the catalogue hash.
 - Not built or run locally; CI is the build and test check.
 
 ## Quick Wins (4b)

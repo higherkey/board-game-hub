@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BoardGameHub.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261129213000_AddHotPotato")]
+    [Migration("20261129220500_AddHotPotato")]
     partial class AddHotPotato
     {
         /// <inheritdoc />
@@ -589,6 +589,21 @@ namespace BoardGameHub.Api.Migrations
                             SettingsMetadataJson = "[{\"id\":\"cloverAllowPerPlayerSingleCardRotation\",\"label\":\"Per-Hand Single-Card Rotation\",\"type\":\"checkbox\",\"default\":true}]",
                             Status = 1,
                             Tags = "Cooperative,Word,Party",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "AnimalSounds",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+                            Icon = "🐮",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Animal Sounds",
+                            Status = 1,
+                            Tags = "Party,Family,Audio",
                             TimerType = 0
                         });
                 });
