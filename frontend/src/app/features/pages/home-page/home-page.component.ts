@@ -115,8 +115,12 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     this.gameDataService.games$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(games => {
       if (games) {
         const visibleStatuses = new Set(['Deployed', 'Testing']);
+        // The API returns games in database order, where new games come last, while the
+        // bundled catalogue is sorted by id. Sort the same way so the shelf doesn't change
+        // once the API answers.
         this.featuredGames = games
           .filter(g => visibleStatuses.has(g.status))
+          .sort((a, b) => Number(a.id > b.id) - Number(a.id < b.id))
           .slice(0, 6);
       }
     });
