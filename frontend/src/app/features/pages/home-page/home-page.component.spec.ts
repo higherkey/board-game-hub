@@ -122,6 +122,13 @@ describe('LandingPageComponent', () => {
     expect(el.querySelectorAll('.home-shelf-item app-game-box').length).toBe(4);
   });
 
+  it('links straight to the Little kids playlist on the shelf', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const link = el.querySelector<HTMLAnchorElement>('.home-shelf-kids');
+    expect(link?.textContent?.trim()).toBe('Games for little kids');
+    expect(link?.getAttribute('href')).toBe('/shelf?list=kids');
+  });
+
   describe('toggleCodeEntry', () => {
     it('should open code input and trigger focus timeout when closed', fakeAsync(() => {
       component.isCodeInputFocused = false;

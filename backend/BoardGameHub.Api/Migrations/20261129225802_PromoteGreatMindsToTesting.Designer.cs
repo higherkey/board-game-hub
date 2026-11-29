@@ -272,7 +272,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Warships",
                             Status = 2,
-                            Tags = "Strategy,Combat",
+                            Tags = "Strategy,Combat,Kids",
                             TimerType = 0
                         },
                         new
@@ -287,7 +287,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Four in a Row",
                             Status = 1,
-                            Tags = "Strategy,Classic,Family",
+                            Tags = "Strategy,Classic,Family,Kids",
                             TimerType = 0
                         },
                         new
@@ -317,7 +317,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 4,
                             Name = "Pictophone",
                             Status = 2,
-                            Tags = "Drawing,Party,Humor",
+                            Tags = "Drawing,Party,Humor,Kids",
                             TimerType = 2
                         },
                         new
@@ -437,7 +437,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Hot Potato",
                             Status = 1,
-                            Tags = "Party,Family,Real-Time",
+                            Tags = "Party,Family,Real-Time,Kids",
                             TimerType = 0
                         },
                         new
@@ -452,7 +452,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 1,
                             Name = "Farkle",
                             Status = 1,
-                            Tags = "Dice,Party,Luck",
+                            Tags = "Dice,Party,Luck,Kids",
                             TimerType = 0
                         },
                         new
@@ -572,7 +572,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 1,
                             Name = "Picture Bingo",
                             Status = 1,
-                            Tags = "Family,Party,Pictures",
+                            Tags = "Family,Party,Pictures,Kids",
                             TimerType = 0
                         },
                         new
@@ -618,7 +618,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Animal Sounds",
                             Status = 1,
-                            Tags = "Party,Family,Audio",
+                            Tags = "Party,Family,Audio,Kids",
                             TimerType = 0
                         },
                         new
@@ -633,7 +633,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Cauldron Chaos",
                             Status = 1,
-                            Tags = "Cooperative,Party,Real-Time,Family",
+                            Tags = "Cooperative,Party,Real-Time,Family,Kids",
                             TimerType = 0
                         });
                 });
