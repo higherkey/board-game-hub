@@ -100,41 +100,48 @@
 
                     <div class="clover-panel">
                         <div class="panel-title">Clover Board</div>
-                        <div class="slot-grid">
-                            <div class="slot"
-                                *ngFor="let idx of [0,1,2,3]"
-                                [id]="'slot-' + idx"
-                                [class.filled]="s.slots?.[idx]?.cardId"
-                                [class.drag-over]="isDragging && currentHoverSlot === idx">
+                        <!-- The spectator's clues sit on the edges they describe, as on the Table. -->
+                        <div class="clue-frame">
+                            <div class="frame-clue frame-top" aria-label="Top clue">{{ currentClue(s, 0) }}</div>
+                            <div class="frame-clue frame-right" aria-label="Right clue">{{ currentClue(s, 1) }}</div>
+                            <div class="frame-clue frame-bottom" aria-label="Bottom clue">{{ currentClue(s, 2) }}</div>
+                            <div class="frame-clue frame-left" aria-label="Left clue">{{ currentClue(s, 3) }}</div>
+                            <div class="slot-grid">
+                                <div class="slot"
+                                    *ngFor="let idx of [0,1,2,3]"
+                                    [id]="'slot-' + idx"
+                                    [class.filled]="s.slots?.[idx]?.cardId"
+                                    [class.drag-over]="isDragging && currentHoverSlot === idx">
 
-                                <button type="button" class="slot-placement"
-                                    [attr.aria-label]="'Place or rotate card in slot ' + (idx + 1)"
-                                    (click)="onSlotClick(idx)">
-                                <span class="slot-title">Slot {{ idx + 1 }}</span>
+                                    <button type="button" class="slot-placement"
+                                        [attr.aria-label]="'Place or rotate card in slot ' + (idx + 1)"
+                                        (click)="onSlotClick(idx)">
+                                    <span class="slot-title">Slot {{ idx + 1 }}</span>
 
-                                <span class="slot-card" *ngIf="getSlotCard(s, idx) as card">
-                                    <app-keyword-card-3d
-                                        [card]="card"
-                                        [rotation]="s.slots?.[idx]?.rotation || 0"
-                                        [sizePx]="90"
-                                        [placed]="true">
-                                    </app-keyword-card-3d>
-                                </span>
+                                    <span class="slot-card" *ngIf="getSlotCard(s, idx) as card">
+                                        <app-keyword-card-3d
+                                            [card]="card"
+                                            [rotation]="s.slots?.[idx]?.rotation || 0"
+                                            [sizePx]="90"
+                                            [placed]="true">
+                                        </app-keyword-card-3d>
+                                    </span>
 
-                                <span class="slot-empty" *ngIf="!getSlotCard(s, idx)">
-                                    {{ selectedCardId ? 'Tap to Place' : 'Drop / Tap' }}
-                                </span>
-                                </button>
-
-                                <div class="slot-actions" *ngIf="s.slots?.[idx]?.cardId">
-                                    <button class="mini-btn"
-                                        (click)="rotateSlot(idx); $event.stopPropagation()">
-                                        Rotate
+                                    <span class="slot-empty" *ngIf="!getSlotCard(s, idx)">
+                                        {{ selectedCardId ? 'Tap to Place' : 'Drop / Tap' }}
+                                    </span>
                                     </button>
-                                    <button class="mini-btn ghost"
-                                        (click)="clearSlot(idx); $event.stopPropagation()">
-                                        Clear
-                                    </button>
+
+                                    <div class="slot-actions" *ngIf="s.slots?.[idx]?.cardId">
+                                        <button class="mini-btn"
+                                            (click)="rotateSlot(idx); $event.stopPropagation()">
+                                            Rotate
+                                        </button>
+                                        <button class="mini-btn ghost"
+                                            (click)="clearSlot(idx); $event.stopPropagation()">
+                                            Clear
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>

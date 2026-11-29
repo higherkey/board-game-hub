@@ -41,6 +41,8 @@ export class CloverMindedHandComponent implements OnInit, OnChanges, OnDestroy {
     draftClues: string[] = ['', '', '', ''];
     selectedCardId: string | null = null;
     isSubmitting = false;
+    // Which step of the game the last submit belonged to (phase, board, attempt).
+    private submitStepKey: string | null = null;
 
     // Drag State
     isDragging = false;
@@ -80,12 +82,15 @@ export class CloverMindedHandComponent implements OnInit, OnChanges, OnDestroy {
         this.chrome.publish({ status: cloverStatus(s, this.myConnectionId, false, name), progress: cloverProgress(s), scores: null, ended: s?.phase === CloverMindedPhase.GameOver });
         if (!s) return;
 
-        // Reset draft if not submitted
-        if (s.phase === CloverMindedPhase.ClueWriting) {
-            const alreadySubmitted = s.clueSubmitted?.[this.myConnectionId];
-            if (!alreadySubmitted) {
-                this.isSubmitting = false;
-            }
+        // A submit only ever covers one step. Once the game moves on (new phase, next board,
+        // second attempt) the button must come back, or the phone is stuck until a reload.
+        const stepKey = this.stepKey(s);
+        if (stepKey !== this.submitStepKey) {
+            this.isSubmitting = false;
+            this.submitStepKey = stepKey;
+        } else if (s.phase === CloverMindedPhase.ClueWriting && !s.clueSubmitted?.[this.myConnectionId]) {
+            // Clue writing and the server has not recorded our clues: nothing is in flight.
+            this.isSubmitting = false;
         }
 
         // Detect Round Start / Arrival of cards
@@ -95,6 +100,21 @@ export class CloverMindedHandComponent implements OnInit, OnChanges, OnDestroy {
                 this.animateArrival();
             }
         }
+    }
+
+    private stepKey(s: CloverMindedState): string {
+        return `${s.phase}|${s.spectatorIndex ?? 0}|${s.resolutionAttempt ?? 0}`;
+    }
+
+    /** Sends a submit and frees the button again if the server rejects it. */
+    private submitOnce(actionType: string, payload: unknown) {
+        this.isSubmitting = true;
+        const s = this.state;
+        this.submitStepKey = s ? this.stepKey(s) : null;
+        this.signalRService.submitGameAction(actionType, payload).catch(err => {
+            console.error(err);
+            this.isSubmitting = false;
+        });
     }
 
     private animateArrival() {
@@ -260,6 +280,11 @@ export class CloverMindedHandComponent implements OnInit, OnChanges, OnDestroy {
         return prep.pairWords[idx];
     }
 
+    /** The spectator's clues for the board being solved, in Top, Right, Bottom, Left order. */
+    currentClue(s: CloverMindedState, zone: number): string {
+        return s.currentClues?.[zone]?.trim() || '...';
+    }
+
     isSubmitted(s: CloverMindedState): boolean {
         return !!s.clueSubmitted?.[this.myConnectionId];
     }
@@ -277,9 +302,8 @@ export class CloverMindedHandComponent implements OnInit, OnChanges, OnDestroy {
 
     submitClues(s: CloverMindedState) {
         if (!this.canSubmitClues(s)) return;
-        this.isSubmitting = true;
         const clues = this.draftClues.map(c => (c ?? '').trim());
-        this.signalRService.sendGameAction('CLOVER_SUBMIT_CLUES', { clues });
+        this.submitOnce('CLOVER_SUBMIT_CLUES', { clues });
     }
 
     getSlotCard(s: CloverMindedState, slotIndex: number): CloverCardModel | null {
@@ -320,7 +344,6 @@ export class CloverMindedHandComponent implements OnInit, OnChanges, OnDestroy {
     submitGuess(s: CloverMindedState) {
         if (this.isSpectator(s)) return;
         if (!this.slotsFilled(s)) return;
-        this.isSubmitting = true;
-        this.signalRService.sendGameAction('CLOVER_SUBMIT_GUESS', {});
+        this.submitOnce('CLOVER_SUBMIT_GUESS', {});
     }
 }
