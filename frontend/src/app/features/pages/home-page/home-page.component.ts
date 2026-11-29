@@ -120,7 +120,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         // once the API answers.
         this.featuredGames = games
           .filter(g => visibleStatuses.has(g.status))
-          .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+          .sort((a, b) => Number(a.id > b.id) - Number(a.id < b.id))
           .slice(0, 6);
       }
     });
