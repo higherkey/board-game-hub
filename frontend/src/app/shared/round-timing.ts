@@ -1,3 +1,5 @@
+import { serverNow } from './server-clock';
+
 /**
  * Whole seconds left before play starts this round, from the server's roundStartTime.
  * The server owns the lead-in, so a refresh or late join shows only what is left of it.
@@ -5,7 +7,7 @@
  */
 export function secondsUntilPlay(
     room: { state?: string; isPaused?: boolean; roundStartTime?: string } | null | undefined,
-    now = Date.now()
+    now = serverNow()
 ): number {
     if (room?.state !== 'Playing' || room.isPaused || !room.roundStartTime) return 0;
     const start = Date.parse(room.roundStartTime);
@@ -18,7 +20,7 @@ export interface RoundClock { state: ClockState; text: string; urgent: boolean; 
 /** The one round clock every game shows, read from the server's round times. */
 export function roundClock(
     room: { state?: string; isPaused?: boolean; roundStartTime?: string; roundEndTime?: string } | null | undefined,
-    now = Date.now()
+    now = serverNow()
 ): RoundClock {
     const end = room?.roundEndTime ? Date.parse(room.roundEndTime) : Number.NaN;
     if (room?.state !== 'Playing' || !Number.isFinite(end)) return { state: 'idle', text: '', urgent: false };
