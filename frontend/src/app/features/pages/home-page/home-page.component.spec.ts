@@ -56,11 +56,11 @@ describe('LandingPageComponent', () => {
     expect(component.featuredGames.map(g => g.id)).toEqual(['1', '2', '4', '5']);
   });
 
-  it('orders the shelf by id, whatever order the API returns', () => {
+  it('puts every playable game on the shelf, ordered by id whatever order the API returns', () => {
     gamesSubject.next(['Yacht', 'Farkle', 'HotPotato', 'Babble', 'PictureBingo', 'AnimalSounds', 'CauldronChaos']
       .map(id => ({ id, status: 'Testing' }) as any));
     expect(component.featuredGames.map(g => g.id))
-      .toEqual(['AnimalSounds', 'Babble', 'CauldronChaos', 'Farkle', 'HotPotato', 'PictureBingo']);
+      .toEqual(['AnimalSounds', 'Babble', 'CauldronChaos', 'Farkle', 'HotPotato', 'PictureBingo', 'Yacht']);
   });
 
   it('submits a typed room code when the expanded arrow is clicked', async () => {

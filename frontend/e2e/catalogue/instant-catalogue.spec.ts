@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { BUNDLED_GAME_CATALOGUE } from '../../src/app/data/game-catalogue.generated';
 
 // Home features up to six playable games (see HomePageComponent), so count them from the bundled catalogue.
-const HOME_SHELF_COUNT = Math.min(6,
-  BUNDLED_GAME_CATALOGUE.games.filter(g => g.status === 'Deployed' || g.status === 'Testing').length);
+const HOME_SHELF_COUNT =
+  BUNDLED_GAME_CATALOGUE.games.filter(g => g.status === 'Deployed' || g.status === 'Testing').length;
 
 test.beforeEach(async ({ page }) => {
   // Keep external services out of these browsing tests.
