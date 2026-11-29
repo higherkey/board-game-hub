@@ -215,18 +215,24 @@ public class FarkleService : BaseGameService<FarkleState>
         var room = roomService.GetRoom(roomCode);
         if (room == null) return;
 
+        Room? historySnapshot = null;
         await room.StateLock.WaitAsync();
         try
         {
             if (room.State != GameState.Playing || !ReferenceEquals(room.GameData, scheduledState)
                 || scheduledState.Phase != FarklePhase.Farkled) return;
             AdvanceTurn(room, scheduledState);
+            RoomLifecyclePolicy.Normalize(room);
+            if (GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
             gameStateManager.MarkDirty(room.Code);
         }
         finally
         {
             room.StateLock.Release();
         }
+
+        // A farkle on the last player's final turn ends the game here, outside RoomService (#238).
+        if (historySnapshot != null) await roomService.RecordGameHistoryAsync(historySnapshot);
     }
 
     private void AdvanceTurn(Room room, FarkleState state)
