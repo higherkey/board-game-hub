@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "7fe5ad7acfec83787c041b635e342a64bb97b5893d398d6ee085917c53aef268",
-  "generatedAt": "2026-11-29T04:12:22.7666273+00:00",
+  "version": "693d1c82488eb0ba7e65261b7d6982287396cc9b2a087a7fd9674930dccc5c3c",
+  "generatedAt": "2026-11-29T21:37:42.6750000+00:00",
   "games": [
     {
       "id": "Babble",
@@ -212,6 +212,21 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Drawing,Party,Humor",
       "timerType": "Required",
       "defaultRoundLengthSeconds": 60,
+      "settingsMetadataJson": null
+    },
+    {
+      "id": "PictureBingo",
+      "name": "Picture Bingo",
+      "icon": "\uD83D\uDC2E",
+      "description": "Mark the animals and foods the TV calls. Spot them early for stars!",
+      "status": "Testing",
+      "minPlayers": 1,
+      "maxPlayers": 16,
+      "complexity": 1,
+      "averagePlayTime": 15,
+      "tags": "Family,Party,Pictures",
+      "timerType": "NotApplicable",
+      "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
     {

@@ -234,6 +234,11 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
+                Id = "PictureBingo", Name = "Picture Bingo", Icon = "🐮", Description = "Mark the animals and foods the TV calls. Spot them early for stars!", Status = GameStatus.Testing,
+                MinPlayers = 1, MaxPlayers = 16, Complexity = 1, AveragePlayTime = 15, Tags = "Family,Party,Pictures",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
+            },
+            new GameDefinition { 
                 Id = "Terminal", Name = "Terminal", Icon = "📟", Description = "One Hacker. Four Agents. Keep talking to survive the infiltration.", Status = GameStatus.Backlog,
                 MinPlayers = 2, MaxPlayers = 5, Complexity = 3, AveragePlayTime = 20, Tags = "Cooperative,Asymmetric,Real-Time",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 300

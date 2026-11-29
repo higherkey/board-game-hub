@@ -1,0 +1,207 @@
+@use '../picture-bingo-theme' as bingo;
+
+:host { @include bingo.theme; }
+
+.bingo-hand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-block-size: 100%;
+  padding: var(--space-sm);
+}
+
+.bingo-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.bingo-now-call {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  border-radius: var(--radius-md, 1rem);
+  background: var(--game-paper);
+  overflow: hidden;
+
+  &.is-golden { outline: 0.3rem solid var(--game-gold); }
+}
+
+.bingo-now-emoji {
+  font-size: 3rem;
+  line-height: 1;
+  @include bingo.peek;
+}
+
+.bingo-now-text { display: grid; }
+
+.bingo-now-shape {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.bingo-now-hint { font-size: 0.9rem; opacity: 0.8; }
+
+.bingo-wild {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md, 1rem);
+  background: var(--game-gold);
+  font-weight: 800;
+  text-align: center;
+}
+
+.bingo-card {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  inline-size: min(100%, 30rem);
+  margin-inline: auto;
+
+  &.is-resting { animation: bingo-wobble 400ms ease-in-out; opacity: 0.6; }
+}
+
+.bingo-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 0.1rem;
+  aspect-ratio: 1;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: var(--radius-md, 0.9rem);
+  background: var(--game-paper);
+  color: inherit;
+  font: inherit;
+  box-shadow: 0 0.25rem 0 color-mix(in oklch, var(--game-ink) 16%, transparent);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active:not(:disabled) { transform: translateY(0.15rem); box-shadow: none; }
+  &:focus-visible { outline: 0.2rem solid var(--game-accent); outline-offset: 0.1rem; }
+  &:disabled { cursor: default; }
+
+  /* A marked square gets a bright stamp over the picture. */
+  &.is-marked::after {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--game-stamp) 55%, transparent);
+    border: 0.25rem solid var(--game-stamp);
+  }
+}
+
+.bingo-square-emoji { font-size: clamp(1.8rem, 11cqi, 3.2rem); line-height: 1; }
+.bingo-square-name { font-size: 0.7rem; font-weight: 600; }
+
+/* A buddy card is for little hands: bigger pictures, no words. */
+.has-buddy {
+  .bingo-square-emoji { font-size: clamp(2.2rem, 14cqi, 3.8rem); }
+  .bingo-square-name { display: none; }
+}
+
+.bingo-rest, .bingo-error {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+}
+
+.bingo-error { color: var(--game-stamp); }
+
+.bingo-buddy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-block-start: auto;
+}
+
+.bingo-buddy-name { font-weight: 700; }
+
+.bingo-buddy-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+
+  label { inline-size: 100%; text-align: center; font-weight: 700; }
+
+  input {
+    min-inline-size: 0;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid color-mix(in oklch, var(--game-ink) 25%, transparent);
+    border-radius: var(--radius-md, 0.75rem);
+    font: inherit;
+  }
+}
+
+.bingo-btn {
+  padding: 0.55rem 1rem;
+  border: 0;
+  border-radius: var(--radius-md, 0.75rem);
+  background: var(--game-accent);
+  color: var(--game-paper);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &--quiet {
+    background: transparent;
+    color: var(--game-accent);
+    border: 2px solid currentColor;
+  }
+}
+
+.bingo-join {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  margin-block: auto;
+  text-align: center;
+}
+
+/* Between rounds the news sits on top of the card, which stays tappable for a tie. At game over it covers the card. */
+.bingo-announce {
+  order: -1;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md, 1rem);
+  background: var(--game-paper);
+  text-align: center;
+  font-weight: 700;
+
+  &.is-final {
+    position: absolute;
+    inset: 0;
+    place-content: center;
+    border-radius: 0;
+    background: color-mix(in oklch, var(--game-surface) 88%, transparent);
+  }
+}
+
+.bingo-burst {
+  font-family: 'Outfit', sans-serif;
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: var(--game-stamp);
+
+  &--small { font-size: 1.4rem; }
+}
+
+@keyframes bingo-wobble {
+  25% { transform: rotate(-2deg); }
+  75% { transform: rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bingo-card.is-resting { animation: none; }
+}

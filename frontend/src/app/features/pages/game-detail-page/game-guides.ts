@@ -1,6 +1,6 @@
 /**
  * Short guides for the playable games, written from the backend game services
- * (FarkleService, YachtGameService, BabbleService/BabbleGameService,
+ * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
  * CloverMindedGameService, FourInARowGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
@@ -47,6 +47,19 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             ],
             note: 'Score 63 or more in Ones to Sixes for a 35-point bonus. Every Yacht after your first adds 100.'
         }
+    },
+    PictureBingo: {
+        stepsTitle: 'How a round works',
+        steps: [
+            { title: 'Watch the TV', body: 'The TV calls animals and foods one at a time. Each picture starts blurry and comes into focus.' },
+            { title: 'Tap your card', body: 'Have it? Tap it on your phone. Tap while it is still blurry for a star. Tap one that has not been called and your card rests for two seconds.' },
+            { title: 'Make the shape', body: 'Round 1 wants a line, round 2 the four corners, round 3 a big X. The first to finish gets bingo, and anyone who finishes on the same picture shares it.' }
+        ],
+        scoring: { title: 'Scoring', rows: [['Bingo', '5'], ['Star', '1']], note: 'Most points after three rounds wins.' },
+        notes: [
+            { title: 'Golden pictures', body: 'Now and then a picture is golden. Everyone who has it can also mark any one square they like.' },
+            { title: 'Buddies', body: 'A little one can share a phone with a grown-up. Add a buddy on the phone and the card shows bigger pictures with both names.' }
+        ]
     },
     Babble: {
         stepsTitle: 'How a round works',
