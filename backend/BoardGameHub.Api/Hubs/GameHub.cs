@@ -15,6 +15,9 @@ public class GameHub : Hub
     private readonly IGameHistoryService _historyService;
     private readonly IConfiguration _configuration;
 
+    /// <summary>The server's clock in Unix milliseconds, so clients can correct their countdowns (#272).</summary>
+    public long GetServerTime() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
     public async Task<List<GameSessionPlayer>> GetGameHistory()
     {
         var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;

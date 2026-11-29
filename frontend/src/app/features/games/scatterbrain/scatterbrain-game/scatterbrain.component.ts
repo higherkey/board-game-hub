@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SignalRService, Room } from '../../../../services/signalr.service';
 import { Observable, map, timer } from 'rxjs';
+import { serverNow } from '../../../../shared/server-clock';
 
 @Component({
     selector: 'app-scatterbrain',
@@ -29,7 +30,7 @@ export class ScatterbrainComponent implements OnInit, OnChanges {
             map(() => {
                 if (!this.room?.roundEndTime || this.room.isPaused) return 0;
                 const end = new Date(this.room.roundEndTime).getTime();
-                const now = Date.now();
+                const now = serverNow();
                 return Math.max(0, Math.ceil((end - now) / 1000));
             })
         );

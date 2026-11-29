@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnChan
 import { CommonModule } from '@angular/common';
 import { CLAIM_WIN_GRACE_MS, FourInARowRoom, absentPlayer, opponentOf } from '../four-in-a-row.models';
 import { FourInARowBoardComponent } from '../four-in-a-row-board/four-in-a-row-board.component';
+import { serverNow } from '../../../../shared/server-clock';
 
 @Component({
     selector: 'app-four-in-a-row-player',
@@ -22,7 +23,7 @@ export class FourInARowPlayerComponent implements OnChanges, OnDestroy {
 
     private readonly cdr = inject(ChangeDetectorRef);
     private timer?: ReturnType<typeof setInterval>;
-    now = Date.now();
+    now = serverNow();
 
     get isSeated(): boolean {
         return !!this.room?.gameData?.playerOrder?.includes(this.myConnectionId);
@@ -71,8 +72,8 @@ export class FourInARowPlayerComponent implements OnChanges, OnDestroy {
     ngOnChanges(): void {
         // Tick only while a seat is empty, so the claim button can appear on time.
         if (this.absentOpponent && !this.timer) {
-            this.now = Date.now();
-            this.timer = setInterval(() => { this.now = Date.now(); this.cdr.markForCheck(); }, 1000);
+            this.now = serverNow();
+            this.timer = setInterval(() => { this.now = serverNow(); this.cdr.markForCheck(); }, 1000);
         } else if (!this.absentOpponent) {
             this.stopTimer();
         }
