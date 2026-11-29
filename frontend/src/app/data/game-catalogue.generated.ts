@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "37003fd573a393c841d961b46e98500a8aaa12420e1c4169592e6d4c557394a3",
-  "generatedAt": "2026-11-29T22:26:26.2862369+00:00",
+  "version": "203b03d50db138242bb6de67a9d0d6e4413791a454d6d7e4aab3716a00b21103",
+  "generatedAt": "2026-11-29T23:01:37.5172924+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -218,14 +218,14 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "NomDeCode",
       "name": "Nom de Code",
       "icon": "\uD83D\uDD75️‍♀️",
-      "description": "Give one-word clues to help your team guess their agents.",
-      "status": "InDevelopment",
+      "description": "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!",
+      "status": "Testing",
       "minPlayers": 4,
-      "maxPlayers": 8,
+      "maxPlayers": 12,
       "complexity": 2,
-      "averagePlayTime": 25,
+      "averagePlayTime": 20,
       "tags": "Teams,Word,Social",
-      "timerType": "Optional",
+      "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },
