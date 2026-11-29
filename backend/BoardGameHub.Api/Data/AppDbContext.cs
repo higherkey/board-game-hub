@@ -243,6 +243,11 @@ public class AppDbContext : IdentityDbContext<User>
                 MinPlayers = 3, MaxPlayers = 6, Complexity = 2, AveragePlayTime = 25, Tags = "Cooperative,Word,Party",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0,
                 SettingsMetadataJson = "[{\"id\":\"cloverAllowPerPlayerSingleCardRotation\",\"label\":\"Per-Hand Single-Card Rotation\",\"type\":\"checkbox\",\"default\":true}]"
+            },
+            new GameDefinition {
+                Id = "AnimalSounds", Name = "Animal Sounds", Icon = "🐮", Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 15, Tags = "Party,Family,Audio",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             }
         );
     }

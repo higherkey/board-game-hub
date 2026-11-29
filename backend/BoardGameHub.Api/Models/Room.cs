@@ -191,5 +191,6 @@ public enum GameType
     FourInARow = 15,
     CloverMinded = 16,
     Farkle = 17,
-    Yacht = 18
+    Yacht = 18,
+    AnimalSounds = 21
 }
