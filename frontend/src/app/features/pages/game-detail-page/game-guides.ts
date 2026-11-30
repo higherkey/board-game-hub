@@ -2,7 +2,7 @@
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
  * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
- * HotPotatoGameService, BreakingNewsGameService). Keep them in step when rules change.
+ * GreatMindsGameService, HotPotatoGameService, BreakingNewsGameService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -85,6 +85,19 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             title: 'Scoring',
             rows: [['All four right, first try', '6'], ['All four right, second try', '4'], ['Second try, some right', '1 per card']],
             note: 'After a wrong first try, the wrong cards come off and the group gets one more go.'
+        }
+    },
+    GreatMinds: {
+        stepsTitle: 'How a level works',
+        steps: [
+            { title: 'Focus', body: 'Everyone gets cards from 1 to 100: one each on level 1, two on level 2, up to 12. Tap Ready when you are focused.' },
+            { title: 'Play in silence', body: 'No turns and no talking. When you think your lowest card is next, lift it up on your phone and let go.' },
+            { title: 'Miss', body: 'Play while someone holds a lower card and the team loses a life. Every lower card is thrown away, then everyone refocuses.' }
+        ],
+        scoring: {
+            title: 'Lives and Syncs',
+            rows: [['Start', 'One life per player, one Sync'], ['Clear level 3, 6 or 9', '+1 life, +1 Sync'], ['Lose every life', 'Game over']],
+            note: 'Ask for a Sync when the team is stuck. If everyone agrees, each player lays their lowest card face up. Clear all 12 levels to win together.'
         }
     },
     HotPotato: {

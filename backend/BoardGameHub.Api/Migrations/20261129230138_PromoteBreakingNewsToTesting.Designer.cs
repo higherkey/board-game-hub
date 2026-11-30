@@ -421,7 +421,7 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 4,
                             MinPlayers = 2,
                             Name = "Great Minds",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Cooperative,Card Game,Social",
                             TimerType = 0
                         },
