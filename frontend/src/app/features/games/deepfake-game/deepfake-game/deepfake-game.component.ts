@@ -1,293 +1,350 @@
-import { Component, ElementRef, Input, OnDestroy, OnInit, ViewChild, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy,
+  OnInit, Optional, TemplateRef, ViewChild
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SignalRService, Room, getRoomResultPhase } from '../../../../services/signalr.service';
-import { Subscription } from 'rxjs';
+import { Room, SignalRService, getRoomResultPhase } from '../../../../services/signalr.service';
+import { GameChromeService, TableauEntry } from '../../../game-room/services/game-chrome.service';
 import { DeepfakeRulesComponent } from '../deepfake-rules/deepfake-rules.component';
+import {
+  CANVAS_ASPECT, DeepfakeState, DeepfakeStroke, Point, addPoint, isConnected, outcomeHeadline, pathToPoints,
+  playerName, pointsToPath, voteTally
+} from '../deepfake.models';
 
-interface DeepfakeState {
-  prompt: string;
-  category: string;
-  aiConnectionId: string;
-  strokes: DeepfakeStroke[];
-  playerOrder: string[]; // ConnectionIds
-  currentTurnIndex: number;
-  totalRounds: number;
-  phase: number; // 0=Drawing, 1=Voting, 2=Results
-  votes: { [key: string]: string };
-  aiCaught: boolean;
-  aiWon: boolean;
-}
+/** How long the replay waits between strokes on the results screen. */
+const REPLAY_MS = 450;
+/** The secret card hides itself after this long, so nobody reads it over your shoulder. */
+const PEEK_MS = 5000;
 
-interface DeepfakeStroke {
-  ownerId: string;
-  color: string;
-  pathData: string;
-}
-
+/**
+ * Deepfake: one component for both devices, chosen by isScreen.
+ * The Table shows the big shared picture, the category and the reveal. Each Hand shows its secret card,
+ * draws its line on its turn, votes and, as the caught AI, guesses the word. With no Table, every Hand shows the picture.
+ */
 @Component({
   selector: 'app-deepfake-game',
   standalone: true,
-  imports: [CommonModule, FormsModule, DeepfakeRulesComponent],
+  imports: [FormsModule, DeepfakeRulesComponent],
   templateUrl: './deepfake-game.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './deepfake-game.component.scss'
+  styleUrl: './deepfake-game.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
-export class DeepfakeGameComponent implements OnInit, OnDestroy, AfterViewInit {
+export class DeepfakeGameComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
   @Input() room!: Room;
-  @Input() myConnectionId: string = '';
-  @Input() isHost: boolean = false;
-  @Input() isCreator: boolean = false;
-  @Input() isHand: boolean = false;
-  @Input() isScreen: boolean = false;
-  @Input() isTable: boolean = false;
+  @Input() myConnectionId = '';
+  @Input() isHost = false;
+  @Input() isCreator = false;
+  @Input() isHand = true;
+  @Input() isScreen = false;
+  @Input() isTable = false;
 
-  // State helpers
-  get state(): DeepfakeState { return this.room.gameData as DeepfakeState; }
-  get myId(): string { return this.signalRService.getConnectionId() || ''; }
-  get amIAi(): boolean { return this.state?.aiConnectionId === this.myId; }
+  @ViewChild('rules', { static: true }) private readonly rules?: TemplateRef<unknown>;
+  private canvasRef?: ElementRef<HTMLCanvasElement>;
+  /** The canvas only exists once there is a game to show, so set it up whenever it appears. */
+  @ViewChild('canvas') set canvas(ref: ElementRef<HTMLCanvasElement> | undefined) {
+    if (ref?.nativeElement === this.canvasRef?.nativeElement) return;
+    this.resizeObserver?.disconnect();
+    this.canvasRef = ref;
+    this.ctx = ref?.nativeElement.getContext('2d');
+    if (ref && typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(ref.nativeElement);
+    }
+    this.resize();
+  }
+
+  /** My line in progress or waiting to be sent. */
+  draft: Point[] = [];
+  private drawing = false;
+  sending = false;
+  peeking = false;
+  aiGuess = '';
+  guessSent = false;
+  /** How many strokes the results replay has shown, or null when not replaying. */
+  replayCount: number | null = null;
+
+  private ctx?: CanvasRenderingContext2D | null;
+  private resizeObserver?: ResizeObserver;
+  private replayTimer?: ReturnType<typeof setInterval>;
+  private peekTimer?: ReturnType<typeof setTimeout>;
+  private lastPhase?: string;
+  private lastStrokeCount = -1;
+  private lastRoundKey = '';
+
+  constructor(
+    private readonly signalR: SignalRService,
+    @Optional() private readonly chrome?: GameChromeService,
+    @Optional() private readonly cdr?: ChangeDetectorRef,
+    @Optional() private readonly zone?: NgZone
+  ) { }
+
+  // ---- State helpers ----
+
+  get state(): DeepfakeState | null { return (this.room?.gameData as DeepfakeState) ?? null; }
+  get myId(): string { return this.myConnectionId || this.signalR.getConnectionId?.() || ''; }
+  get seated(): boolean { return !this.isScreen && !!this.state?.playerOrder?.includes(this.myId); }
+  get amIAi(): boolean { return this.seated && this.state?.aiConnectionId === this.myId; }
   get isMyTurn(): boolean {
-    if (!this.state?.playerOrder) return false;
-    const turnPlayerId = this.state.playerOrder[this.state.currentTurnIndex % this.state.playerOrder.length];
-    return turnPlayerId === this.myId;
+    const s = this.state;
+    return this.seated && s?.phase === 'Drawing' && s.currentDrawerId === this.myId && this.playing;
+  }
+  get playing(): boolean { return this.room?.state === 'Playing' && !this.room?.isPaused; }
+  get myColor(): string { return this.state?.colors?.[this.myId] ?? '#222'; }
+  get drawerName(): string { return this.name(this.state?.currentDrawerId ?? ''); }
+  get aiName(): string { return this.name(this.state?.aiConnectionId ?? ''); }
+  get lapText(): string {
+    const s = this.state;
+    return s ? `Lap ${Math.min(s.lap + 1, s.totalRounds)} of ${s.totalRounds}` : '';
+  }
+  get myVote(): string { return this.state?.votes?.[this.myId] ?? ''; }
+  get votesIn(): number { return Object.keys(this.state?.votes ?? {}).length; }
+  get suspects(): string[] { return (this.state?.playerOrder ?? []).filter(id => id !== this.myId); }
+  get tally() { return this.state ? voteTally(this.state) : []; }
+  get headline(): string { return this.state ? outcomeHeadline(this.state, this.aiName) : ''; }
+  get artistsWon(): boolean { return this.state?.outcome === 'Caught'; }
+  get isGameOver(): boolean { return getRoomResultPhase(this.room) === 'GameOver'; }
+
+  /** The host's phone or the Table can move past someone who dropped out. */
+  get canSkip(): boolean {
+    const s = this.state;
+    if (!s || !this.playing || !(this.isScreen || this.isHost)) return false;
+    switch (s.phase) {
+      case 'Drawing': return !!s.currentDrawerId && !isConnected(this.room, s.currentDrawerId);
+      case 'Voting': return this.votesIn > 0 && s.playerOrder.every(id => s.votes[id] || !isConnected(this.room, id));
+      case 'Guessing': return !isConnected(this.room, s.aiConnectionId);
+      default: return false;
+    }
   }
 
-  get amIHost(): boolean {
-    return this.room?.players?.find(p => p.connectionId === this.myId)?.isHost || false;
+  get skipLabel(): string {
+    switch (this.state?.phase) {
+      case 'Drawing': return `Skip ${this.drawerName}'s turn`;
+      case 'Voting': return 'Count the votes';
+      default: return 'Skip the guess';
+    }
   }
 
-  get turnPlayerName(): string {
-    if (!this.state) return '';
-    const id = this.state.playerOrder[this.state.currentTurnIndex % this.state.playerOrder.length];
-    return this.getPlayerName(id);
+  get status(): string {
+    const s = this.state;
+    if (!s) return 'Sharpening pencils…';
+    switch (s.phase) {
+      case 'Drawing': return this.isMyTurn ? 'Your turn: draw one line' : `${this.drawerName} is drawing`;
+      case 'Voting': return this.seated && !this.myVote ? 'Who is the AI?' : `Votes: ${this.votesIn} of ${s.playerOrder.length}`;
+      case 'Guessing': return this.amIAi ? 'Caught! Guess the word' : `${this.aiName} was caught and is guessing`;
+      default: return this.headline;
+    }
   }
 
-  get currentRound(): number {
-    if (!this.state?.playerOrder || this.state.playerOrder.length === 0) return 1;
-    return Math.floor(this.state.currentTurnIndex / this.state.playerOrder.length) + 1;
-  }
+  name(id: string): string { return id === this.myId && !this.isScreen ? 'You' : playerName(this.state, this.room, id); }
+  realName(id: string): string { return playerName(this.state, this.room, id); }
+  color(id: string): string { return this.state?.colors?.[id] ?? '#888'; }
+  votesFor(id: string): number { return Object.values(this.state?.votes ?? {}).filter(v => v === id).length; }
+  hasVoted(id: string): boolean { return !!this.state?.votes?.[id]; }
+  points(id: string): number { return this.state?.roundPoints?.[id] ?? 0; }
+  connected(id: string): boolean { return isConnected(this.room, id); }
 
-  // Voting
-  selectedVoteId: string = '';
-
-  // AI Guess
-  aiGuess: string = '';
-
-  // History Playback
-  playbackStrokes: DeepfakeStroke[] = [];
-  playbackIndex: number = 0;
-  private playbackInterval: any;
-
-  // UI State
-  showRules: boolean = false;
-
-  // Canvas
-  @ViewChild('canvas') canvasRef!: ElementRef<HTMLCanvasElement>;
-  private ctx!: CanvasRenderingContext2D;
-  private isDrawing = false;
-  private currentPath: { x: number, y: number }[] = [];
-
-  private readonly subscriptions = new Subscription();
-
-  constructor(private readonly signalRService: SignalRService) { }
+  // ---- Lifecycle ----
 
   ngOnInit(): void {
-    // Subscribe to room updates to redraw canvas when strokes change
-    this.subscriptions.add(
-      this.signalRService.currentRoom$.subscribe(updatedRoom => {
-        if (updatedRoom) {
-          const oldPhase = (this.room?.gameData as DeepfakeState)?.phase;
-          const oldStrokesCount = (this.room?.gameData as DeepfakeState)?.strokes?.length || 0;
-          this.room = updatedRoom;
-          const newPhase = (this.room.gameData as DeepfakeState)?.phase;
-          const newStrokesCount = (this.room.gameData as DeepfakeState)?.strokes?.length || 0;
+    if (this.rules) this.chrome?.rules.set(this.rules);
+  }
 
-          if (newPhase === 2 && oldPhase !== 2) {
-            this.startHistoryPlayback();
-          } else if (newStrokesCount !== oldStrokesCount && newPhase !== 2) {
-            this.redrawCanvas();
-          }
-        }
-      })
-    );
+  ngOnChanges(): void {
+    const s = this.state;
+    const roundKey = `${this.room?.roundNumber ?? 0}:${s?.aiConnectionId ?? ''}:${s?.prompt ?? ''}`;
+    if (roundKey !== this.lastRoundKey) {
+      this.lastRoundKey = roundKey;
+      this.aiGuess = '';
+      this.guessSent = false;
+      this.draft = [];
+      this.stopReplay();
+    }
+    if (!this.isMyTurn && !this.drawing) this.draft = [];
+    const strokes = s?.strokes?.length ?? 0;
+    if (strokes !== this.lastStrokeCount) this.sending = false;
+    if (s?.phase === 'Results' && this.lastPhase && this.lastPhase !== 'Results') this.replay();
+    this.lastPhase = s?.phase;
+    this.lastStrokeCount = strokes;
+    this.publish();
+    this.redraw();
   }
 
   ngAfterViewInit(): void {
-    const canvas = this.canvasRef.nativeElement;
-    this.ctx = canvas.getContext('2d')!;
-    this.resizeCanvas();
-    this.redrawCanvas();
-
-    // Window Resize handling could be added here
+    this.resize();
   }
 
   ngOnDestroy(): void {
-    this.subscriptions.unsubscribe();
-    if (this.playbackInterval) clearInterval(this.playbackInterval);
+    this.resizeObserver?.disconnect();
+    this.stopReplay();
+    if (this.peekTimer) clearTimeout(this.peekTimer);
   }
 
-  resizeCanvas() {
-    const parent = this.canvasRef.nativeElement.parentElement;
-    if (parent) {
-      this.canvasRef.nativeElement.width = parent.clientWidth;
-      this.canvasRef.nativeElement.height = 400; // Fixed height for now or dynamic
+  private publish(): void {
+    const s = this.state;
+    if (!this.chrome || !s) return;
+    const scores: TableauEntry[] = (this.room?.players ?? []).filter(p => !p.isScreen).map(p => ({
+      id: p.connectionId, name: p.name, score: p.score, active: p.connectionId === s.currentDrawerId, isMe: p.connectionId === this.myId
+    }));
+    this.chrome.publish({
+      status: this.status,
+      progress: s.phase === 'Drawing' ? this.lapText : '',
+      scores
+    });
+  }
+
+  // ---- Secret card ----
+
+  togglePeek(): void {
+    this.peeking = !this.peeking;
+    if (this.peekTimer) clearTimeout(this.peekTimer);
+    if (this.peeking) {
+      this.peekTimer = setTimeout(() => {
+        this.peeking = false;
+        this.cdr?.markForCheck();
+      }, PEEK_MS);
     }
   }
 
-  // Canvas Events
-  startDrawing(e: MouseEvent | TouchEvent) {
-    if (!this.isMyTurn) return;
-    this.isDrawing = true;
-    this.currentPath = [];
-    const pos = this.getPos(e);
-    this.currentPath.push(pos);
+  // ---- Drawing ----
 
-    // Draw visual feedback immediately
-    this.ctx.beginPath();
-    this.ctx.moveTo(pos.x, pos.y);
+  onPointerDown(event: PointerEvent): void {
+    if (!this.isMyTurn || this.sending || this.draft.length > 0) return;
+    event.preventDefault();
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    this.drawing = true;
+    this.draft = [];
+    addPoint(this.draft, this.toPoint(event));
+    this.redraw();
   }
 
-  draw(e: MouseEvent | TouchEvent) {
-    if (!this.isDrawing) return;
-    e.preventDefault();
-    const pos = this.getPos(e);
-    this.currentPath.push(pos);
-
-    // Visual feedback
-    this.ctx.lineTo(pos.x, pos.y);
-    // Use player's color or standard black/blue?
-    // Let's use a distinct color for "Local Drawing" before commit?
-    // Or just commit to standard color.
-    this.ctx.strokeStyle = '#000';
-    this.ctx.lineWidth = 3;
-    this.ctx.stroke();
+  onPointerMove(event: PointerEvent): void {
+    if (!this.drawing) return;
+    event.preventDefault();
+    if (addPoint(this.draft, this.toPoint(event))) this.redraw();
   }
 
-  endDrawing() {
-    if (!this.isDrawing) return;
-    this.isDrawing = false;
-
-    // Convert path to SVG-like string or JSON
-    // Format: "x,y;x,y;..."
-    if (this.currentPath.length < 2) return; // Too short
-
-    const pathData = CommonUtils.pointsToPath(this.currentPath, this.canvasRef.nativeElement.width, this.canvasRef.nativeElement.height);
-
-    // Send to Server
-    // Pick a color based on player index or hash
-    const color = this.getPlayerColor(this.myId);
-    this.signalRService.submitDeepfakeStroke(pathData, color);
+  onPointerUp(): void {
+    if (!this.drawing) return;
+    this.drawing = false;
+    // A tap is too short to count: let the artist try again.
+    if (this.draft.length < 2) this.draft = [];
+    this.redraw();
   }
 
-  private getPos(e: MouseEvent | TouchEvent): { x: number, y: number } {
-    const canvas = this.canvasRef.nativeElement;
-    const rect = canvas.getBoundingClientRect();
-    const clientX = (e as TouchEvent).touches ? (e as TouchEvent).touches[0].clientX : (e as MouseEvent).clientX;
-    const clientY = (e as TouchEvent).touches ? (e as TouchEvent).touches[0].clientY : (e as MouseEvent).clientY;
+  redo(): void {
+    this.draft = [];
+    this.redraw();
+  }
+
+  sendLine(): void {
+    if (!this.isMyTurn || this.draft.length < 2 || this.sending) return;
+    this.sending = true;
+    this.signalR.sendGameAction('SUBMIT_STROKE', { pathData: pointsToPath(this.draft) });
+    this.draft = [];
+  }
+
+  private toPoint(event: PointerEvent): Point {
+    const rect = this.canvasRef!.nativeElement.getBoundingClientRect();
     return {
-      x: clientX - rect.left,
-      y: clientY - rect.top
+      x: rect.width ? (event.clientX - rect.left) / rect.width : 0,
+      y: rect.height ? (event.clientY - rect.top) / rect.height : 0
     };
   }
 
-  private redrawCanvas() {
-    if (!this.ctx) return;
-    const width = this.canvasRef.nativeElement.width;
-    const height = this.canvasRef.nativeElement.height;
+  // ---- Voting and guessing ----
 
-    this.ctx.clearRect(0, 0, width, height);
-
-    if (!this.state) return;
-
-    // Which strokes to draw? Use state.strokes normally, or playbackStrokes in results phase
-    const strokesToDraw = this.state.phase === 2 ? this.playbackStrokes : this.state.strokes;
-
-    // Draw confirmed strokes
-    strokesToDraw.forEach(stroke => {
-      this.ctx.strokeStyle = stroke.color;
-      this.ctx.lineWidth = 3;
-      this.ctx.lineCap = 'round';
-      this.ctx.lineJoin = 'round';
-
-      const points = CommonUtils.pathToPoints(stroke.pathData, width, height);
-      if (points.length > 0) {
-        this.ctx.beginPath();
-        this.ctx.moveTo(points[0].x, points[0].y);
-        for (let i = 1; i < points.length; i++) {
-          this.ctx.lineTo(points[i].x, points[i].y);
-        }
-        this.ctx.stroke();
-      }
-    });
+  vote(id: string): void {
+    if (!this.seated || !this.playing || this.state?.phase !== 'Voting' || id === this.myId) return;
+    this.signalR.sendGameAction('SUBMIT_VOTE', { accusedId: id });
   }
 
-  private startHistoryPlayback() {
-    this.playbackStrokes = [];
-    this.playbackIndex = 0;
-    if (this.playbackInterval) clearInterval(this.playbackInterval);
-
-    this.playbackInterval = setInterval(() => {
-      if (this.playbackIndex < this.state.strokes.length) {
-        this.playbackStrokes.push(this.state.strokes[this.playbackIndex]);
-        this.playbackIndex++;
-        this.redrawCanvas();
-      } else {
-        clearInterval(this.playbackInterval);
-      }
-    }, 1000); // 1 stroke per second
+  submitGuess(): void {
+    const guess = this.aiGuess.trim();
+    if (!this.amIAi || !this.playing || this.state?.phase !== 'Guessing' || !guess || this.guessSent) return;
+    this.guessSent = true;
+    this.signalR.sendGameAction('SUBMIT_AI_GUESS', { guess });
   }
 
-  // Helpers
-  getPlayerName(id: string): string {
-    return this.room.players.find(p => p.connectionId === id)?.name || 'Unknown';
+  skip(): void {
+    if (this.canSkip) this.signalR.sendGameAction('SKIP', {});
   }
 
-  getPlayerColor(id: string): string {
-    if (!id) return '#CCCCCC';
-    // Generate consistent color from ID
-    let hash = 0;
-    for (let i = 0; i < id.length; i++) {
-      hash = id.codePointAt(i)! + ((hash << 5) - hash);
+  handleNextRound(): void {
+    void (this.isGameOver ? this.signalR.playAgain() : this.signalR.nextRound());
+  }
+
+  // ---- Replay ----
+
+  replay(): void {
+    const total = this.state?.strokes?.length ?? 0;
+    this.stopReplay();
+    if (total === 0) return;
+    this.replayCount = 0;
+    const tick = () => {
+      this.replayCount = (this.replayCount ?? 0) + 1;
+      if (this.replayCount >= total) this.stopReplay();
+      this.redraw();
+      this.cdr?.markForCheck();
+    };
+    this.replayTimer = setInterval(() => this.zone ? this.zone.run(tick) : tick(), REPLAY_MS);
+    this.redraw();
+  }
+
+  private stopReplay(): void {
+    if (this.replayTimer) clearInterval(this.replayTimer);
+    this.replayTimer = undefined;
+    this.replayCount = null;
+  }
+
+  // ---- Canvas ----
+
+  private resize(): void {
+    const canvas = this.canvasRef?.nativeElement;
+    if (!canvas) return;
+    const ratio = globalThis.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(width / CANVAS_ASPECT));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
-    const c = (hash & 0x00FFFFFF).toString(16).toUpperCase();
-    return '#' + '00000'.substring(0, 6 - c.length) + c;
+    this.redraw();
   }
 
-  submitVote() {
-    if (this.selectedVoteId) {
-      this.signalRService.submitDeepfakeVote(this.selectedVoteId);
-    }
+  private redraw(): void {
+    const canvas = this.canvasRef?.nativeElement;
+    const ctx = this.ctx;
+    if (!canvas || !ctx) return;
+    const { width, height } = canvas;
+    ctx.clearRect(0, 0, width, height);
+    const strokes = this.state?.strokes ?? [];
+    const shown = this.replayCount === null ? strokes : strokes.slice(0, this.replayCount);
+    const lineWidth = Math.max(2, width / 160);
+    for (const stroke of shown) this.drawLine(ctx, pathToPoints(stroke.pathData), stroke.color, lineWidth, width, height);
+    if (this.draft.length > 0) this.drawLine(ctx, this.draft, this.myColor, lineWidth, width, height, !this.drawing);
   }
 
-  submitAiGuess() {
-    if (this.aiGuess) {
-      this.signalRService.submitDeepfakeAiGuess(this.aiGuess);
-    }
+  private drawLine(ctx: CanvasRenderingContext2D, points: Point[], color: string, lineWidth: number,
+    width: number, height: number, dashed = false): void {
+    if (points.length === 0) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (dashed) ctx.setLineDash([lineWidth * 2, lineWidth * 1.5]);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x * width, points[0].y * height);
+    for (const p of points.slice(1)) ctx.lineTo(p.x * width, p.y * height);
+    if (points.length === 1) ctx.arc(points[0].x * width, points[0].y * height, lineWidth / 2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  get isGameOver(): boolean { return getRoomResultPhase(this.room) === 'GameOver'; }
-
-  handleNextRound() {
-    void (this.isGameOver ? this.signalRService.playAgain() : this.signalRService.nextRound());
-  }
-
-  // Voting Status
-  hasVoted(playerId: string): boolean {
-    return !!this.state.votes[playerId];
-  }
-}
-
-// Utility for normalized coordinates (0-1) so strokes scale
-class CommonUtils {
-  static pointsToPath(points: { x: number, y: number }[], width: number, height: number): string {
-    return points.map(p => `${(p.x / width).toFixed(4)},${(p.y / height).toFixed(4)}`).join(';');
-  }
-
-  static pathToPoints(pathData: string, width: number, height: number): { x: number, y: number }[] {
-    if (!pathData) return [];
-    return pathData.split(';').map(pair => {
-      const [x, y] = pair.split(',').map(Number);
-      return { x: x * width, y: y * height };
-    });
+  /** For tests and the template: the strokes the canvas is showing right now. */
+  get visibleStrokes(): DeepfakeStroke[] {
+    const strokes = this.state?.strokes ?? [];
+    return this.replayCount === null ? strokes : strokes.slice(0, this.replayCount);
   }
 }

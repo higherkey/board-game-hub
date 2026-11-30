@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "2525f4985dd69c3f61e94bfc9e60675443864540caf52e6850ae462c534d9b71",
-  "generatedAt": "2026-11-29T23:13:27.7624695+00:00",
+  "version": "56cb091bef21e38df29f6538931eec4d724299a5bb74aa7f46a4b7d9b1fccf43",
+  "generatedAt": "2026-11-30T00:44:30.2088687+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -113,14 +113,14 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "Deepfake",
       "name": "Deepfake",
       "icon": "\uD83E\uDD16",
-      "description": "A generative AI tries to blend in with human artists.",
-      "status": "InDevelopment",
-      "minPlayers": 4,
+      "description": "Draw one line at a time while the AI, who doesn't know the word, tries to blend in.",
+      "status": "Testing",
+      "minPlayers": 3,
       "maxPlayers": 10,
       "complexity": 2,
       "averagePlayTime": 20,
-      "tags": "Social Deduction,Drawing,AI",
-      "timerType": "Optional",
+      "tags": "Social Deduction,Drawing,Party",
+      "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },

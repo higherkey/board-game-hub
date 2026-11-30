@@ -1,164 +1,136 @@
-<div class="deepfake-container" *ngIf="state">
-    <!-- RULES OVERLAY -->
-    <app-deepfake-rules *ngIf="showRules" (rulesClose)="showRules = false"></app-deepfake-rules>
+<!-- Deepfake: the Table shows the shared picture and the reveal; each Hand also has its secret card and its own controls. -->
+<section class="deepfake" [class.is-table]="isScreen">
+    @if (state; as game) {
+        <!-- Secret card: Hands only, hidden until tapped so neighbours can't read it. -->
+        @if (seated && game.phase !== 'Results') {
+            <button type="button" class="secret-card" [class.is-open]="peeking" [class.is-ai]="peeking && amIAi"
+                [attr.aria-pressed]="peeking" (click)="togglePeek()">
+                @if (peeking) {
+                    @if (amIAi) {
+                        <span class="secret-role">🤖 You are the AI</span>
+                        <span class="secret-line">Category: <strong>{{ game.category }}</strong></span>
+                        <span class="secret-hint">You don't know the word. Copy the others and blend in.</span>
+                    } @else {
+                        <span class="secret-role">🎨 You are an artist</span>
+                        <span class="secret-line">{{ game.category }}: <strong class="secret-word">{{ game.prompt }}</strong></span>
+                        <span class="secret-hint">Hint at it, but don't give it away.</span>
+                    }
+                } @else {
+                    <span class="secret-role">Tap to see your secret card</span>
+                    <span class="secret-hint">Category: {{ game.category }}</span>
+                }
+            </button>
+        } @else if (game.phase !== 'Results') {
+            <p class="category">Category: <strong>{{ game.category }}</strong></p>
+        }
 
-    <!-- HEADER / STATUS -->
-    <header class="game-header glassmorphism">
-        <div class="header-main">
-            <div class="game-title">
-                <h1>Deepfake</h1>
-                <span class="badge" [class.ai-badge]="amIAi">{{ amIAi ? 'AI' : 'Artist' }}</span>
-            </div>
+        <p class="status" aria-live="polite">{{ status }}
+            @if (game.phase === 'Drawing') { <span class="lap">{{ lapText }}</span> }
+        </p>
 
-            <div class="header-actions">
-                <button class="icon-btn help-btn" (click)="showRules = true" title="How to play">
-                    <i class="icon bi bi-question-circle" aria-hidden="true"></i>
-                </button>
-                <div class="turn-indicator" *ngIf="state.phase === 0">
-                    <span class="mr-3 badge bg-gray-100 text-gray-800">Round {{ currentRound }}/{{ state.totalRounds ||
-                        2 }}</span>
-                    Turn: <span class="font-bold text-blue-600">{{ turnPlayerName }}</span>
-                </div>
-            </div>
+        <!-- The shared picture. -->
+        <div class="paper" [class.is-my-turn]="isMyTurn" [style.--ink]="myColor">
+            <canvas #canvas class="canvas" role="img"
+                [attr.aria-label]="'Shared drawing with ' + visibleStrokes.length + ' lines'"
+                (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
+                (pointerup)="onPointerUp()" (pointercancel)="onPointerUp()" (pointerleave)="onPointerUp()"></canvas>
+            @if (isMyTurn && draft.length === 0 && !sending) {
+                <span class="paper-hint" aria-hidden="true">Draw one line</span>
+            }
         </div>
 
-        <div class="role-reveal">
-            <div class="reveal-box">
-                Hover to see Role
+        @if (isMyTurn && draft.length > 1) {
+            <div class="line-actions">
+                <button type="button" class="btn-quiet" (click)="redo()">Redo</button>
+                <button type="button" class="btn-main" [disabled]="sending" (click)="sendLine()">Send line</button>
             </div>
-            <div class="reveal-tooltip">
-                <div *ngIf="amIAi">
-                    <p class="text-danger font-bold text-lg">You are the AI</p>
-                    <p class="text-sm">Blend in. You don't know the prompt.</p>
-                </div>
-                <div *ngIf="!amIAi">
-                    <p class="text-success font-bold text-lg">You are an Artist</p>
-                    <p class="text-sm">Prompt: <span class="font-bold text-primary">{{ state.prompt }}</span></p>
-                </div>
-            </div>
-        </div>
-    </header>
+        }
 
-    <!-- Main Game Area -->
-    <div class="game-area">
-
-        <!-- Canvas Area -->
-        <div class="canvas-wrapper" [class.my-turn-border]="isMyTurn">
-            <div *ngIf="isMyTurn" class="turn-toast">
-                Your Turn! Draw one stroke.
-            </div>
-
-            <!-- PLAYBACK HUD -->
-            <div class="playback-hud" *ngIf="state.phase === 2 && playbackIndex < state.strokes.length">
-                <span class="text-xs uppercase font-bold tracking-widest">Replaying Game</span>
-                <div class="progress-bar">
-                    <div class="progress-fill" [style.width.%]="(playbackIndex / state.strokes.length) * 100"></div>
-                </div>
-                <span class="text-xs font-mono">{{ playbackIndex }}/{{ state.strokes.length }}</span>
-            </div>
-
-            <canvas #canvas (mousedown)="startDrawing($event)" (mousemove)="draw($event)" (mouseup)="endDrawing()"
-                (mouseleave)="endDrawing()" (touchstart)="startDrawing($event)" (touchmove)="draw($event)"
-                (touchend)="endDrawing()" class="relative z-10">
-            </canvas>
-        </div>
-
-        <!-- Sidebar / Controls -->
-        <aside class="sidebar">
-
-            <!-- Turn Order / Players -->
-            <div class="sidebar-card glassmorphism">
-                <h3>Artists</h3>
-                <ul class="player-list">
-                    <li *ngFor="let pid of state.playerOrder" class="player-item"
-                        [class.active-turn]="state.phase === 0 && state.playerOrder[state.currentTurnIndex % state.playerOrder.length] === pid"
-                        [ngClass]="{'opacity-50': hasVoted(pid) && state.phase === 1}">
-                        <div class="color-dot" [style.background-color]="getPlayerColor(pid)"></div>
-                        <span class="player-name" [class.font-bold]="pid === myId">{{ getPlayerName(pid) }}</span>
-                        <!-- Status Icons -->
-                        <i
-                            *ngIf="state.phase === 0 && state.playerOrder[state.currentTurnIndex % state.playerOrder.length] === pid"
-                            class="ml-auto bi bi-pencil" aria-label="Drawing"></i>
-                        <i *ngIf="hasVoted(pid) && state.phase === 1" class="ml-auto bi bi-check-square" aria-label="Voted"></i>
+        <!-- Who is playing: ink colour, whose turn, who has voted. -->
+        @if (game.phase === 'Drawing' || game.phase === 'Voting') {
+            <ul class="artists" aria-label="Artists">
+                @for (id of game.playerOrder; track id) {
+                    <li [class.is-drawing]="game.currentDrawerId === id" [class.is-away]="!connected(id)">
+                        <span class="dot" [style.background]="color(id)" aria-hidden="true"></span>
+                        {{ name(id) }}
+                        @if (game.currentDrawerId === id) { <span class="tag">drawing</span> }
+                        @if (game.phase === 'Voting' && hasVoted(id)) { <span class="tag">voted</span> }
+                        @if (!connected(id)) { <span class="tag">away</span> }
                     </li>
-                </ul>
-            </div>
+                }
+            </ul>
+        }
 
-            <!-- Voting Phase -->
-            <div *ngIf="state.phase === 1" class="sidebar-card glassmorphism voting-area">
-                <h3>Voting Time!</h3>
-                <p class="text-xs text-gray-500 mb-4">Who is the AI?</p>
-
-                <div *ngIf="!hasVoted(myId)">
-                    <select [(ngModel)]="selectedVoteId" class="select-control">
-                        <option value="" disabled>Select Suspect</option>
-                        <option *ngFor="let p of room.players" [value]="p.connectionId"
-                            [disabled]="p.connectionId === myId">
-                            {{ p.name }}
-                        </option>
-                    </select>
-                    <button (click)="submitVote()" [disabled]="!selectedVoteId" class="primary-btn">
-                        Vote
-                    </button>
-                </div>
-                <div *ngIf="hasVoted(myId)" class="text-center text-gray-500 italic py-2">
-                    Vote Submitted
-                </div>
-            </div>
-
-            <!-- AI Caught - Guess Phase -->
-            <div *ngIf="state.phase === 1 && state.aiCaught"
-                class="sidebar-card glassmorphism bg-red-50 border-red-500">
-                <h3 class="text-red-700">AI Caught!</h3>
-                <p *ngIf="!amIAi" class="text-xs text-red-600 italic">The AI is trying to guess the prompt to steal the
-                    win...</p>
-
-                <div *ngIf="amIAi">
-                    <p class="text-sm font-bold mb-2">You were caught! One chance to win.</p>
-                    <input type="text" [(ngModel)]="aiGuess" placeholder="Guess the prompt..." class="select-control">
-                    <button (click)="submitAiGuess()" class="primary-btn bg-red-600 hover:bg-red-700">
-                        Steal the Win!
-                    </button>
-                </div>
-            </div>
-
-            <!-- Results Phase -->
-            <div *ngIf="state.phase === 2" class="sidebar-card glassmorphism results-area">
-                <h3>Game Over</h3>
-
-                <div *ngIf="state.aiCaught && !state.aiWon" class="text-green-600 font-bold mb-2">
-                    Artists Win! AI was caught.
-                </div>
-                <div *ngIf="state.aiWon" class="text-red-600 font-bold mb-2">
-                    AI Wins!
-                    <span *ngIf="state.aiCaught" class="text-xs block font-normal text-gray-600 mt-1">
-                        AI correctly guessed: <strong>{{ state.prompt }}</strong>
-                    </span>
-                    <span *ngIf="!state.aiCaught" class="text-xs block font-normal text-gray-600 mt-1">
-                        AI was not caught!
-                    </span>
-                </div>
-
-                <div class="mt-4 border-t border-gray-100 pt-4 flex flex-col gap-2">
-                    <div class="flex justify-between text-sm">
-                        <span class="text-gray-500">The Prompt:</span>
-                        <span class="font-bold">{{ state.prompt }}</span>
-                    </div>
-                    <div class="flex justify-between text-sm">
-                        <span class="text-gray-500">The AI:</span>
-                        <span class="font-bold" [style.color]="getPlayerColor(state.aiConnectionId)">
-                            {{ getPlayerName(state.aiConnectionId) }}
-                        </span>
-                    </div>
-
-                    <div *ngIf="amIHost" class="mt-4 pt-4 border-t border-gray-100 flex justify-center">
-                        <button (click)="handleNextRound()" class="primary-btn bg-blue-600 w-full">
-                            {{ isGameOver ? 'Play Again' : 'Next Round' }}
+        <!-- Voting -->
+        @if (game.phase === 'Voting' && seated) {
+            <div class="panel">
+                <h2 class="panel-title">Who is the AI?</h2>
+                <div class="suspects" role="group" aria-label="Vote for the AI">
+                    @for (id of suspects; track id) {
+                        <button type="button" class="suspect" [class.is-picked]="myVote === id" [attr.aria-pressed]="myVote === id"
+                            [disabled]="!playing" (click)="vote(id)">
+                            <span class="dot" [style.background]="color(id)" aria-hidden="true"></span>{{ realName(id) }}
                         </button>
-                    </div>
+                    }
                 </div>
+                <p class="hint">{{ myVote ? 'You can change your vote until everyone has voted.' : 'Tap a player. A tie lets the AI get away.' }}</p>
             </div>
+        }
 
-        </aside>
-    </div>
-</div>
+        <!-- The caught AI's last chance -->
+        @if (game.phase === 'Guessing') {
+            <div class="panel is-alert">
+                <h2 class="panel-title">Caught! {{ amIAi ? 'You are' : realName(game.aiConnectionId) + ' is' }} the AI.</h2>
+                @if (amIAi) {
+                    <form class="guess" (ngSubmit)="submitGuess()">
+                        <label class="hint" for="deepfake-guess">Name the word to steal the win.</label>
+                        <input id="deepfake-guess" name="guess" type="text" maxlength="60" autocomplete="off"
+                            [(ngModel)]="aiGuess" [disabled]="guessSent" placeholder="The word is…">
+                        <button type="submit" class="btn-main" [disabled]="!aiGuess.trim() || guessSent">Guess</button>
+                    </form>
+                } @else {
+                    <p class="hint">They get one guess at the word. Keep a straight face!</p>
+                }
+            </div>
+        }
+
+        <!-- Results -->
+        @if (game.phase === 'Results') {
+            <div class="panel results" [class.is-win]="artistsWon">
+                <h2 class="panel-title">{{ headline }}</h2>
+                <dl class="facts">
+                    <div><dt>The word</dt><dd>{{ game.category }}: <strong>{{ game.prompt }}</strong></dd></div>
+                    <div><dt>The AI</dt><dd><span class="dot" [style.background]="color(game.aiConnectionId)" aria-hidden="true"></span>{{ realName(game.aiConnectionId) }}</dd></div>
+                    @if (game.aiGuess) {
+                        <div><dt>Their guess</dt><dd>“{{ game.aiGuess }}”</dd></div>
+                    }
+                </dl>
+                @if (game.outcome !== 'Abandoned') {
+                    <ul class="tally" aria-label="Votes and points">
+                        @for (row of tally; track row.id) {
+                            <li [class.is-ai]="row.id === game.aiConnectionId">
+                                <span class="dot" [style.background]="color(row.id)" aria-hidden="true"></span>
+                                <span class="tally-name">{{ name(row.id) }}</span>
+                                <span class="tally-votes">{{ row.votes }} {{ row.votes === 1 ? 'vote' : 'votes' }}</span>
+                                @if (points(row.id) > 0) { <span class="tag is-points">+{{ points(row.id) }}</span> }
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (game.strokes.length > 0) {
+                    <button type="button" class="btn-quiet" [disabled]="replayCount !== null" (click)="replay()">Replay the drawing</button>
+                }
+            </div>
+        }
+
+        @if (canSkip) {
+            <button type="button" class="btn-quiet skip" (click)="skip()">{{ skipLabel }}</button>
+        }
+    } @else {
+        <p class="status">Sharpening pencils…</p>
+    }
+</section>
+
+<ng-template #rules>
+    <app-deepfake-rules />
+</ng-template>

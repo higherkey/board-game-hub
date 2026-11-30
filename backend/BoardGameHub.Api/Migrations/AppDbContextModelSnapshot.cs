@@ -383,14 +383,14 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "A generative AI tries to blend in with human artists.",
+                            Description = "Draw one line at a time while the AI, who doesn't know the word, tries to blend in.",
                             Icon = "🤖",
                             MaxPlayers = 10,
-                            MinPlayers = 4,
+                            MinPlayers = 3,
                             Name = "Deepfake",
-                            Status = 2,
-                            Tags = "Social Deduction,Drawing,AI",
-                            TimerType = 1
+                            Status = 1,
+                            Tags = "Social Deduction,Drawing,Party",
+                            TimerType = 0
                         },
                         new
                         {

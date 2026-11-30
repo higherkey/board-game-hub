@@ -470,14 +470,8 @@ public class GameHub : Hub
     {
         roomCode = NormalizeCode(roomCode);
         var payload = JsonSerializer.SerializeToElement(new { pathData, color });
-        var room = await _roomService.SubmitAction(roomCode, Context.ConnectionId, "SUBMIT_STROKE", payload);
-        // Stroke is handled by optimized path? 
-        // If we want strokes to be delta compressed, we rely on game loop.
-        // But usually strokes are high frequency and might bypass state for latency?
-        // Current implementation puts them in state. So delta engine picks it up.
-        // But 50ms latency for drawing might be jerky.
-        // Ideally strokes are replayed. This architecture V2 uses StateDiff. 
-        // Let's stick to the plan.
+        // The server picks each artist's ink, so the colour is ignored; it stays in the signature for older clients.
+        await _roomService.SubmitAction(roomCode, Context.ConnectionId, "SUBMIT_STROKE", payload);
     }
 
     public async Task DeepfakeVote(string roomCode, string accusedId)
