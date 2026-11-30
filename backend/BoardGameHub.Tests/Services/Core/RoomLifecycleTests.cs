@@ -105,10 +105,14 @@ public class RoomLifecycleTests
         room.IsHostOverride = true;
         await service.StartGame(room.Code, new GameSettings { TotalRounds = 2 });
         Assert.Equal(1, room.RoundNumber);
+        room.RoundEndTime = DateTime.UtcNow.AddSeconds(-8);
+        await service.SubmitAction(room.Code, "host", "TICK", null);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.RoundResults, room.ResultPhase);
         await service.NextRound(room.Code);
         Assert.Equal(2, room.RoundNumber);
+        room.RoundEndTime = DateTime.UtcNow.AddSeconds(-8);
+        await service.SubmitAction(room.Code, "host", "TICK", null);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
     }
