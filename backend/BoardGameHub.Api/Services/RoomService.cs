@@ -911,6 +911,8 @@ public class RoomService : IRoomService, IDisposable
                     historySnapshot = GameHistorySnapshot.Capture(room);
                     break;
                 case GameState.Finished:
+                    if (GameHistorySnapshot.IsBetweenRounds(room))
+                        historySnapshot = GameHistorySnapshot.Capture(room);
                     room.GameType = GameType.None;
                     ResetToLobby(room);
                     break;
@@ -1041,20 +1043,23 @@ public class RoomService : IRoomService, IDisposable
         return room;
     }
 
-    public Room? SetGameType(string code, GameType gameType)
+    public async Task<Room?> SetGameType(string code, GameType gameType)
     {
         if (!Enum.IsDefined(gameType)) return null;
         if (!_rooms.TryGetValue(NormalizeCode(code), out var room)) return null;
         // Only allow changing game type in Lobby or Finished state?
         // if (room.State != GameState.Lobby && room.State != GameState.Finished) return null;
 
-        if (!room.StateLock.Wait(TimeSpan.FromSeconds(5)))
+        if (!await room.StateLock.WaitAsync(TimeSpan.FromSeconds(5)))
         {
             _logger.LogWarning("Timeout waiting for StateLock in SetGameType for room {Code}", code);
             return null;
         }
+        Room? historySnapshot = null;
         try
         {
+            if (GameHistorySnapshot.IsBetweenRounds(room))
+                historySnapshot = GameHistorySnapshot.Capture(room);
             room.GameType = gameType;
             if (room.State == GameState.Lobby)
             {
@@ -1074,6 +1079,7 @@ public class RoomService : IRoomService, IDisposable
         
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
     }
 

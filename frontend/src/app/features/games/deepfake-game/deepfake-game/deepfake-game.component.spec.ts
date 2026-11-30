@@ -151,6 +151,17 @@ describe('DeepfakeGameComponent', () => {
         expect(transport.sendGameAction).toHaveBeenCalledOnceWith('SKIP', {});
     });
 
+    it('lets the Table count votes using public voting progress', () => {
+        (room.players[3] as { isConnected?: boolean }).isConnected = false;
+        component.isScreen = true;
+        component.myConnectionId = 'table';
+        setState({ phase: 'Voting', currentDrawerId: '', votes: {}, votedIds: ['amy', 'bob'], aiConnectionId: '', prompt: '' });
+        expect(component.votesIn).toBe(2);
+        expect(el().querySelectorAll('.artists .tag').length).toBe(3);
+        buttonWithText('Count the votes')!.click();
+        expect(transport.sendGameAction).toHaveBeenCalledOnceWith('SKIP', {});
+    });
+
     it('starts the next round, or a new game at the end', () => {
         component.handleNextRound();
         expect(transport.nextRound).toHaveBeenCalled();

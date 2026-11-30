@@ -29,4 +29,4 @@ Two teams, Red and Blue, race to find their secret agents on a 5x5 grid of words
 * Late joiners go to the smaller team. If a spymaster drops mid-game, their teammates get a "Take the key" button; a team left with only its spymaster lets the spymaster guess.
 * Scores: each player scores the agents their team found, plus 10 for the winning team, so game history shows who won.
 * The whole key is shown once the game ends; cards nobody guessed are faded.
-* The key travels to every device in the room's state (only spymaster screens draw it). Per-connection filtering of hidden information is #188.
+* During play, only spymasters receive the unrevealed card types. The Table and agents receive each type when its card is revealed.

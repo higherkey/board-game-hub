@@ -441,10 +441,7 @@ public class NomDeCodeState
     public string BlueSpymasterId { get; set; } = string.Empty;
     public string StartingTeam { get; set; } = NomDeCodeService.Red;
     public string CurrentTeam { get; set; } = NomDeCodeService.Red;
-    /// <summary>
-    /// Unrevealed card types are in here too, and every device receives them; only spymaster screens show them.
-    /// Per-connection filtering of hidden information is tracked in #188.
-    /// </summary>
+    /// <summary>The authoritative grid, including the card types only the spymasters see in play.</summary>
     public List<NomDeCodeCard> Grid { get; set; } = new();
     public NomDeCodeClue? CurrentClue { get; set; }
     public int GuessesLeft { get; set; }

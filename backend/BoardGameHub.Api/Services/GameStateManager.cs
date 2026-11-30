@@ -38,12 +38,6 @@ public class GameStateManager : IHostedService, IDisposable
     private CancellationTokenSource? _cts;
     private Task? _processingTask;
 
-    private static readonly JsonSerializerOptions _jsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(namingPolicy: null) }
-    };
-
     // Compiled O(1) property accessors to eliminate runtime reflection in the hot diff path (resolves #87)
     private static readonly FrozenDictionary<string, (string CamelKey, Func<Room, object?> Getter)> _propertyAccessors =
         new Dictionary<string, (string CamelKey, Func<Room, object?> Getter)>(StringComparer.OrdinalIgnoreCase)
@@ -234,102 +228,53 @@ public class GameStateManager : IHostedService, IDisposable
             // If no specific members tracked, OR "ALL" is present, do Full Diff
             bool fullDiff = dirtyMembers.Count == 0 || dirtyMembers.Contains("ALL");
 
-            JsonNode? patch = null;
+            JsonNode? patch;
             RoomSnapshot? snapshot = null;
             _lastSnapshots.TryGetValue(roomCode, out var lastJson);
 
-            if (fullDiff)
+            List<(string ConnectionId, JsonObject State)>? views = null;
+            await liveRoom.StateLock.WaitAsync(ct);
+            try
             {
-                // --- FULL SERIALIZATION (Fallback / Baseline) ---
-                JsonNode? currentJson;
-                await liveRoom.StateLock.WaitAsync(ct);
-                try
+                var lifecycleChanged = RoomLifecyclePolicy.Normalize(liveRoom);
+                snapshot = BuildSnapshot(liveRoom);
+                var isPrivate = RoomGameDataVisibility.RequiresProjection(liveRoom.GameType);
+                if (fullDiff || lastJson == null || isPrivate)
                 {
-                    RoomLifecyclePolicy.Normalize(liveRoom);
-                    currentJson = JsonSerializer.SerializeToNode(liveRoom, _jsonOptions);
-                    snapshot = BuildSnapshot(liveRoom);
-                }
-                finally
-                {
-                    liveRoom.StateLock.Release();
-                }
-                
-                if (currentJson == null) return true;
-
-                patch = _diffService.GetDiff(lastJson, currentJson);
-                
-                if (patch != null) _lastSnapshots[roomCode] = currentJson;
-            }
-            else
-            {
-                // --- PARTIAL SERIALIZATION (Zero-Reflection Fast Path) ---
-                if (lastJson == null)
-                {
-                    // No baseline snapshot -> fallback to full serialization
-                    JsonNode? currentJson;
-                    await liveRoom.StateLock.WaitAsync(ct);
-                    try
+                    var currentJson = JsonSerializer.SerializeToNode(liveRoom, RoomClientState.JsonOptions)!.AsObject();
+                    patch = _diffService.GetDiff(lastJson, currentJson);
+                    if (patch != null)
                     {
-                        RoomLifecyclePolicy.Normalize(liveRoom);
-                        currentJson = JsonSerializer.SerializeToNode(liveRoom, _jsonOptions);
-                        snapshot = BuildSnapshot(liveRoom);
+                        if (isPrivate)
+                        {
+                            // Replace each client's view so fields hidden by a role or phase change are cleared.
+                            views = RoomClientState.ProjectForConnectedPlayers(liveRoom, currentJson);
+                        }
+                        _lastSnapshots[roomCode] = currentJson;
                     }
-                    finally { liveRoom.StateLock.Release(); }
-                    if (currentJson == null) return true;
-                    _lastSnapshots[roomCode] = currentJson;
-                    patch = currentJson;
                 }
                 else
                 {
-                    var patchObj = new JsonObject();
-                    await liveRoom.StateLock.WaitAsync(ct);
-                    try
+                    if (lifecycleChanged)
                     {
-                        if (RoomLifecyclePolicy.Normalize(liveRoom))
-                        {
-                            dirtyMembers.Add(nameof(Room.State));
-                            dirtyMembers.Add(nameof(Room.ResultPhase));
-                        }
-                        snapshot = BuildSnapshot(liveRoom);
-
-                        foreach (var member in dirtyMembers)
-                        {
-                            if (_propertyAccessors.TryGetValue(member, out var accessor))
-                            {
-                                var val = accessor.Getter(liveRoom);
-                                var key = accessor.CamelKey;
-                                var valNode = JsonSerializer.SerializeToNode(val, _jsonOptions);
-                                
-                                var oldVal = lastJson[key];
-                                var partialDiff = _diffService.GetDiff(oldVal, valNode);
-                                
-                                if (partialDiff != null || (oldVal != null && valNode == null))
-                                {
-                                    patchObj[key] = partialDiff;
-                                    if (lastJson is JsonObject oldObj)
-                                    {
-                                        oldObj[key] = valNode; 
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                _logger.LogDebug("Skipping unknown dirty member {Member} for room {RoomCode}", member, roomCode);
-                            }
-                        }
+                        dirtyMembers.Add(nameof(Room.State));
+                        dirtyMembers.Add(nameof(Room.ResultPhase));
                     }
-                    finally
-                    {
-                        liveRoom.StateLock.Release();
-                    }
-                    
-                    if (patchObj.Count > 0) patch = patchObj;
+                    patch = GetPartialDiff(liveRoom, lastJson.AsObject(), dirtyMembers);
                 }
             }
-
-            if (patch != null)
+            finally
             {
-                await _hubContext.Clients.Group(roomCode.ToUpper()).SendAsync("RoomStatePatch", patch, ct);
+                liveRoom.StateLock.Release();
+            }
+
+            if (views != null)
+            {
+                await RoomClientState.SendViewsAsync(_hubContext.Clients, "RoomUpdated", views, ct);
+            }
+            else if (patch != null)
+            {
+                await _hubContext.Clients.Group(roomCode.ToUpperInvariant()).SendAsync("RoomStatePatch", patch, ct);
             }
 
             if (snapshot != null)
@@ -358,6 +303,30 @@ public class GameStateManager : IHostedService, IDisposable
             }
             return true;
         }
+    }
+
+    // Caller holds the room lock while capturing changes and updating the baseline.
+    private JsonObject? GetPartialDiff(Room room, JsonObject baseline, HashSet<string> dirtyMembers)
+    {
+        var patch = new JsonObject();
+        foreach (var member in dirtyMembers)
+        {
+            if (!_propertyAccessors.TryGetValue(member, out var accessor))
+            {
+                _logger.LogDebug("Skipping unknown dirty member {Member} for room {RoomCode}", member, room.Code);
+                continue;
+            }
+
+            var value = JsonSerializer.SerializeToNode(accessor.Getter(room), RoomClientState.JsonOptions);
+            var previous = baseline[accessor.CamelKey];
+            var change = _diffService.GetDiff(previous, value);
+            if (change != null || (previous != null && value == null))
+            {
+                patch[accessor.CamelKey] = change;
+                baseline[accessor.CamelKey] = value;
+            }
+        }
+        return patch.Count == 0 ? null : patch;
     }
 
     // Caller must hold liveRoom.StateLock.

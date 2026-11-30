@@ -97,7 +97,7 @@ export class DeepfakeGameComponent implements OnInit, OnChanges, AfterViewInit, 
     return s ? `Lap ${Math.min(s.lap + 1, s.totalRounds)} of ${s.totalRounds}` : '';
   }
   get myVote(): string { return this.state?.votes?.[this.myId] ?? ''; }
-  get votesIn(): number { return Object.keys(this.state?.votes ?? {}).length; }
+  get votesIn(): number { return this.state?.votedIds?.length ?? Object.values(this.state?.votes ?? {}).filter(Boolean).length; }
   get suspects(): string[] { return (this.state?.playerOrder ?? []).filter(id => id !== this.myId); }
   get tally() { return this.state ? voteTally(this.state) : []; }
   get headline(): string { return this.state ? outcomeHeadline(this.state, this.aiName) : ''; }
@@ -110,7 +110,7 @@ export class DeepfakeGameComponent implements OnInit, OnChanges, AfterViewInit, 
     if (!s || !this.playing || !(this.isScreen || this.isHost)) return false;
     switch (s.phase) {
       case 'Drawing': return !!s.currentDrawerId && !isConnected(this.room, s.currentDrawerId);
-      case 'Voting': return this.votesIn > 0 && s.playerOrder.every(id => s.votes[id] || !isConnected(this.room, id));
+      case 'Voting': return this.votesIn > 0 && s.playerOrder.every(id => this.hasVoted(id) || !isConnected(this.room, id));
       case 'Guessing': return !isConnected(this.room, s.aiConnectionId);
       default: return false;
     }
@@ -139,7 +139,7 @@ export class DeepfakeGameComponent implements OnInit, OnChanges, AfterViewInit, 
   realName(id: string): string { return playerName(this.state, this.room, id); }
   color(id: string): string { return this.state?.colors?.[id] ?? '#888'; }
   votesFor(id: string): number { return Object.values(this.state?.votes ?? {}).filter(v => v === id).length; }
-  hasVoted(id: string): boolean { return !!this.state?.votes?.[id]; }
+  hasVoted(id: string): boolean { return this.state?.votedIds?.includes(id) ?? !!this.state?.votes?.[id]; }
   points(id: string): number { return this.state?.roundPoints?.[id] ?? 0; }
   connected(id: string): boolean { return isConnected(this.room, id); }
 
