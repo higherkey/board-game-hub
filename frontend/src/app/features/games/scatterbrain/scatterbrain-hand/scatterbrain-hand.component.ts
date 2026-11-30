@@ -1,9 +1,11 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SignalRService, Room } from '../../../../services/signalr.service';
-import { Observable, map, timer } from 'rxjs';
+import { timer } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { serverNow } from '../../../../shared/server-clock';
+import { scatterbrainClock } from '../scatterbrain-clock';
 
 @Component({
     selector: 'app-scatterbrain-hand',
@@ -24,35 +26,72 @@ export class ScatterbrainHandComponent implements OnInit, OnChanges {
 
     private readonly signalRService = inject(SignalRService);
 
-    timeLeft$: Observable<number>;
+    private readonly destroyRef = inject(DestroyRef);
+    protected now = serverNow();
+    protected focusedIndex: number | null = null;
+    private dirty = false;
+    private lastSend = 0;
     answers: string[] = [];
     isSubmitting = false;
 
-    constructor() {
-        this.timeLeft$ = timer(0, 1000).pipe(
-            map(() => {
-                if (!this.room?.roundEndTime || this.room.isPaused) return 0;
-                const end = new Date(this.room.roundEndTime).getTime();
-                const now = serverNow();
-                return Math.max(0, Math.ceil((end - now) / 1000));
-            })
-        );
-    }
+    get clock() { return scatterbrainClock(this.room, this.now); }
 
     ngOnInit() {
         this.initAnswers();
+        timer(0, 150).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.tick());
     }
 
     ngOnChanges(changes: SimpleChanges) {
-        if (changes['room']) {
-            const prev = changes['room'].previousValue;
-            const curr = changes['room'].currentValue;
-
-            if (curr?.roundNumber !== prev?.roundNumber ||
-                curr?.gameData?.categories?.length !== prev?.gameData?.categories?.length) {
-                this.initAnswers();
-            }
+        const previous = changes['room']?.previousValue;
+        const current = changes['room']?.currentValue;
+        if (current && (current.code !== previous?.code || current.roundNumber !== previous?.roundNumber ||
+            current.roundStartTime !== previous?.roundStartTime ||
+            current.gameData?.categories?.length !== previous?.gameData?.categories?.length)) {
+            this.initAnswers();
         }
+    }
+
+    private tick(): void {
+        this.now = serverNow();
+        if (!this.room || this.phase !== 'Writing' || this.room.state !== 'Playing' ||
+            this.isSubmitting || this.now - this.lastSend < 350) return;
+        const myId = this.myConnectionId || this.signalRService.getConnectionId();
+        if (this.clock.phase === 'closed') {
+            if (this.room.gameData?.finalizedHands?.includes(myId)) {
+                this.lastSend = this.now;
+                this.signalRService.sendGameAction('TICK', {});
+            } else {
+                void this.submitAnswers(true);
+            }
+        } else if (this.dirty && this.clock.phase !== 'paused') {
+            void this.submitAnswers();
+        }
+    }
+
+    canEdit(index: number): boolean {
+        return this.clock.phase === 'writing' ||
+            (this.clock.phase === 'grace' && index === this.focusedIndex);
+    }
+
+    focusAnswer(index: number, event: FocusEvent): void {
+        const clock = scatterbrainClock(this.room, serverNow());
+        if (clock.phase === 'writing') this.focusedIndex = index;
+        else if (index !== this.focusedIndex) (event.target as HTMLInputElement).blur();
+    }
+
+    blurAnswer(index: number): void {
+        if (scatterbrainClock(this.room, serverNow()).phase === 'writing' && index === this.focusedIndex) {
+            this.focusedIndex = null;
+        }
+        if (this.dirty) void this.submitAnswers();
+    }
+
+    updateAnswer(index: number, value: string): void {
+        const clock = scatterbrainClock(this.room, serverNow());
+        if (clock.phase !== 'writing' && !(clock.phase === 'grace' && index === this.focusedIndex)) return;
+        this.answers[index] = value;
+        this.dirty = true;
+        this.lastSend = serverNow();
     }
 
     get phase(): 'Writing' | 'Validation' | 'Result' {
@@ -64,6 +103,9 @@ export class ScatterbrainHandComponent implements OnInit, OnChanges {
     }
 
     initAnswers() {
+        this.focusedIndex = null;
+        this.dirty = false;
+        this.lastSend = 0;
         const categories = this.room?.gameData?.categories || [];
         const existingAnswers = this.room?.playerAnswers?.[this.myConnectionId];
 
@@ -74,12 +116,20 @@ export class ScatterbrainHandComponent implements OnInit, OnChanges {
         }
     }
 
-    submitAnswers() {
-        if (this.phase !== 'Writing' || this.isSubmitting) return;
+    async submitAnswers(final = false): Promise<void> {
+        if (this.phase !== 'Writing' || this.isSubmitting || this.room?.isPaused) return;
+        const clock = scatterbrainClock(this.room, serverNow());
+        if (!final && clock.phase === 'closed') return;
         this.isSubmitting = true;
+        this.lastSend = serverNow();
+        this.dirty = false;
         try {
-            const cleanAnswers = this.answers.map(a => a ? a.trim() : '');
-            this.signalRService.submitAnswers(cleanAnswers);
+            const answers = this.answers.map(answer => answer?.trim() ?? '');
+            await this.signalRService.submitGameAction(final ? 'SUBMIT_ANSWERS' : 'SUBMIT_DRAFT', {
+                answers, roundNumber: this.room?.roundNumber, final
+            });
+        } catch {
+            this.dirty = true;
         } finally {
             this.isSubmitting = false;
         }
@@ -104,6 +154,6 @@ export class ScatterbrainHandComponent implements OnInit, OnChanges {
     }
 
     endRound() {
-        this.signalRService.endRound().catch(error => console.error(error));
+        this.signalRService.sendGameAction('NEXT_PHASE', {});
     }
 }
