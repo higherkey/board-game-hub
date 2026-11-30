@@ -781,6 +781,8 @@ public class GameHub : Hub
     {
         if (room.GameType == GameType.FourInARow && room.Players.Count(p => !p.IsScreen) != 2)
             throw new HubException("Four in a Row needs exactly 2 players on phones.");
+        if (room.GameType == GameType.GreatMinds && !GreatMindsGameService.HasSupportedTeam(room))
+            throw new HubException("Great Minds needs 2 to 4 connected Hand players.");
     }
 
     private bool IsTimedOutRoundMember(Room room) =>

@@ -18,6 +18,8 @@ namespace BoardGameHub.Api.Services
     {
         public const int HighestCard = 100;
         public const int StartingSyncTokens = 1;
+        private const int MinHands = 2;
+        private const int MaxHands = 4;
 
         private readonly ILogger<GreatMindsGameService> _logger;
         private readonly Random _random;
@@ -41,7 +43,7 @@ namespace BoardGameHub.Api.Services
                 // One life per player keeps a bigger team, with more cards in play, about as forgiving as a small one.
                 Lives = Math.Max(1, hands.Count),
                 SyncTokens = StartingSyncTokens,
-                CurrentLevel = 1
+                TargetLevel = hands.Count switch { 3 => 10, 4 => 8, _ => GreatMindsGameState.FinalLevel }
             };
             foreach (var player in room.Players.Where(p => !p.IsScreen)) player.Score = 0;
             room.GameData = state;
@@ -203,7 +205,7 @@ namespace BoardGameHub.Api.Services
         {
             state.LevelsCleared = Math.Max(state.LevelsCleared, state.CurrentLevel);
             state.SyncProposal = null;
-            if (state.CurrentLevel >= GreatMindsGameState.FinalLevel)
+            if (state.CurrentLevel >= state.TargetLevel)
             {
                 EndGame(room, state, won: true);
                 return;
@@ -232,8 +234,8 @@ namespace BoardGameHub.Api.Services
             state.PlayerHands.Clear();
             state.PlayerOrder.Clear();
 
-            var hands = ConnectedHands(room).ToList();
-            if (hands.Count == 0) hands = room.Players.Where(p => !p.IsScreen).ToList();
+            var hands = ConnectedHands(room).Take(MaxHands).ToList();
+            if (hands.Count == 0) hands = room.Players.Where(p => !p.IsScreen).Take(MaxHands).ToList();
             var deck = Enumerable.Range(1, HighestCard).OrderBy(_ => _random.Next()).ToList();
             // The catalogue caps the table at 4 Hands, so 12 cards each always fit. Guard a bigger table anyway.
             var perHand = Math.Min(state.CurrentLevel, hands.Count == 0 ? 0 : HighestCard / hands.Count);
@@ -303,6 +305,8 @@ namespace BoardGameHub.Api.Services
         }
 
         private static IEnumerable<Player> ConnectedHands(Room room) => room.Players.Where(p => !p.IsScreen && p.IsConnected);
+
+        internal static bool HasSupportedTeam(Room room) => ConnectedHands(room).Count() is >= MinHands and <= MaxHands;
 
         private static bool IsConnectedHand(Room room, string connectionId) =>
             room.Players.Any(p => p.ConnectionId == connectionId && !p.IsScreen && p.IsConnected);

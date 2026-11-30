@@ -227,23 +227,30 @@ public class GreatMindsGameServiceTests
         Assert.Equal(level + 1, state.CurrentLevel);
     }
 
-    [Fact]
-    public async Task ClearingTheFinalLevel_WinsTheGame()
+    [Theory]
+    [InlineData(2, 12)]
+    [InlineData(3, 10)]
+    [InlineData(4, 8)]
+    public async Task ClearingTheConfiguredFinalLevel_WinsTheGame(int hands, int targetLevel)
     {
-        var (room, state) = await Started();
-        state.CurrentLevel = GreatMindsGameState.FinalLevel;
+        var (room, state) = await Started(hands);
+        Assert.Equal(targetLevel, state.TargetLevel);
+        Assert.Equal(hands, state.Lives);
+        Assert.Equal(1, state.SyncTokens);
+        Assert.Equal(hands, state.PlayerHands.Count);
+        state.CurrentLevel = targetLevel;
         await AllReady(room);
+        foreach (var hand in state.PlayerHands.Values) hand.Clear();
         state.PlayerHands["p1"] = new List<int> { 99 };
-        state.PlayerHands["p2"] = new List<int>();
 
         await Play(room, "p1", 99);
 
         Assert.Equal(GreatMindsPhase.GameOver, state.Phase);
         Assert.True(state.Won);
-        Assert.Equal(GreatMindsGameState.FinalLevel, state.LevelsCleared);
+        Assert.Equal(targetLevel, state.LevelsCleared);
         Assert.Equal(GameState.Finished, room.State);
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
-        Assert.Equal(GreatMindsGameState.FinalLevel, room.RoundScores["p2"]);
+        Assert.Equal(targetLevel, room.RoundScores["p2"]);
         Assert.Equal(GreatMindsMoment.Won, state.LastMoment);
     }
 

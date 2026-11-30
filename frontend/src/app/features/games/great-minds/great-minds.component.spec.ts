@@ -161,8 +161,11 @@ describe('GreatMindsComponent', () => {
   });
 
   it('ends the game with the team result', () => {
-    show({ phase: 'GameOver', won: true, levelsCleared: 12, lastMoment: 'Won', momentId: 9 }, { state: 'Finished' });
+    show({ currentLevel: 8, targetLevel: 8 });
+    expect(chrome.progress()).toBe('Level 8 of 8');
+    show({ phase: 'GameOver', won: true, levelsCleared: 8, currentLevel: 8, targetLevel: 8, lastMoment: 'Won', momentId: 9 }, { state: 'Finished' });
     expect(text()).toContain('Great minds think alike!');
+    expect(text()).toContain('cleared all 8 levels');
     expect(chrome.ended()).toBeTrue();
     expect(chrome.status()).toBe('You cleared every level!');
 

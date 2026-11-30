@@ -206,6 +206,8 @@ public class RoomLifecycleTests
         { GameType.Yacht, new YachtState { Phase = "GameOver" } },
         { GameType.PictureBingo, new PictureBingoState { Phase = "GameOver" } },
         { GameType.Pictophone, new PictophoneState { Phase = PictophonePhase.GameOver } },
+        { GameType.BreakingNews, new BreakingNewsState { Phase = BreakingNewsPhase.GameOver } },
+        { GameType.HotPotato, new HotPotatoState { Phase = HotPotatoPhase.GameOver } },
         { GameType.FourInARow, new FourInARowState { Phase = FourInARowPhase.GameOver } },
         { GameType.CloverMinded, new CloverMindedState { Phase = "GameOver" } },
         { GameType.SushiTrain, new SushiTrainState { IsGameOver = true } },
