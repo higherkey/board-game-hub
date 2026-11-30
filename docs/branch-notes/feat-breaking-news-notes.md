@@ -14,7 +14,7 @@ Finishing Breaking News into a playable game and moving it to Testing (#25).
 - The migration `PromoteBreakingNewsToTesting` and the regenerated catalogue will conflict with other branches that change the games list; regenerate whichever merges second.
 
 ## 4b. Quick Wins
-- More scripts can be added to `BreakingNewsScripts.All` with no other change.
+- More scripts can be added to `backend/BoardGameHub.Api/Data/BreakingNewsScripts.json` with no code change.
 
 ## 4c. Deferred Items
 - Sound effects (a news sting on Go live) and a game card picture are left for the batch that adds pictures and status badges.

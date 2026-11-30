@@ -17,7 +17,7 @@ One player is the news anchor and everyone else is a writer. Writers secretly fi
 
 ## Components & Architecture
 * `BreakingNewsGameService` (`GameType.BreakingNews`, 4): seats players, deals blanks round-robin, runs the writing clock from `TICK` nudges, builds the broadcast, inserts bulletins, counts votes and rotates the anchor. It resets the room's round clock for each story's writing, and clears it during the broadcast and vote.
-* `BreakingNewsScripts`: twelve original, family-friendly scripts. `{n}` is blank n and `{anchor}` is the anchor's name.
+* `BreakingNewsScripts`: twelve original, family-friendly scripts, kept in `Data/BreakingNewsScripts.json` and embedded in the API. `{n}` is blank n and `{anchor}` is the anchor's name.
 * `BreakingNewsComponent`: one component for both devices.
   * **Table:** who's anchoring and who's still writing, then the big teleprompter, the voting cards and the standings.
   * **Hand:** a writer's notepad, the anchor's teleprompter with Next line, an Interrupt button, the vote, and the standings.
