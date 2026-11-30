@@ -245,17 +245,17 @@ namespace BoardGameHub.Api.Migrations
                         new
                         {
                             Id = "NomDeCode",
-                            AveragePlayTime = 25,
+                            AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Give one-word clues to help your team guess their agents.",
+                            Description = "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!",
                             Icon = "🕵️‍♀️",
-                            MaxPlayers = 8,
+                            MaxPlayers = 12,
                             MinPlayers = 4,
                             Name = "Nom de Code",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Teams,Word,Social",
-                            TimerType = 1
+                            TimerType = 0
                         },
                         new
                         {
@@ -418,7 +418,7 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 4,
                             MinPlayers = 2,
                             Name = "Great Minds",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Cooperative,Card Game,Social",
                             TimerType = 0
                         },

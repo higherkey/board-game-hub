@@ -581,7 +581,7 @@ export class SignalRService {
       timestamp: h.gameSession?.endTime ? new Date(h.gameSession.endTime) : new Date(),
       result: this.getOrdinal(h.rank),
       score: h.score,
-      players: h.gameSession?.players?.length || h.score ? 1 : 0, // Fallback if players not included yet
+      players: h.gameSession?.players?.length || (h.score ? 1 : 0), // Fallback if players not included yet
       roomCode: h.gameSession?.roomCode
     }));
   }
@@ -875,6 +875,14 @@ export class SignalRService {
 
   public submitGreatMindsSync() {
     this.hubConnection.invoke('SubmitGreatMindsSync', this.currentRoomSubject.value!.code)
+      .catch(err => console.error(err));
+  }
+
+  /** How far this player is lifting their card (0 to 1). Relayed to the room as a GM_PRESENCE game event, never stored. */
+  public sendGreatMindsPresence(value: number) {
+    const code = this.currentRoomSubject.value?.code;
+    if (!code) return;
+    this.hubConnection.invoke('GreatMindsPresence', code, value)
       .catch(err => console.error(err));
   }
 

@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "67f2c6dd99364322fad34034f894b802badc34161544e733639db0a210a1d2db",
-  "generatedAt": "2026-11-29T23:14:33.8302049+00:00",
+  "version": "9666bd73e8da25aa4adad1e7a9faf66df78e8b9f496a95ab3b993bb09a85ab70",
+  "generatedAt": "2026-11-30T00:46:48.8271840+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -174,7 +174,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "name": "Great Minds",
       "icon": "\uD83C\uDF1F",
       "description": "Synchronize your minds and play cards in ascending order without speaking!",
-      "status": "InDevelopment",
+      "status": "Testing",
       "minPlayers": 2,
       "maxPlayers": 4,
       "complexity": 2,
@@ -218,14 +218,14 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "NomDeCode",
       "name": "Nom de Code",
       "icon": "\uD83D\uDD75️‍♀️",
-      "description": "Give one-word clues to help your team guess their agents.",
-      "status": "InDevelopment",
+      "description": "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!",
+      "status": "Testing",
       "minPlayers": 4,
-      "maxPlayers": 8,
+      "maxPlayers": 12,
       "complexity": 2,
-      "averagePlayTime": 25,
+      "averagePlayTime": 20,
       "tags": "Teams,Word,Social",
-      "timerType": "Optional",
+      "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null
     },

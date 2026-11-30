@@ -128,9 +128,9 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "NomDeCode", Name = "Nom de Code", Icon = "🕵️‍♀️", Description = "Give one-word clues to help your team guess their agents.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 8, Complexity = 2, AveragePlayTime = 25, Tags = "Teams,Word,Social",
-                TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
+                Id = "NomDeCode", Name = "Nom de Code", Icon = "🕵️‍♀️", Description = "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!", Status = GameStatus.Testing,
+                MinPlayers = 4, MaxPlayers = 12, Complexity = 2, AveragePlayTime = 20, Tags = "Teams,Word,Social",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
 
             new GameDefinition { 
@@ -187,7 +187,7 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "GreatMinds", Name = "Great Minds", Icon = "🌟", Description = "Synchronize your minds and play cards in ascending order without speaking!", Status = GameStatus.InDevelopment,
+                Id = "GreatMinds", Name = "Great Minds", Icon = "🌟", Description = "Synchronize your minds and play cards in ascending order without speaking!", Status = GameStatus.Testing,
                 MinPlayers = 2, MaxPlayers = 4, Complexity = 2, AveragePlayTime = 20, Tags = "Cooperative,Card Game,Social",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },

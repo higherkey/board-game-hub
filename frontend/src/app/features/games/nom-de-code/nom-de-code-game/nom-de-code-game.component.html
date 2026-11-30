@@ -1,26 +1,146 @@
-<div class="nom-de-code-container w-full h-full flex flex-col relative overflow-hidden bg-gray-900 text-white">
-    <!-- Rules Overlay -->
-    <app-nom-de-code-rules *ngIf="showRules" (closeRules)="showRules = false">
-    </app-nom-de-code-rules>
+<!-- Nom de Code. The Table shows the grid; a spymaster's Hand shows the key and the clue box; an agent's Hand points and guesses. -->
+<section class="nom-de-code" *ngIf="state as game" [attr.data-phase]="game.phase" [attr.data-turn]="game.currentTeam"
+  [attr.data-role]="role" [class.table-view]="isViewer" [class.hand-view]="!isViewer" aria-label="Nom de Code">
 
-    <!-- Header -->
-    <div class="p-2 bg-gray-800 flex justify-between items-center shrink-0 border-b border-gray-700">
-        <div class="flex items-center gap-4">
-            <span class="font-bold text-lg text-primary">NOM DE CODE</span>
-            <button (click)="showRules = true"
-                class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded border border-2 border-primary transition-colors">
-                Help/Rules
-            </button>
+  @if (game.phase === 'Setup') {
+    <!-- ---------- Team setup ---------- -->
+    <div class="setup">
+      <h2 class="title"><span aria-hidden="true">🕵️‍♀️</span> Pick your teams</h2>
+      <p class="hint">Each team needs a spymaster who sees the secret key, and at least one agent who guesses.</p>
+
+      <div class="team-columns">
+        @for (team of teams; track team) {
+          <div class="team-card" [attr.data-team]="team" [class.is-mine]="myTeam === team">
+            <h3>{{ team }} team</h3>
+            <ul>
+              @for (member of members(team); track member.id) {
+                <li [class.is-me]="member.id === myConnectionId">
+                  <span class="initial" aria-hidden="true">{{ member.initial }}</span>
+                  <span class="name">{{ member.name }}</span>
+                  @if (member.isSpymaster) { <span class="role-tag">🕶️ Spymaster</span> }
+                </li>
+              } @empty {
+                <li class="empty">Nobody yet</li>
+              }
+            </ul>
+            @if (!isViewer && myTeam && myTeam !== team) {
+              <button type="button" class="btn-team" [disabled]="sending" (click)="joinTeam(team)">Join {{ team }}</button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="setup-actions">
+        @if (!isViewer && myTeam && !amSpymaster) {
+          <button type="button" class="btn-secondary" [disabled]="sending" (click)="beSpymaster()">🕶️ Be {{ myTeam }}'s spymaster</button>
+        }
+        @if (isHost) {
+          <button type="button" class="btn-secondary" [disabled]="sending" (click)="shuffleTeams()">🔀 Shuffle teams</button>
+          <button type="button" class="btn-primary" [disabled]="sending || !!startProblem" (click)="begin()">Start the game</button>
+        }
+      </div>
+      <p class="setup-status" role="status">{{ startProblem ?? (isHost ? 'Ready when you are.' : 'Waiting for the host to start.') }}</p>
+    </div>
+  } @else {
+    <!-- ---------- Play ---------- -->
+    <header class="scoreboard">
+      @for (team of teams; track team) {
+        <div class="score" [attr.data-team]="team" [class.is-turn]="game.phase !== 'GameOver' && game.currentTeam === team"
+          [class.is-winner]="game.winner === team" [attr.aria-label]="team + ' has found ' + found(team) + ' of ' + total(team)">
+          <span class="team-name">{{ team }}{{ myTeam === team ? ' (you)' : '' }}</span>
+          <span class="count" aria-hidden="true">{{ total(team) - found(team) }} left</span>
         </div>
-        <span class="text-sm opacity-75">Round {{room.roundNumber}}</span>
+      }
+    </header>
+
+    <div class="clue-bar" [attr.data-team]="game.currentTeam" aria-live="polite">
+      @switch (game.phase) {
+        @case ('ClueGiving') {
+          @if (canGiveClue) {
+            <form class="clue-form" (ngSubmit)="giveClue()">
+              <label class="visually-hidden" for="ndc-clue">Your clue</label>
+              <input id="ndc-clue" name="clue" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                placeholder="One-word clue" [maxlength]="maxClueLength" [(ngModel)]="clueWord" />
+              <label class="visually-hidden" for="ndc-number">How many words</label>
+              <select id="ndc-number" name="number" [(ngModel)]="clueNumber">
+                @for (n of clueNumbers; track n) { <option [ngValue]="n">{{ n }}</option> }
+              </select>
+              <button type="submit" class="btn-primary" [disabled]="sending || !!clueError">Give clue</button>
+            </form>
+            @if (clueWord && clueError) { <p class="clue-error" role="alert">{{ clueError }}</p> }
+          } @else {
+            <p class="clue-wait"><span aria-hidden="true">🤫</span> {{ game.currentTeam }}'s spymaster{{ currentSpymasterName ? ', ' + currentSpymasterName + ',' : '' }} is thinking of a clue</p>
+          }
+        }
+        @case ('Guessing') {
+          <p class="clue"><span class="clue-word">{{ game.currentClue?.word }}</span><span class="clue-number">{{ game.currentClue?.number }}</span></p>
+          <p class="guesses">{{ game.currentTeam }} is guessing · {{ game.guessesLeft }} {{ game.guessesLeft === 1 ? 'guess' : 'guesses' }} left</p>
+        }
+        @case ('GameOver') {
+          <p class="clue"><span aria-hidden="true">🏆</span> {{ status }}</p>
+          <p class="guesses">{{ winLine }} Play again from the menu.</p>
+        }
+      }
     </div>
 
-    <!-- Main Content -->
-    <div class="flex-grow overflow-hidden relative">
-        <app-nom-de-code-board *ngIf="isHost" [room]="room">
-        </app-nom-de-code-board>
+    @if (myTeamNeedsSpymaster) {
+      <div class="notice" role="alert">
+        <span>{{ myTeam }} has no spymaster right now.</span>
+        <button type="button" class="btn-secondary" [disabled]="sending" (click)="beSpymaster()">🕶️ Take the key</button>
+      </div>
+    }
 
-        <app-nom-de-code-player *ngIf="!isHost" [room]="room" [myConnectionId]="myConnectionId">
-        </app-nom-de-code-player>
+    <div class="grid" [class.with-key]="showKey" [class.can-guess]="canGuess" role="grid" aria-label="Word grid">
+      @for (card of game.grid; track card.id) {
+        <button type="button" class="card" role="gridcell"
+          [attr.data-type]="card.isRevealed || showKey ? card.type : null"
+          [class.is-revealed]="card.isRevealed" [class.is-guessed]="card.isRevealed && !!card.revealedBy"
+          [class.is-pointed]="card.id === myPointer" [class.is-last]="card.id === game.lastRevealedId"
+          [disabled]="!canGuess || card.isRevealed" [attr.aria-label]="cardLabel(card)" [attr.aria-pressed]="card.id === myPointer"
+          (click)="tapCard(card)">
+          <span class="word">{{ card.word }}</span>
+          @if (card.isRevealed && card.type === 'Assassin') { <span class="mark" aria-hidden="true">💀</span> }
+          @if (pointersOn(card); as pointers) {
+            @if (pointers.length) {
+              <span class="pointers" aria-hidden="true">@for (p of pointers; track $index) { <span>{{ p }}</span> }</span>
+            }
+          }
+        </button>
+      }
     </div>
-</div>
+
+    @if (canGuess) {
+      <div class="guess-bar">
+        @if (pointedCard; as card) {
+          <button type="button" class="btn-primary" [disabled]="sending" (click)="guess()">Guess “{{ card.word }}”</button>
+        } @else {
+          <p class="hint">Tap a word to point at it, then confirm your guess.</p>
+        }
+        <button type="button" class="btn-secondary" [disabled]="sending || game.guessesMade === 0" (click)="endTurn()"
+          [attr.title]="game.guessesMade === 0 ? 'Make at least one guess first' : null">End turn</button>
+      </div>
+    } @else if (role === 'spymaster' && game.phase === 'Guessing' && myTurn) {
+      <p class="hint spy-hint">No hints with your face! Your team is guessing.</p>
+    }
+
+    @if (recentTurns.length) {
+      <ol class="log" aria-label="Recent clues">
+        @for (turn of recentTurns; track $index) {
+          <li [attr.data-team]="turn.team">
+            <b>{{ turn.clue }} {{ turn.number }}</b>
+            @for (g of turn.guesses; track $index) {
+              <span class="log-guess" [attr.data-type]="g.type">{{ g.word }}</span>
+            }
+          </li>
+        }
+      </ol>
+    }
+  }
+</section>
+
+<ng-template #rules>
+  <p>Two teams, Red and Blue, race to find their secret agents among 25 words. Each team has a spymaster who sees the key: which words are Red agents, Blue agents, bystanders, and the one assassin.</p>
+  <p>On your team's turn, your spymaster gives a one-word clue and a number, like "Ocean 2". The clue can't be a word on the board. Agents tap a word to point at it, talk it over, then press Guess.</p>
+  <p>Find one of yours and you can keep guessing, up to one more than the number. A bystander or the other team's agent ends your turn. Find the assassin and your team loses at once.</p>
+  <p>The first team to find all its agents wins. The team that goes first has 9 to find; the other has 8.</p>
+</ng-template>

@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BoardGameHub.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261129231415_PromoteOneAndOnlyToTesting")]
-    partial class PromoteOneAndOnlyToTesting
+    [Migration("20261129225324_PromoteNomDeCodeToTesting")]
+    partial class PromoteNomDeCodeToTesting
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -241,24 +241,24 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 7,
                             MinPlayers = 3,
                             Name = "One & Only",
-                            Status = 1,
+                            Status = 2,
                             Tags = "Cooperative,Word,Social",
                             TimerType = 0
                         },
                         new
                         {
                             Id = "NomDeCode",
-                            AveragePlayTime = 25,
+                            AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Give one-word clues to help your team guess their agents.",
+                            Description = "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!",
                             Icon = "🕵️‍♀️",
-                            MaxPlayers = 8,
+                            MaxPlayers = 12,
                             MinPlayers = 4,
                             Name = "Nom de Code",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Teams,Word,Social",
-                            TimerType = 1
+                            TimerType = 0
                         },
                         new
                         {
@@ -272,7 +272,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Warships",
                             Status = 2,
-                            Tags = "Strategy,Combat,Kids",
+                            Tags = "Strategy,Combat",
                             TimerType = 0
                         },
                         new
@@ -287,7 +287,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Four in a Row",
                             Status = 1,
-                            Tags = "Strategy,Classic,Family,Kids",
+                            Tags = "Strategy,Classic,Family",
                             TimerType = 0
                         },
                         new
@@ -317,7 +317,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 4,
                             Name = "Pictophone",
                             Status = 2,
-                            Tags = "Drawing,Party,Humor,Kids",
+                            Tags = "Drawing,Party,Humor",
                             TimerType = 2
                         },
                         new
@@ -437,7 +437,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Hot Potato",
                             Status = 1,
-                            Tags = "Party,Family,Real-Time,Kids",
+                            Tags = "Party,Family,Real-Time",
                             TimerType = 0
                         },
                         new
@@ -452,7 +452,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 1,
                             Name = "Farkle",
                             Status = 1,
-                            Tags = "Dice,Party,Luck,Kids",
+                            Tags = "Dice,Party,Luck",
                             TimerType = 0
                         },
                         new
@@ -572,7 +572,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 1,
                             Name = "Picture Bingo",
                             Status = 1,
-                            Tags = "Family,Party,Pictures,Kids",
+                            Tags = "Family,Party,Pictures",
                             TimerType = 0
                         },
                         new
@@ -618,7 +618,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Animal Sounds",
                             Status = 1,
-                            Tags = "Party,Family,Audio,Kids",
+                            Tags = "Party,Family,Audio",
                             TimerType = 0
                         },
                         new
@@ -633,7 +633,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Cauldron Chaos",
                             Status = 1,
-                            Tags = "Cooperative,Party,Real-Time,Family,Kids",
+                            Tags = "Cooperative,Party,Real-Time,Family",
                             TimerType = 0
                         });
                 });

@@ -1,0 +1,164 @@
+<!-- Great Minds: the Table shows the stack and the team; each Hand holds its own cards. -->
+<section class="minds" [class.is-table]="isViewer" [class]="'flash-' + (flash || 'none')">
+  @if (state; as game) {
+    <!-- The team's lives, Syncs and level, on every device. -->
+    <header class="hud" aria-label="Team">
+      <div class="stat">
+        <span class="stat-label">Level</span>
+        <span class="stat-value">{{ game.currentLevel }}<small>/{{ finalLevel }}</small></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Lives</span>
+        <span class="tokens" [attr.aria-label]="game.lives + (game.lives === 1 ? ' life' : ' lives')">
+          @for (slot of slots(game.lives); track slot) { <span class="token life" aria-hidden="true">♥</span> }
+          @if (game.lives > 12) { <b>{{ game.lives }}</b> }
+        </span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Syncs</span>
+        <span class="tokens" [attr.aria-label]="game.syncTokens + (game.syncTokens === 1 ? ' Sync' : ' Syncs')">
+          @for (slot of slots(game.syncTokens); track slot) { <span class="token sync" aria-hidden="true">✦</span> }
+          @if (game.syncTokens === 0) { <span class="none">none</span> }
+        </span>
+      </div>
+    </header>
+
+    <!-- The stack: the last card played, big and coloured by its number. -->
+    <div class="stack" [class.is-compact]="!isViewer">
+      <div class="top-card" [class.is-empty]="!game.topCard" [style.background]="cardColor(game.topCard)" aria-live="polite"
+        [attr.aria-label]="game.topCard ? 'Top card ' + game.topCard : 'No cards played yet'">
+        <span>{{ game.topCard || '·' }}</span>
+      </div>
+      @if (isViewer && game.playedCards.length > 1) {
+        <ol class="trail" aria-label="Played this level">
+          @for (card of game.playedCards; track $index) {
+            <li [style.background]="cardColor(card)">{{ card }}</li>
+          }
+        </ol>
+      }
+      @if (isViewer && game.phase === 'Playing') {
+        <p class="table-line">{{ cardsLeft }} {{ cardsLeft === 1 ? 'card' : 'cards' }} left. No talking!</p>
+      }
+    </div>
+
+    <!-- What just happened -->
+    @if (game.phase !== 'GameOver') {
+      @if (game.lastMiss) {
+        <p class="banner miss" role="status">💔 {{ missLine }}</p>
+      }
+      @if (syncCards.length) {
+        <div class="banner sync" role="status">
+          <span>✦ Synced. Everyone's lowest card, face up:</span>
+          <ul class="laid">
+            @for (laid of syncCards; track laid.name) {
+              <li><b [style.background]="cardColor(laid.card)">{{ laid.card }}</b> {{ laid.name }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (game.rewardForLevel) {
+        <p class="banner reward" role="status">🎁 Level {{ game.rewardForLevel }} cleared: +1 life and +1 Sync!</p>
+      } @else if (game.phase === 'Focus' && game.lastMoment === 'LevelCleared') {
+        <p class="banner cleared" role="status">✨ Level {{ game.currentLevel - 1 }} cleared!</p>
+      }
+    }
+
+    <!-- The team: who is ready, who agreed, and how high everyone is lifting. -->
+    @if (isViewer || game.phase !== 'GameOver') {
+      <ul class="seats" aria-label="Players">
+        @for (seat of seats; track seat.id) {
+          <li class="seat" [class.is-me]="seat.isMe" [class.is-empty]="seat.cardsLeft === 0">
+            <span class="lift-track" aria-hidden="true"><span class="lift-fill" [style.height.%]="presenceOf(seat.id) * 100"></span></span>
+            <span class="seat-name">{{ seat.isMe && !isViewer ? 'You' : seat.name }}</span>
+            <span class="seat-cards">{{ seat.cardsLeft }} {{ seat.cardsLeft === 1 ? 'card' : 'cards' }}</span>
+            @if (game.phase === 'Focus') {
+              <span class="seat-flag">{{ seat.ready ? '✓ ready' : '…' }}</span>
+            } @else if (proposal) {
+              <span class="seat-flag">{{ seat.agreed ? '✓ agrees' : seat.cardsLeft ? '…' : '' }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <!-- Focus: everyone readies up before play opens. -->
+    @if (game.phase === 'Focus') {
+      @if (seated) {
+        <ol class="hand is-resting" aria-label="Your cards">
+          @for (card of myHand; track card) { <li [style.background]="cardColor(card)">{{ card }}</li> }
+        </ol>
+        @if (iAmReady) {
+          <p class="hint">Ready. Waiting for {{ waitingFor || 'the others' }}…</p>
+        } @else {
+          <button type="button" class="big-btn" [disabled]="sending || !isLive" (click)="ready()">I'm ready</button>
+          <p class="hint">Play opens once everyone is ready. From then on, no talking.</p>
+        }
+      } @else if (!isViewer) {
+        <p class="hint">You'll get cards when the next level is dealt.</p>
+      } @else {
+        <p class="table-line">Level {{ game.currentLevel }}: {{ game.currentLevel }} {{ game.currentLevel === 1 ? 'card' : 'cards' }} each. Get ready…</p>
+      }
+    }
+
+    <!-- Playing -->
+    @if (game.phase === 'Playing' && !isViewer) {
+      @if (!seated) {
+        <p class="hint">You'll get cards when the next level is dealt.</p>
+      } @else if (proposal) {
+        <div class="vote" role="group" aria-label="Sync vote">
+          <p class="vote-line">{{ iProposed ? 'You asked for a Sync.' : nameOf(proposal.proposedBy) + ' wants to Sync.' }} Everyone lays their lowest card face up.</p>
+          @if (!iAgreed && myHand.length) {
+            <button type="button" class="big-btn" [disabled]="sending" (click)="agreeSync()">Agree</button>
+            <button type="button" class="quiet-btn" [disabled]="sending" (click)="declineSync()">Not now</button>
+          } @else {
+            <p class="hint">Waiting for everyone to agree…</p>
+            @if (iProposed) { <button type="button" class="quiet-btn" [disabled]="sending" (click)="declineSync()">Take it back</button> }
+          }
+        </div>
+      } @else if (lowest !== null) {
+        <div class="play-zone">
+          <button type="button" class="lift-card" [style.background]="cardColor(lowest)" [disabled]="!canPlay"
+            [style.transform]="'translateY(' + (-lift * 140) + 'px) scale(' + (1 + lift * 0.08) + ')'"
+            [class.is-armed]="lift >= 1"
+            [attr.aria-label]="'Play ' + lowest + '. Lift it up and let go, or press Enter.'"
+            (pointerdown)="onLiftStart($event)" (pointermove)="onLiftMove($event)"
+            (pointerup)="onLiftEnd()" (pointercancel)="onLiftEnd()" (lostpointercapture)="onLiftEnd()"
+            (click)="onCardClick($event)">
+            <span class="lift-number">{{ lowest }}</span>
+            <span class="lift-hint" aria-hidden="true">{{ lift >= 1 ? 'Let go to play' : '↑ Lift to play' }}</span>
+          </button>
+          @if (myHand.length > 1) {
+            <ol class="hand" aria-label="Your next cards">
+              @for (card of myHand.slice(1); track card) { <li [style.background]="cardColor(card)">{{ card }}</li> }
+            </ol>
+          }
+        </div>
+        @if (canProposeSync) {
+          <button type="button" class="quiet-btn sync-btn" [disabled]="sending" (click)="proposeSync()">✦ Ask for a Sync</button>
+        }
+      } @else {
+        <p class="hint big">Your hand is empty. Watch the stack and stay quiet.</p>
+      }
+    }
+
+    @if (game.phase === 'Playing' && isViewer && proposal) {
+      <p class="banner sync" role="status">✦ {{ nameOf(proposal.proposedBy) }} asked for a Sync. Play is paused until everyone agrees.</p>
+    }
+
+    <!-- Game over -->
+    @if (game.phase === 'GameOver') {
+      <div class="ending" [class.is-won]="game.won" role="status">
+        <h2>{{ game.won ? 'Great minds think alike!' : 'Out of lives' }}</h2>
+        <p>{{ game.won ? 'Your team cleared all ' + finalLevel + ' levels without a word.' : 'Your team cleared ' + game.levelsCleared + (game.levelsCleared === 1 ? ' level.' : ' levels.') }}</p>
+        @if (game.lastMiss && !game.won) { <p class="hint">{{ missLine }}</p> }
+      </div>
+    }
+  }
+</section>
+
+<ng-template #rules>
+  <p>Work together to play every card in one rising stack, from low to high. There are no turns and no talking: if you think your card is next, lift it up and let go.</p>
+  <p>Level 1 deals one card each, level 2 two each, and so on up to level {{ finalLevel }}. You can only play your lowest card.</p>
+  <p>If someone plays while another player holds a lower card, the team loses a life and every lower card is thrown away. Then everyone refocuses and taps Ready.</p>
+  <p>Stuck? Ask for a Sync. If everyone agrees, each player lays their lowest card face up. Clearing levels 3, 6 and 9 earns a life and a Sync.</p>
+</ng-template>
