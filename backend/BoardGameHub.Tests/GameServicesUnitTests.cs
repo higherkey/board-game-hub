@@ -55,9 +55,9 @@ public class GameServicesUnitTests
         state.Should().NotBeNull();
         state!.Slots.Should().NotBeEmpty();
 
-        var writerSlot = state.SlotOwners.First();
-        var writerConnId = writerSlot.Value;
-        var slotId = writerSlot.Key;
+        var slot = state.Slots.First();
+        var writerConnId = slot.OwnerId;
+        var slotId = slot.Id;
 
         // Valid submission
         var actionPayload = JsonDocument.Parse($"{{\"slotId\": {slotId}, \"value\": \"Sunny\"}}").RootElement;
@@ -70,14 +70,14 @@ public class GameServicesUnitTests
         var invalidHandled = await service.HandleAction(room, new GameAction("SUBMIT_SLOT", invalidPayload), writerConnId);
         invalidHandled.Should().BeFalse();
 
-        // End round
+        // End round: writing closes and the story goes on air; the stories decide when the game ends.
         await service.EndRound(room);
-        room.State.Should().Be(GameState.Finished);
+        state.Phase.Should().Be(BreakingNewsPhase.Broadcast);
         room.RoundScores.Should().NotBeNull();
 
         // Rebind player
         service.RebindPlayer(room, writerConnId, "new_writer_conn");
-        state.SlotOwners[slotId].Should().Be("new_writer_conn");
+        state.Slots[slotId].OwnerId.Should().Be("new_writer_conn");
     }
 
     [Fact]

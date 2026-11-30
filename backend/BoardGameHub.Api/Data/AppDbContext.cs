@@ -172,7 +172,7 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "BreakingNews", Name = "Breaking News", Icon = "📰", Description = "Frantic teleprompter fun where writers sabotage the anchor.", Status = GameStatus.InDevelopment,
+                Id = "BreakingNews", Name = "Breaking News", Icon = "📰", Description = "Frantic teleprompter fun where writers sabotage the anchor.", Status = GameStatus.Testing,
                 MinPlayers = 3, MaxPlayers = 10, Complexity = 1, AveragePlayTime = 15, Tags = "Humor,Social,Party,Timed",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 60
             },
