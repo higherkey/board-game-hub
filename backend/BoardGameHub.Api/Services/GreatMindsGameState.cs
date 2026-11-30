@@ -53,6 +53,8 @@ namespace BoardGameHub.Api.Services
 
         public GreatMindsPhase Phase { get; set; } = GreatMindsPhase.Focus;
         public int CurrentLevel { get; set; } = 1;
+        /// <summary>The final level for the starting team size. Older matches retain their original goal.</summary>
+        public int TargetLevel { get; set; } = FinalLevel;
         public int Lives { get; set; }
         public int SyncTokens { get; set; }
         /// <summary>The highest level the team has cleared. It is every player's score, since the game is cooperative.</summary>

@@ -105,10 +105,14 @@ public class RoomLifecycleTests
         room.IsHostOverride = true;
         await service.StartGame(room.Code, new GameSettings { TotalRounds = 2 });
         Assert.Equal(1, room.RoundNumber);
+        room.RoundEndTime = DateTime.UtcNow.AddSeconds(-8);
+        await service.SubmitAction(room.Code, "host", "TICK", null);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.RoundResults, room.ResultPhase);
         await service.NextRound(room.Code);
         Assert.Equal(2, room.RoundNumber);
+        room.RoundEndTime = DateTime.UtcNow.AddSeconds(-8);
+        await service.SubmitAction(room.Code, "host", "TICK", null);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
     }
@@ -206,6 +210,8 @@ public class RoomLifecycleTests
         { GameType.Yacht, new YachtState { Phase = "GameOver" } },
         { GameType.PictureBingo, new PictureBingoState { Phase = "GameOver" } },
         { GameType.Pictophone, new PictophoneState { Phase = PictophonePhase.GameOver } },
+        { GameType.BreakingNews, new BreakingNewsState { Phase = BreakingNewsPhase.GameOver } },
+        { GameType.HotPotato, new HotPotatoState { Phase = HotPotatoPhase.GameOver } },
         { GameType.FourInARow, new FourInARowState { Phase = FourInARowPhase.GameOver } },
         { GameType.CloverMinded, new CloverMindedState { Phase = "GameOver" } },
         { GameType.SushiTrain, new SushiTrainState { IsGameOver = true } },

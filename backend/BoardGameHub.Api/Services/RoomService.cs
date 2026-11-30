@@ -756,6 +756,9 @@ public class RoomService : IRoomService, IDisposable
             if (room.GameType == GameType.FourInARow && room.Players.Count(p => !p.IsScreen) != 2)
                 return null;
 
+            if (room.GameType == GameType.GreatMinds && !GreatMindsGameService.HasSupportedTeam(room))
+                return null;
+
             // A brand-new game from the lobby requires readiness or the host override (#66).
             if (room.State == GameState.Lobby && !room.CanStartNewGame())
             {

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inje
 import { CommonModule } from '@angular/common';
 import { Room, SignalRService } from '../../../services/signalr.service';
 import { GameChromeService } from '../../game-room/services/game-chrome.service';
-import { cardColor, FINAL_LEVEL, GreatMindsState, listNames, MindSeat, REWARD_LEVELS, seatsFor } from './great-minds.models';
+import { cardColor, FINAL_LEVEL, GreatMindsState, listNames, MindSeat, seatsFor } from './great-minds.models';
 
 /**
  * Great Minds on both devices. The Table shows the stack, the team's lives and Syncs, and how high each
@@ -36,7 +36,6 @@ export class GreatMindsComponent implements OnInit, OnChanges {
   @Input() isTable = false;
   @Input() isHand = true;
 
-  readonly finalLevel = FINAL_LEVEL;
   readonly cardColor = cardColor;
   readonly slots = (count: number): number[] => Array.from({ length: Math.max(0, Math.min(count, 12)) }, (_, i) => i);
 
@@ -54,6 +53,7 @@ export class GreatMindsComponent implements OnInit, OnChanges {
   private lastPresenceSent = 0;
 
   get state(): GreatMindsState | null { return (this.room?.gameData as GreatMindsState) ?? null; }
+  get finalLevel(): number { return this.state?.targetLevel ?? FINAL_LEVEL; }
   get isViewer(): boolean { return this.isScreen || this.isTable; }
   get isLive(): boolean { return this.room?.state === 'Playing' && !this.room?.isPaused; }
   get seated(): boolean { return !this.isViewer && !!this.state?.playerOrder.includes(this.myConnectionId); }
@@ -72,7 +72,6 @@ export class GreatMindsComponent implements OnInit, OnChanges {
   get notReady(): MindSeat[] { return this.seats.filter(s => !s.ready); }
   get waitingFor(): string { return listNames(this.notReady.map(s => this.nameOf(s.id))); }
   get cardsLeft(): number { return this.seats.reduce((sum, s) => sum + s.cardsLeft, 0); }
-  get nextReward(): number | null { return REWARD_LEVELS.find(l => l >= (this.state?.currentLevel ?? 1)) ?? null; }
 
   /** The cards a miss cost the team, as "Sam's 12 and 30". */
   get missLine(): string {
@@ -127,7 +126,7 @@ export class GreatMindsComponent implements OnInit, OnChanges {
     this.seats = game ? seatsFor(game, this.myConnectionId) : [];
     this.chrome.publish({
       status: this.status,
-      progress: game && game.phase !== 'GameOver' ? `Level ${game.currentLevel} of ${FINAL_LEVEL}` : '',
+      progress: game && game.phase !== 'GameOver' ? `Level ${game.currentLevel} of ${this.finalLevel}` : '',
       ended: game?.phase === 'GameOver',
       scores: null
     });

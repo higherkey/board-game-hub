@@ -15,6 +15,8 @@ public static class RoomLifecyclePolicy
             FarkleState s => s.Phase == FarklePhase.GameOver,
             YachtState s => s.Phase == "GameOver",
             PictureBingoState s => s.Phase == "GameOver",
+            BreakingNewsState s => s.Phase == BreakingNewsPhase.GameOver,
+            HotPotatoState s => s.Phase == HotPotatoPhase.GameOver,
             PictophoneState s => s.Phase == PictophonePhase.GameOver,
             FourInARowState s => s.Phase == FourInARowPhase.GameOver,
             CauldronChaosState s => s.Phase == CauldronPhase.GameOver,

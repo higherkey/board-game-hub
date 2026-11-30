@@ -6,11 +6,15 @@ import { LoggerService } from '../../../../core/services/logger.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GameSettings, SignalRService, Player, RoomResultPhase, getRoomResultPhase } from '../../../../services/signalr.service';
-import { GameDataService, GameDefinition } from '../../../../services/game-data.service';
+import { GameDataService, GameDefinition, TimerType } from '../../../../services/game-data.service';
 import { GameComboboxComponent } from '../game-combobox/game-combobox.component';
 
-/** Games whose server ignores Rounds. */
-const SINGLE_MATCH_GAMES = new Set(['FourInARow', 'AnimalSounds']);
+/** Host-adjustable counts, with the same units the games use. */
+const ROUND_SETTINGS: Readonly<Record<string, string>> = {
+  Babble: 'Rounds', Scatterbrain: 'Rounds', OneAndOnly: 'Cards', Deepfake: 'Rounds',
+  Poppycock: 'Rounds', Symbology: 'Rounds', UniversalTranslator: 'Rounds',
+  BreakingNews: 'Stories', HotPotato: 'Potatoes'
+};
 
 @Component({
   selector: 'app-host-settings',
@@ -258,16 +262,21 @@ export class HostSettingsComponent implements OnChanges, OnInit {
   get startBlocker(): string | null {
     const game = this.selectedGame;
     if (this.isIntermission || !game?.minPlayers) return null;
-    const hands = this.players.filter(p => !p.isScreen).length;
+    const hands = this.players.filter(p => !p.isScreen && (game.id !== 'GreatMinds' || p.isConnected !== false)).length;
     const atLeast = game.maxPlayers === game.minPlayers ? '' : 'at least ';
     if (hands < game.minPlayers) return `${game.name} needs ${atLeast}${game.minPlayers} ${game.minPlayers === 1 ? 'player' : 'players'}. ${hands} ${hands === 1 ? 'has' : 'have'} joined.`;
     if (game.maxPlayers && hands > game.maxPlayers) return `${game.name} takes at most ${game.maxPlayers} players. ${hands} have joined.`;
     return null;
   }
 
-  /** Four in a Row is one match at a time, with rematches keeping a running tally; a Rounds field would do nothing. */
-  get usesRounds(): boolean {
-    return !SINGLE_MATCH_GAMES.has(this.selectedGameType);
+  /** Some games set their own win conditions and have no host-configured round count. */
+  get roundsLabel(): string | undefined {
+    return Object.hasOwn(ROUND_SETTINGS, this.selectedGameType) ? ROUND_SETTINGS[this.selectedGameType] : undefined;
+  }
+
+  get usesTimer(): boolean {
+    const timer = this.selectedGame?.timerType;
+    return timer === TimerType.Required || timer === TimerType.Optional;
   }
 
   get isGameOver(): boolean {
