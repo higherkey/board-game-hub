@@ -1,14 +1,22 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { SignalRService, Room } from '../../../../services/signalr.service';
-import { Observable, map, timer } from 'rxjs';
-import { serverNow } from '../../../../shared/server-clock';
+import { Player, SignalRService, Room } from '../../../../services/signalr.service';
+import { GameChromeService, playersAsEntries } from '../../../game-room/services/game-chrome.service';
+import { ScatterbrainRulesComponent } from '../scatterbrain-rules/scatterbrain-rules.component';
+import {
+    AnswerRow, MARK_LABELS, ScatterbrainChallenge, ScatterbrainPhase, Standing, answerOf, filledCount, phaseOf, progressFor,
+    rowsFor, standingsFor, stateOf, statusFor, voters, writers
+} from '../scatterbrain.models';
 
+/**
+ * The shared Table screen. While writing it shows the letter, the categories and who is filling in their
+ * sheet. While checking it lays out every answer side by side, with the vote when someone challenges one.
+ * Then the round's standings. A host on the Table can strike answers and score the round from here.
+ */
 @Component({
     selector: 'app-scatterbrain',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, ScatterbrainRulesComponent],
     templateUrl: './scatterbrain.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./scatterbrain.component.scss']
@@ -21,88 +29,98 @@ export class ScatterbrainComponent implements OnInit, OnChanges {
     @Input() isScreen: boolean = false;
     @Input() isTable: boolean = false;
 
-    timeLeft$: Observable<number>;
-    answers: string[] = [];
-    isSubmitting = false;
+    @ViewChild('rules', { static: true }) private readonly rules!: TemplateRef<unknown>;
 
-    constructor(private readonly signalRService: SignalRService) {
-        this.timeLeft$ = timer(0, 1000).pipe(
-            map(() => {
-                if (!this.room?.roundEndTime || this.room.isPaused) return 0;
-                const end = new Date(this.room.roundEndTime).getTime();
-                const now = serverNow();
-                return Math.max(0, Math.ceil((end - now) / 1000));
-            })
-        );
-    }
+    private readonly signalRService = inject(SignalRService);
+    private readonly chrome = inject(GameChromeService, { optional: true });
+
+    readonly markLabels = MARK_LABELS;
+
+    get phase(): ScatterbrainPhase { return phaseOf(this.room); }
+    get letter(): string { return stateOf(this.room)?.currentLetter ?? '?'; }
+    get categories(): string[] { return stateOf(this.room)?.categories ?? []; }
+    get challenge(): ScatterbrainChallenge | null { return stateOf(this.room)?.activeChallenge ?? null; }
+    get players(): Player[] { return writers(this.room); }
+    get standings(): Standing[] { return standingsFor(this.room, this.myConnectionId); }
 
     ngOnInit() {
-        // Table display setup
+        this.chrome?.rules.set(this.rules);
+        this.publish();
     }
 
-    ngOnChanges(changes: SimpleChanges) {
-        // Table display reacting to room state diffs
+    ngOnChanges() {
+        this.publish();
     }
 
-    get phase(): 'Writing' | 'Validation' | 'Result' {
-        const val = this.room?.gameData?.phase;
-        if (val === 0 || val === 'Writing') return 'Writing';
-        if (val === 1 || val === 'Validation') return 'Validation';
-        if (val === 2 || val === 'Result') return 'Result';
-        return 'Writing';
+    private publish() {
+        this.chrome?.publish({
+            status: statusFor(this.room),
+            progress: progressFor(this.room),
+            scores: this.room ? playersAsEntries(this.room, undefined, this.myConnectionId) : null,
+            autoEndRound: this.phase === 'Writing'
+        });
     }
 
-    toggleVeto(targetPlayerId: string, categoryIndex: number) {
-        if (!this.isHost || this.phase !== 'Validation') return;
-        this.signalRService.sendGameAction('TOGGLE_VETO', { targetPlayerId, categoryIndex });
+    filled(playerId: string): number { return filledCount(this.room, playerId); }
+
+    rows(index: number): AnswerRow[] { return rowsFor(this.room, index, this.myConnectionId); }
+
+    cell(index: number, playerId: string): AnswerRow | undefined {
+        return this.rows(index).find(r => r.playerId === playerId);
     }
 
-    isVetoed(playerId: string, categoryIndex: number): boolean {
-        const vetoes = this.room?.gameData?.vetoes?.[playerId];
-        return vetoes ? vetoes.includes(categoryIndex) : false;
+    isChallenged(playerId: string, index: number): boolean {
+        return this.challenge?.targetPlayerId === playerId && this.challenge?.categoryIndex === index;
     }
 
-    challengeWord(targetPlayerId: string, categoryIndex: number) {
-        if (this.phase !== 'Validation') return;
-        this.signalRService.sendGameAction('CHALLENGE_WORD', { targetPlayerId, categoryIndex });
+    toggleVeto(playerId: string, categoryIndex: number) {
+        if (!this.isHost || this.phase !== 'Validation' || !answerOf(this.room, playerId, categoryIndex) || this.isChallenged(playerId, categoryIndex)) return;
+        this.signalRService.sendGameAction('TOGGLE_VETO', { targetPlayerId: playerId, categoryIndex });
     }
 
-    voteChallenge(approve: boolean) {
-        this.signalRService.sendGameAction('VOTE_WORD', { approve });
+    nameOf(playerId: string | undefined): string {
+        return this.room?.players?.find(p => p.connectionId === playerId)?.name ?? 'Someone';
     }
 
-    hasVoted(): boolean {
-        return this.room?.gameData?.activeChallenge?.votes?.[this.myConnectionId] !== undefined;
+    get challengedAnswer(): string {
+        const c = this.challenge;
+        return c ? answerOf(this.room, c.targetPlayerId, c.categoryIndex) : '';
     }
 
-    nextPhase() {
-        if (!this.isHost) return;
-        // Don't allow proceeding if a challenge is active
-        if (this.room?.gameData?.activeChallenge) return;
+    get challengedCategory(): string {
+        const c = this.challenge;
+        return c ? this.categories[c.categoryIndex] ?? '' : '';
+    }
 
-        if (this.phase === 'Result') {
-            if (this.room.resultPhase === 'RoundResults') void this.signalRService.nextRound();
-            else if (this.room.resultPhase === 'GameOver') void this.signalRService.playAgain();
-            else void this.signalRService.startGame();
-        } else {
-            void this.signalRService.sendGameAction('NEXT_PHASE', {});
+    get keepVotes(): number { return Object.values(this.challenge?.votes ?? {}).filter(v => v).length; }
+    get rejectVotes(): number { return Object.values(this.challenge?.votes ?? {}).filter(v => !v).length; }
+    get voteCount(): number { return Object.keys(this.challenge?.votes ?? {}).length; }
+    get totalVoters(): number { return voters(this.room).length; }
+    get votePercentage(): number { return this.totalVoters ? (this.voteCount / this.totalVoters) * 100 : 0; }
+
+    hasVoted(playerId: string): boolean {
+        return this.challenge?.votes?.[playerId] !== undefined;
+    }
+
+    startChecking() {
+        if (this.isHost && this.phase === 'Writing') this.signalRService.sendGameAction('NEXT_PHASE', {});
+    }
+
+    closeVote() {
+        if (this.isHost) this.signalRService.sendGameAction('RESOLVE_CHALLENGE', {});
+    }
+
+    scoreRound() {
+        if (this.isHost && this.phase === 'Validation' && !this.challenge) this.signalRService.sendGameAction('NEXT_PHASE', {});
+    }
+
+    cellClass(row: AnswerRow | undefined): string {
+        switch (row?.mark) {
+            case 'Unique': return 'sb-unique';
+            case 'Duplicate': return 'sb-duplicate';
+            case 'WrongLetter':
+            case 'Vetoed': return 'sb-out';
+            default: return 'sb-empty';
         }
-    }
-
-    pauseGame() { this.signalRService.pauseGame(); }
-    resumeGame() { this.signalRService.resumeGame(); }
-    endRound() { this.nextPhase(); }
-
-    get voteCount(): number {
-        const votes = this.room?.gameData?.activeChallenge?.votes;
-        return votes ? Object.keys(votes).length : 0;
-    }
-
-    get totalPlayers(): number {
-        return this.room?.players?.length ?? 1;
-    }
-
-    get votePercentage(): number {
-        return (this.voteCount / this.totalPlayers) * 100;
     }
 }

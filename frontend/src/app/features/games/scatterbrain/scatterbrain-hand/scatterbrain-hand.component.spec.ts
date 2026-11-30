@@ -1,145 +1,190 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ScatterbrainHandComponent } from './scatterbrain-hand.component';
 import { SignalRService, Room } from '../../../../services/signalr.service';
-import { FormsModule } from '@angular/forms';
+import { GameChromeService } from '../../../game-room/services/game-chrome.service';
 
 describe('ScatterbrainHandComponent', () => {
   let component: ScatterbrainHandComponent;
   let fixture: ComponentFixture<ScatterbrainHandComponent>;
-  let signalRMock: any;
+  let signalRMock: jasmine.SpyObj<SignalRService>;
+  let chrome: GameChromeService;
 
-  function createMockRoom(): Room {
+  function createRoom(overrides: Partial<Room> = {}, gameData: any = {}): Room {
     return {
       code: 'TEST',
-      players: [{ connectionId: 'p1', name: 'Tester', isHost: true, isReady: true, isScreen: false, score: 0 }],
-      state: 'Lobby',
+      players: [
+        { connectionId: 'p1', name: 'Ana', isHost: true, isReady: true, isScreen: false, score: 3 },
+        { connectionId: 'p2', name: 'Ben', isHost: false, isReady: true, isScreen: false, score: 5 },
+        { connectionId: 'tv', name: 'TV', isHost: false, isReady: true, isScreen: true, score: 0 }
+      ],
+      state: 'Playing',
       gameType: 'Scatterbrain',
-      settings: { timerDurationSeconds: 60, letterMode: 0, boardSize: 4 },
+      settings: { timerDurationSeconds: 60, letterMode: 0, totalRounds: 3 } as any,
       gameState: {},
-      gameData: {
-        phase: 0,
-        currentLetter: 'S',
-        categories: ['City', 'Food', 'Animal']
-      },
-      playerAnswers: {
-        'p1': ['Seattle', 'Soup', 'Snake']
-      },
+      gameData: { phase: 'Writing', currentLetter: 'S', categories: ['City', 'Food', 'Animal'], ...gameData },
+      playerAnswers: { p1: ['Seattle', 'Soup', ''] },
       roundNumber: 1,
       isPaused: false,
       nextGameVotes: {},
       roundScores: {},
       undoSettings: { allowVoting: true, hostOnly: false },
-      currentVote: null
+      currentVote: null,
+      ...overrides
     };
   }
 
+  function setRoom(room: Room) {
+    const previous = component.room;
+    component.room = room;
+    component.ngOnChanges({ room: { previousValue: previous, currentValue: room, firstChange: false, isFirstChange: () => false } });
+    fixture.detectChanges();
+  }
+
   beforeEach(async () => {
-    signalRMock = {
-      submitAnswers: jasmine.createSpy('submitAnswers'),
-      sendGameAction: jasmine.createSpy('sendGameAction'),
-      pauseGame: jasmine.createSpy('pauseGame').and.resolveTo(),
-      resumeGame: jasmine.createSpy('resumeGame').and.resolveTo(),
-      endRound: jasmine.createSpy('endRound').and.resolveTo()
-    };
+    signalRMock = jasmine.createSpyObj('SignalRService', ['submitAnswers', 'sendGameAction']);
 
     await TestBed.configureTestingModule({
-      imports: [ScatterbrainHandComponent, FormsModule],
+      imports: [ScatterbrainHandComponent],
       providers: [
-        { provide: SignalRService, useValue: signalRMock }
+        { provide: SignalRService, useValue: signalRMock },
+        GameChromeService
       ]
     }).compileComponents();
 
+    chrome = TestBed.inject(GameChromeService);
     fixture = TestBed.createComponent(ScatterbrainHandComponent);
     component = fixture.componentInstance;
-    component.room = createMockRoom();
+    component.room = createRoom();
     component.myConnectionId = 'p1';
+    component.isHost = true;
     fixture.detectChanges();
   });
 
-  it('should create ScatterbrainHandComponent', () => {
-    expect(component).toBeTruthy();
+  it('restores saved answers and publishes the rules, letter and round', () => {
+    expect(component.answers).toEqual(['Seattle', 'Soup', '']);
+    expect(component.saved).toBeTrue();
+    expect(chrome.rules()).not.toBeNull();
+    expect(chrome.status()).toBe('Letter S');
+    expect(chrome.progress()).toBe('Round 1 of 3');
+    expect(chrome.autoEndRound()).toBeTrue();
   });
 
-  it('should map phase numbers and names correctly', () => {
-    component.room!.gameData = { phase: 0 };
-    expect(component.phase).toBe('Writing');
+  it('saves the sheet a moment after typing stops, and only when it changed', fakeAsync(() => {
+    component.onAnswerChange(2, ' Snake ');
+    component.onAnswerChange(2, ' Snake  ');
+    tick(ScatterbrainHandComponent.SAVE_DELAY_MS);
+    expect(signalRMock.submitAnswers).toHaveBeenCalledOnceWith(['Seattle', 'Soup', 'Snake']);
 
-    component.room!.gameData = { phase: 1 };
-    expect(component.phase).toBe('Validation');
+    component.submitAnswers();
+    expect(signalRMock.submitAnswers).toHaveBeenCalledTimes(1);
+  }));
 
-    component.room!.gameData = { phase: 2 };
-    expect(component.phase).toBe('Result');
+  it('sends the sheet at the buzzer', () => {
+    const room = createRoom({ roundEndTime: new Date(Date.now() - 100).toISOString() });
+    setRoom(room);
+    component.answers[2] = 'Snake';
+    (component as any).watchClock();
+    expect(signalRMock.submitAnswers).toHaveBeenCalledOnceWith(['Seattle', 'Soup', 'Snake']);
   });
 
-  it('should re-initialize answers on round change in ngOnChanges', () => {
-    const prevRoom = createMockRoom();
-    const nextRoom: Room = {
-      ...createMockRoom(),
-      roundNumber: 2,
-      gameData: { phase: 0, currentLetter: 'A', categories: ['Car', 'Color'] },
-      playerAnswers: {}
+  it('starts a fresh sheet on a new round', () => {
+    setRoom(createRoom({ roundNumber: 2, playerAnswers: {} }, { currentLetter: 'B' }));
+    expect(component.answers).toEqual(['', '', '']);
+  });
+
+  it('lets the host move on to checking', () => {
+    component.startChecking();
+    expect(signalRMock.sendGameAction).toHaveBeenCalledWith('NEXT_PHASE', {});
+  });
+
+  describe('while checking', () => {
+    const results = {
+      p1: [{ points: 1, mark: 'Unique' }, { points: 0, mark: 'Duplicate' }, { points: 0, mark: 'Empty' }],
+      p2: [{ points: 0, mark: 'WrongLetter' }, { points: 0, mark: 'Duplicate' }, { points: 2, mark: 'Unique' }]
     };
 
-    component.room = nextRoom;
-    component.ngOnChanges({
-      room: {
-        currentValue: nextRoom,
-        previousValue: prevRoom,
-        firstChange: false,
-        isFirstChange: () => false
-      }
+    beforeEach(() => {
+      setRoom(createRoom({ playerAnswers: { p1: ['Seattle', 'Soup', ''], p2: ['Boston', 'soup', 'Silver Snake'] } }, { phase: 'Validation', results }));
     });
 
-    expect(component.answers.length).toBe(2);
-    expect(component.answers[0]).toBe('');
+    it('lists every writer but the Table for each category, with marks', () => {
+      const rows = component.rows(2);
+      expect(rows.map(r => r.name)).toEqual(['Ana', 'Ben']);
+      expect(rows[1]).toEqual(jasmine.objectContaining({ answer: 'Silver Snake', mark: 'Unique', points: 2 }));
+      expect(fixture.nativeElement.textContent).toContain('Wrong letter');
+      expect(chrome.autoEndRound()).toBeFalse();
+    });
+
+    it("challenges someone else's answer but never your own or a blank", () => {
+      const [mine, theirs] = component.rows(0);
+      expect(component.canChallenge(mine)).toBeFalse();
+      expect(component.canChallenge(theirs)).toBeTrue();
+      expect(component.canChallenge(component.rows(2)[0])).toBeFalse();
+
+      component.challengeWord(theirs, 0);
+      expect(signalRMock.sendGameAction).toHaveBeenCalledWith('CHALLENGE_WORD', { targetPlayerId: 'p2', categoryIndex: 0 });
+    });
+
+    it('lets the host strike an answer and score the round', () => {
+      component.toggleVeto(component.rows(0)[1], 0);
+      expect(signalRMock.sendGameAction).toHaveBeenCalledWith('TOGGLE_VETO', { targetPlayerId: 'p2', categoryIndex: 0 });
+
+      component.scoreRound();
+      expect(signalRMock.sendGameAction).toHaveBeenCalledWith('NEXT_PHASE', {});
+    });
+
+    it('does not let a player strike answers', () => {
+      component.isHost = false;
+      component.toggleVeto(component.rows(0)[1], 0);
+      component.scoreRound();
+      expect(signalRMock.sendGameAction).not.toHaveBeenCalled();
+    });
+
+    it('shows the vote and records yours', () => {
+      setRoom(createRoom({ playerAnswers: { p2: ['Boston'] } }, {
+        phase: 'Validation', results,
+        activeChallenge: { targetPlayerId: 'p2', categoryIndex: 0, challengerId: 'p1', votes: { p1: false } }
+      }));
+      expect(component.challengedAnswer).toBe('Boston');
+      expect(component.hasVoted()).toBeTrue();
+      expect(component.voteCount).toBe(1);
+      expect(component.voterCount).toBe(2);
+      expect(chrome.status()).toBe('Vote on "Boston"');
+
+      component.myConnectionId = 'p2';
+      expect(component.hasVoted()).toBeFalse();
+      component.voteChallenge(true);
+      expect(signalRMock.sendGameAction).toHaveBeenCalledWith('VOTE_WORD', { approve: true });
+
+      component.closeVote();
+      expect(signalRMock.sendGameAction).toHaveBeenCalledWith('RESOLVE_CHALLENGE', {});
+    });
+
+    it('holds scoring while a vote is open', () => {
+      setRoom(createRoom({}, { phase: 1, results, activeChallenge: { targetPlayerId: 'p2', categoryIndex: 0, challengerId: 'p1', votes: {} } }));
+      component.scoreRound();
+      expect(signalRMock.sendGameAction).not.toHaveBeenCalled();
+      const score = fixture.debugElement.queryAll(By.css('button')).find(b => b.nativeElement.textContent.includes('Score the round'));
+      expect(score?.nativeElement.disabled).toBeTrue();
+    });
+
+    it('stops saving once writing is over', () => {
+      component.answers[2] = 'Snail';
+      component.submitAnswers();
+      expect(signalRMock.submitAnswers).not.toHaveBeenCalled();
+    });
   });
 
-  it('should initialize answers from existing player answers if available', () => {
-    expect(component.answers.length).toBe(3);
-    expect(component.answers[0]).toBe('Seattle');
-  });
-
-  it('should submit answers via SignalRService', () => {
-    component.submitAnswers();
-    expect(signalRMock.submitAnswers).toHaveBeenCalledWith(['Seattle', 'Soup', 'Snake']);
-  });
-
-  it('should dispatch voteChallenge via SignalRService and check hasVoted', () => {
-    component.room!.gameData = {
-      activeChallenge: {
-        votes: { 'p1': true }
-      }
-    };
-    expect(component.hasVoted()).toBeTrue();
-
-    component.voteChallenge(true);
-    expect(signalRMock.sendGameAction).toHaveBeenCalledWith('VOTE_WORD', { approve: true });
-  });
-
-  it('should allow host actions when isHost is true', () => {
-    component.isHost = true;
-    component.pauseGame();
-    expect(signalRMock.pauseGame).toHaveBeenCalled();
-
-    component.resumeGame();
-    expect(signalRMock.resumeGame).toHaveBeenCalled();
-
-    component.endRound();
-    expect(signalRMock.endRound).toHaveBeenCalled();
-  });
-
-  it('handles rejected room controls without unhandled promises', async () => {
-    const failure = new Error('Disconnected');
-    const log = spyOn(console, 'error');
-    component.room = { code: 'TEST' } as any;
-    signalRMock.pauseGame = jasmine.createSpy('pauseGame').and.rejectWith(failure);
-    component.pauseGame();
-    signalRMock.resumeGame = jasmine.createSpy('resumeGame').and.rejectWith(failure);
-    component.resumeGame();
-    signalRMock.endRound = jasmine.createSpy('endRound').and.rejectWith(failure);
-    component.endRound();
-    await Promise.resolve();
-    expect(log).toHaveBeenCalledTimes(3);
-    expect(log).toHaveBeenCalledWith(failure);
+  it('shows your round score, place and answers on the results', () => {
+    setRoom(createRoom({ roundScores: { p1: 4, p2: 1 } }, {
+      phase: 'Result',
+      results: { p1: [{ points: 4, mark: 'Unique' }, { points: 0, mark: 'Vetoed' }, { points: 0, mark: 'Empty' }] }
+    }));
+    expect(component.myRoundScore).toBe(4);
+    expect(component.myPlace).toBe(2);
+    expect(component.standings.map(s => s.name)).toEqual(['Ben', 'Ana']);
+    expect(component.myRow(1)?.mark).toBe('Vetoed');
+    expect(fixture.nativeElement.textContent).toContain('+4');
   });
 });

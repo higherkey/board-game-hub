@@ -105,10 +105,14 @@ public class RoomLifecycleTests
         room.IsHostOverride = true;
         await service.StartGame(room.Code, new GameSettings { TotalRounds = 2 });
         Assert.Equal(1, room.RoundNumber);
+        // End round stops the writing and opens the answers for checking; ending it again scores the round.
+        await service.CalculateRoundScores(room.Code);
+        Assert.Equal(GameState.Playing, room.State);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.RoundResults, room.ResultPhase);
         await service.NextRound(room.Code);
         Assert.Equal(2, room.RoundNumber);
+        await service.CalculateRoundScores(room.Code);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
     }

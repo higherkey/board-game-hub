@@ -1,7 +1,53 @@
-.scatterbrain-hand-container {
-    max-width: 680px;
+:host {
+    display: block;
+    height: 100%;
 }
 
-.challenge-vote-box {
-    background-color: var(--bg-surface);
+.sb-letter-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.sb-letter {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 0.75rem;
+    display: grid;
+    place-items: center;
+    font-size: 2.25rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--bs-white, #fff);
+    background: var(--bs-primary);
+    flex-shrink: 0;
+}
+
+.sb-vote {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+
+.sb-me {
+    background: var(--bs-primary-bg-subtle);
+}
+
+.sb-challenged {
+    outline: 2px solid var(--bs-warning);
+    outline-offset: -2px;
+}
+
+.sb-footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--bs-body-bg);
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.fw-black {
+    font-weight: 900;
 }

@@ -725,6 +725,7 @@ public class GameServicesUnitTests
         var logger = new Mock<ILogger<ScatterbrainGameService>>();
         var service = new ScatterbrainGameService(logger.Object);
         var room = CreateTestRoom(GameType.Scatterbrain, 3);
+        room.Players[0].IsHost = true;
         room.Settings.TimerDurationSeconds = 60;
 
         await service.StartRound(room, room.Settings);
@@ -743,16 +744,16 @@ public class GameServicesUnitTests
         await service.HandleAction(room, new GameAction("SUBMIT_ANSWER", p2Answers), "conn_2");
         await service.HandleAction(room, new GameAction("SUBMIT_ANSWER", p3Answers), "conn_3");
 
-        // Toggle Veto
+        // Next Phase -> Validation
+        await service.HandleAction(room, new GameAction("NEXT_PHASE", null), "conn_1");
+        state.Phase.Should().Be(ScatterbrainPhase.Validation);
+
+        // Host veto while checking
         var vetoPayload = JsonDocument.Parse("{\"TargetPlayerId\": \"conn_3\", \"CategoryIndex\": 0}").RootElement;
         var vetoHandled = await service.HandleAction(room, new GameAction("TOGGLE_VETO", vetoPayload), "conn_1");
         vetoHandled.Should().BeTrue();
         state.Vetoes.Should().ContainKey("conn_3");
         state.Vetoes["conn_3"].Should().Contain(0);
-
-        // Next Phase -> Validation
-        await service.HandleAction(room, new GameAction("NEXT_PHASE", null), "conn_1");
-        state.Phase.Should().Be(ScatterbrainPhase.Validation);
 
         // Challenge word & Vote
         var challengePayload = JsonDocument.Parse("{\"TargetPlayerId\": \"conn_1\", \"CategoryIndex\": 2}").RootElement;
@@ -778,7 +779,8 @@ public class GameServicesUnitTests
 
         // conn_1 scored alliteration on "Sweet Strawberry" (2 pts)
         // Silver Snake was duplicate, Seattle was vetoed
-        room.RoundScores.Should().NotBeNull();
+        room.RoundScores["conn_1"].Should().Be(2);
+        room.RoundScores["conn_3"].Should().Be(2); // Salad, Sydney; Spider vetoed
 
         // Rebind player
         service.RebindPlayer(room, "conn_1", "new_sb_conn");

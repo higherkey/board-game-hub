@@ -1,75 +1,137 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ScatterbrainComponent } from './scatterbrain.component';
-import { SignalRService } from '../../../../services/signalr.service';
-import { FormsModule } from '@angular/forms';
+import { SignalRService, Room } from '../../../../services/signalr.service';
+import { GameChromeService } from '../../../game-room/services/game-chrome.service';
 
-describe('ScatterbrainComponent', () => {
-    let component: ScatterbrainComponent;
-    let fixture: ComponentFixture<ScatterbrainComponent>;
-    let mockSignalRService: any;
+describe('ScatterbrainComponent (Table)', () => {
+  let component: ScatterbrainComponent;
+  let fixture: ComponentFixture<ScatterbrainComponent>;
+  let signalRMock: jasmine.SpyObj<SignalRService>;
+  let chrome: GameChromeService;
 
-    beforeEach(async () => {
-        mockSignalRService = {
-            nextRound: jasmine.createSpy('nextRound'),
-            playAgain: jasmine.createSpy('playAgain'),
-            startGame: jasmine.createSpy('startGame'),
-            sendGameAction: jasmine.createSpy('sendGameAction')
-        };
+  function createRoom(gameData: any = {}, overrides: Partial<Room> = {}): Room {
+    return {
+      code: 'TEST',
+      players: [
+        { connectionId: 'tv', name: 'TV', isHost: true, isReady: true, isScreen: true, score: 0 },
+        { connectionId: 'p1', name: 'Ana', isHost: false, isReady: true, isScreen: false, score: 2 },
+        { connectionId: 'p2', name: 'Ben', isHost: false, isReady: true, isScreen: false, score: 0 }
+      ],
+      state: 'Playing',
+      gameType: 'Scatterbrain',
+      settings: { timerDurationSeconds: 60, letterMode: 0, totalRounds: 3 } as any,
+      gameState: {},
+      gameData: { phase: 'Writing', currentLetter: 'B', categories: ['Animal', 'Food'], ...gameData },
+      playerAnswers: { p1: ['Bear', ''], p2: ['Bison', 'Bread'] },
+      roundNumber: 2,
+      isPaused: false,
+      nextGameVotes: {},
+      roundScores: {},
+      undoSettings: { allowVoting: true, hostOnly: false },
+      currentVote: null,
+      ...overrides
+    };
+  }
 
-        await TestBed.configureTestingModule({
-            imports: [ScatterbrainComponent, FormsModule],
-            providers: [
-                { provide: SignalRService, useValue: mockSignalRService }
-            ]
-        })
-            .compileComponents();
+  function setRoom(room: Room) {
+    component.room = room;
+    component.ngOnChanges();
+    fixture.detectChanges();
+  }
 
-        fixture = TestBed.createComponent(ScatterbrainComponent);
-        component = fixture.componentInstance;
+  beforeEach(async () => {
+    signalRMock = jasmine.createSpyObj('SignalRService', ['sendGameAction']);
+    await TestBed.configureTestingModule({
+      imports: [ScatterbrainComponent],
+      providers: [{ provide: SignalRService, useValue: signalRMock }, GameChromeService]
+    }).compileComponents();
 
-        // Mock Input
-        component.room = {
-            code: 'TEST',
-            players: [],
-            state: 'Playing',
-            settings: { timerDurationSeconds: 60, letterMode: 0 },
-            gameType: 'Scatterbrain',
-            gameState: {},
-            gameData: { phase: 0, categories: [] },
-            roundNumber: 1,
-            isPaused: false,
-            roundScores: {},
-            nextGameVotes: {},
-            currentVote: null,
-            undoSettings: { allowVoting: true, hostOnly: false }
-        };
+    chrome = TestBed.inject(GameChromeService);
+    fixture = TestBed.createComponent(ScatterbrainComponent);
+    component = fixture.componentInstance;
+    component.room = createRoom();
+    component.myConnectionId = 'tv';
+    component.isHost = true;
+    component.isScreen = true;
+    fixture.detectChanges();
+  });
 
-        fixture.detectChanges();
+  it('shows the letter, the categories and how far each writer has got', () => {
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Animal');
+    expect(component.players.map(p => p.name)).toEqual(['Ana', 'Ben']);
+    expect(component.filled('p1')).toBe(1);
+    expect(component.filled('p2')).toBe(2);
+    expect(chrome.status()).toBe('Letter B');
+    expect(chrome.progress()).toBe('Round 2 of 3');
+    expect(chrome.rules()).not.toBeNull();
+  });
+
+  it('lets a host on the Table start checking', () => {
+    component.startChecking();
+    expect(signalRMock.sendGameAction).toHaveBeenCalledWith('NEXT_PHASE', {});
+  });
+
+  describe('while checking', () => {
+    const results = {
+      p1: [{ points: 0, mark: 'Vetoed' }, { points: 0, mark: 'Empty' }],
+      p2: [{ points: 1, mark: 'Unique' }, { points: 1, mark: 'Unique' }]
+    };
+
+    beforeEach(() => setRoom(createRoom({ phase: 'Validation', results })));
+
+    it('lays out every answer with its mark', () => {
+      expect(component.cell(0, 'p1')?.mark).toBe('Vetoed');
+      expect(component.cellClass(component.cell(0, 'p1'))).toBe('sb-out');
+      expect(component.cellClass(component.cell(0, 'p2'))).toBe('sb-unique');
+      expect(fixture.nativeElement.textContent).toContain('Thrown out');
     });
 
-    it('keeps internal validation continuation within the game', () => {
-        component.isHost = true;
-        component.room.gameData.phase = 'Validation';
-        component.nextPhase();
-        expect(mockSignalRService.sendGameAction).toHaveBeenCalledWith('NEXT_PHASE', {});
-        expect(mockSignalRService.nextRound).not.toHaveBeenCalled();
+    it('strikes answers for the host but skips blanks', () => {
+      component.toggleVeto('p2', 1);
+      component.toggleVeto('p1', 1);
+      expect(signalRMock.sendGameAction).toHaveBeenCalledOnceWith('TOGGLE_VETO', { targetPlayerId: 'p2', categoryIndex: 1 });
     });
 
-    for (const resultPhase of ['RoundResults', 'GameOver', null, undefined] as const) {
-        it('continues result phase ' + resultPhase + ' with its matching action', () => {
-            component.isHost = true;
-            component.room.state = 'Finished';
-            component.room.gameData.phase = 'Result';
-            component.room.resultPhase = resultPhase;
-            component.nextPhase();
-            const expected = resultPhase === 'RoundResults' ? mockSignalRService.nextRound
-                : resultPhase === 'GameOver' ? mockSignalRService.playAgain : mockSignalRService.startGame;
-            expect(expected).toHaveBeenCalled();
-            expect(mockSignalRService.sendGameAction).not.toHaveBeenCalled();
-        });
-    }
+    it('tallies an open vote and lets the host close it', () => {
+      setRoom(createRoom({ phase: 'Validation', results, activeChallenge: { targetPlayerId: 'p2', categoryIndex: 1, challengerId: 'p1', votes: { p1: false, p2: true } } }));
+      expect(component.challengedAnswer).toBe('Bread');
+      expect(component.keepVotes).toBe(1);
+      expect(component.rejectVotes).toBe(1);
+      expect(component.totalVoters).toBe(2);
+      expect(component.votePercentage).toBe(100);
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
+      component.scoreRound();
+      expect(signalRMock.sendGameAction).not.toHaveBeenCalled();
+      component.toggleVeto('p2', 1);
+      expect(signalRMock.sendGameAction).not.toHaveBeenCalled();
+
+      component.closeVote();
+      expect(signalRMock.sendGameAction).toHaveBeenCalledWith('RESOLVE_CHALLENGE', {});
     });
+
+    it('scores the round', () => {
+      component.scoreRound();
+      expect(signalRMock.sendGameAction).toHaveBeenCalledWith('NEXT_PHASE', {});
+    });
+
+    it('does nothing for a Table that is not the host', () => {
+      component.isHost = false;
+      component.toggleVeto('p2', 0);
+      component.scoreRound();
+      component.closeVote();
+      expect(signalRMock.sendGameAction).not.toHaveBeenCalled();
+    });
+  });
+
+  it('ranks the standings on the results', () => {
+    setRoom(createRoom({ phase: 'Result', results: {} }, { roundScores: { p1: 1, p2: 3 }, players: [
+      { connectionId: 'tv', name: 'TV', isHost: true, isReady: true, isScreen: true, score: 0 },
+      { connectionId: 'p1', name: 'Ana', isHost: false, isReady: true, isScreen: false, score: 3 },
+      { connectionId: 'p2', name: 'Ben', isHost: false, isReady: true, isScreen: false, score: 3 }
+    ] }));
+    expect(component.standings.map(s => s.name)).toEqual(['Ben', 'Ana']);
+    expect(fixture.nativeElement.textContent).toContain('Round 2 results');
+    expect(chrome.status()).toBe('Round results');
+  });
 });
