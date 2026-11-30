@@ -5,7 +5,7 @@ export type NomDeCodePhase = 'Setup' | 'ClueGiving' | 'Guessing' | 'GameOver';
 export interface NomDeCodeCard {
   id: number;
   word: string;
-  type: NomDeCodeCardType;
+  type: NomDeCodeCardType | null;
   isRevealed: boolean;
   /** The team that guessed it; null for cards shown only because the game ended. */
   revealedBy?: NomDeCodeTeam | null;

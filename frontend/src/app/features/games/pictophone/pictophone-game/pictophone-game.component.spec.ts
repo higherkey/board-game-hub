@@ -1,51 +1,75 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PictophoneGameComponent } from './pictophone-game.component';
 import { SignalRService } from '../../../../services/signalr.service';
+import { GameChromeService } from '../../../game-room/services/game-chrome.service';
+import { PictophoneState } from '../pictophone.models';
+import { pictophoneRoom, pictophoneState, revealState } from '../pictophone.testing';
 
 describe('PictophoneGameComponent', () => {
-    let component: PictophoneGameComponent;
     let fixture: ComponentFixture<PictophoneGameComponent>;
-    let mockSignalRService: any;
+    let signalR: { sendGameAction: jasmine.Spy };
+
+    function show(state: PictophoneState, endsAt?: string): HTMLElement {
+        fixture.componentRef.setInput('room', pictophoneRoom(state, true, endsAt));
+        fixture.detectChanges();
+        return fixture.nativeElement as HTMLElement;
+    }
 
     beforeEach(async () => {
-        mockSignalRService = {
-            getConnectionId: jasmine.createSpy('getConnectionId').and.returnValue('mock-id'),
-            // Add other mocked methods as needed
-        };
-
+        signalR = { sendGameAction: jasmine.createSpy('sendGameAction') };
         await TestBed.configureTestingModule({
             imports: [PictophoneGameComponent],
-            providers: [
-                { provide: SignalRService, useValue: mockSignalRService }
-            ]
-        })
-            .compileComponents();
-
+            providers: [GameChromeService, { provide: SignalRService, useValue: signalR }]
+        }).compileComponents();
         fixture = TestBed.createComponent(PictophoneGameComponent);
-        component = fixture.componentInstance;
-        fixture.detectChanges();
+        fixture.componentRef.setInput('myConnectionId', 'tv');
+        fixture.componentRef.setInput('isHost', true);
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
+    afterEach(() => fixture.destroy());
+
+    it('shows who has handed in their page and fills the room chrome', () => {
+        const el = show(pictophoneState({ pendingNextPhase: ['p2'] }));
+        expect(el.querySelector('.table-title')!.textContent).toContain('Draw it');
+        expect(el.querySelector('.table-count')!.textContent).toContain('1 of 3 handed in');
+        expect(el.querySelectorAll('.table-seats .is-done').length).toBe(1);
+        const chrome = TestBed.inject(GameChromeService);
+        expect(chrome.status()).toBe('Draw it');
+        expect(chrome.progress()).toBe('Page 2 of 3');
+        expect(chrome.rules()).not.toBeNull();
     });
 
-  it('handles rejected room controls without unhandled promises', async () => {
-    const failure = new Error('Disconnected');
-    const log = spyOn(console, 'error');
-    component.room = { code: 'TEST' } as any;
-    mockSignalRService.revealPictophoneNext = jasmine.createSpy('revealPictophoneNext').and.rejectWith(failure);
-    component.onRevealNext();
-    mockSignalRService.starPictophonePage = jasmine.createSpy('starPictophonePage').and.rejectWith(failure);
-    component.onStarPage({"bookIndex":0,"pageIndex":1});
-    mockSignalRService.pauseGame = jasmine.createSpy('pauseGame').and.rejectWith(failure);
-    component.pauseGame();
-    mockSignalRService.resumeGame = jasmine.createSpy('resumeGame').and.rejectWith(failure);
-    component.resumeGame();
-    mockSignalRService.forcePictophoneNext = jasmine.createSpy('forcePictophoneNext').and.rejectWith(failure);
-    component.forceNext();
-    await Promise.resolve();
-    expect(log).toHaveBeenCalledTimes(5);
-    expect(log).toHaveBeenCalledWith(failure);
-  });
+    it('lets the host move on without the rest', () => {
+        const el = show(pictophoneState());
+        (el.querySelector('.table-waiting button') as HTMLButtonElement).click();
+        expect(signalR.sendGameAction).toHaveBeenCalledWith('FORCE_NEXT_PHASE', null);
+    });
+
+    it('asks the server to hand in pages once the time and its grace are up', () => {
+        show(pictophoneState(), new Date(Date.now() - 10_000).toISOString());
+        fixture.componentInstance.tick();
+        expect(signalR.sendGameAction).toHaveBeenCalledWith('TICK', null);
+    });
+
+    it('shows the book on the TV with its author and no star button', () => {
+        const el = show(revealState({ showcasePageIndex: 1 }));
+        expect(el.querySelector('.results-title')!.textContent).toContain("Isaac's book");
+        expect(el.querySelector('.results-author')!.textContent).toContain('Drawn by Grandma');
+        expect(el.querySelector('.btn-star')).toBeNull();
+        (el.querySelector('.reveal-next-btn') as HTMLButtonElement).click();
+        expect(signalR.sendGameAction).toHaveBeenCalledWith('REVEAL_NEXT', null);
+    });
+
+    it('finishes from the last page and shows the favourite page', () => {
+        let el = show(revealState({ showcaseBookIndex: 2, showcasePageIndex: 2 }));
+        const finish = Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Finish game'))!;
+        finish.click();
+        expect(signalR.sendGameAction).toHaveBeenCalledWith('FINISH', null);
+
+        const over = revealState({ phase: 'GameOver', scores: { p1: 0, p2: 1, p3: 0 } });
+        over.books[0].pages[1].stars = ['p3'];
+        el = show(over);
+        expect(el.querySelector('.table-favourite-label')!.textContent).toContain('by Grandma');
+        expect(TestBed.inject(GameChromeService).ended()).toBeTrue();
+    });
 });

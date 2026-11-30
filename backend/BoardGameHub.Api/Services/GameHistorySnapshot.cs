@@ -11,6 +11,10 @@ public static class GameHistorySnapshot
     public static bool IsGameOver(Room room) =>
         room.State == GameState.Finished && room.ResultPhase == ResultPhase.GameOver;
 
+    public static bool IsBetweenRounds(Room room) =>
+        room.State == GameState.Finished && room.RoundNumber > 0 &&
+        RoomLifecyclePolicy.GetState(room).ResultPhase == ResultPhase.RoundResults;
+
     /// <summary>
     /// Copies the fields history needs. The caller must hold the room's StateLock,
     /// so the scores are the ones at the moment the game ended.

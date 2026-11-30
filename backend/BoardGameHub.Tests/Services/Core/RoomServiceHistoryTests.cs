@@ -113,6 +113,45 @@ public class RoomServiceHistoryTests
         _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LeavingBetweenRounds_RecordsTheGameAndScoresBeforeReset(bool viaGameSelection)
+    {
+        _plugins.Add(new FakeRoundGame());
+        var room = _sut.CreateRoom("a", "A", false, GameType.Scatterbrain);
+        room.Settings.TotalRounds = 3;
+        room.State = GameState.Playing;
+
+        await _sut.CalculateRoundScores(room.Code);
+        Assert.Equal(ResultPhase.RoundResults, room.ResultPhase);
+        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Never);
+
+        if (viaGameSelection)
+            await _sut.SetGameType(room.Code, GameType.None);
+        else
+            await _sut.EndGame(room.Code);
+
+        await _sut.SetGameType(room.Code, GameType.None);
+        Assert.Equal(GameState.Lobby, room.State);
+        Assert.Equal(GameType.None, room.GameType);
+        _history.Verify(h => h.RecordGameSession(It.Is<Room>(s =>
+            s.Code == room.Code && s.GameType == GameType.Scatterbrain && s.Players.Single().Score == 10)), Times.Once);
+        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task LeavingFinalResults_DoesNotRecordGameAgain()
+    {
+        var room = _sut.CreateRoom("a", "A", false, GameType.Scatterbrain);
+        room.State = GameState.Playing;
+        await _sut.EndGame(room.Code);
+        await _sut.SetGameType(room.Code, GameType.None);
+
+        Assert.Equal(GameState.Lobby, room.State);
+        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
+    }
+
     [Fact]
     public async Task RecordFailure_IsLoggedNotThrown()
     {

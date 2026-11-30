@@ -10,195 +10,355 @@ namespace BoardGameHub.Tests.Services.Games;
 
 public class DeepfakeGameServiceTests
 {
+    private const string Stroke = "0.1,0.2;0.3,0.4;0.5,0.6";
     private readonly DeepfakeGameService _sut;
 
     public DeepfakeGameServiceTests()
     {
-        _sut = new DeepfakeGameService(new Mock<ILogger<DeepfakeGameService>>().Object);
+        _sut = new DeepfakeGameService(new Mock<ILogger<DeepfakeGameService>>().Object, new Random(11));
+    }
+
+    private async Task<Room> Start(int players = 4, bool table = true, int round = 1)
+    {
+        var room = new Room { Code = "DEEP", State = GameState.Playing, GameType = GameType.Deepfake, RoundNumber = round };
+        if (table) room.Players.Add(new Player { ConnectionId = "screen", Name = "Table", IsScreen = true });
+        for (var i = 1; i <= players; i++)
+            room.Players.Add(new Player { ConnectionId = $"p{i}", Name = $"Player {i}", IsHost = i == 1 });
+        await _sut.StartRound(room, room.Settings);
+        return room;
+    }
+
+    private static DeepfakeState State(Room room) => (DeepfakeState)room.GameData!;
+
+    private Task<bool> Act(Room room, string type, string id, object? payload = null) =>
+        _sut.HandleAction(room, new GameAction(type, JsonSerializer.SerializeToElement(payload ?? new { })), id);
+
+    private async Task DrawAll(Room room)
+    {
+        var state = State(room);
+        while (state.Phase == DeepfakePhase.Drawing)
+            (await Act(room, "SUBMIT_STROKE", state.CurrentDrawerId, new { pathData = Stroke })).Should().BeTrue();
+    }
+
+    /// <summary>Every artist votes for <paramref name="suspect"/>; the suspect votes for someone else.</summary>
+    private async Task VoteFor(Room room, string suspect)
+    {
+        var state = State(room);
+        foreach (var voter in state.PlayerOrder.ToList())
+        {
+            var accused = voter == suspect ? state.PlayerOrder.First(id => id != suspect) : suspect;
+            (await Act(room, "SUBMIT_VOTE", voter, new { accusedId = accused })).Should().BeTrue();
+        }
     }
 
     [Fact]
-    public async Task StartRound_ShouldAssignFakerAndPrompt()
+    public async Task StartRound_SeatsHandsOnly_WithCategoryWordColoursAndAnAi()
     {
-        var room = new Room
-        {
-            Players = new List<Player>
-            {
-                new Player { ConnectionId = "p1" },
-                new Player { ConnectionId = "p2" }
-            }
-        };
-        await _sut.StartRound(room, new GameSettings());
+        var room = await Start(players: 4);
+        var state = State(room);
 
-        var state = room.GameData as DeepfakeState;
-        state.Should().NotBeNull();
-        state!.Prompt.Should().NotBeNullOrEmpty();
-        state.AiConnectionId.Should().NotBeNullOrEmpty();
-        room.Players.Select(p => p.ConnectionId).Should().Contain(state.AiConnectionId);
+        state.PlayerOrder.Should().BeEquivalentTo(new[] { "p1", "p2", "p3", "p4" });
+        state.PlayerOrder.Should().NotContain("screen");
         state.Phase.Should().Be(DeepfakePhase.Drawing);
+        state.Category.Should().NotBeNullOrWhiteSpace();
+        DeepfakeGameService.Prompts.Single(p => p.Category == state.Category).Words.Should().Contain(state.Prompt);
+        state.PlayerOrder.Should().Contain(state.AiConnectionId);
+        state.Colors.Values.Should().OnlyHaveUniqueItems();
+        state.Names["p2"].Should().Be("Player 2");
+        state.TotalRounds.Should().Be(DeepfakeGameService.Laps);
+        state.CurrentDrawerId.Should().Be(state.PlayerOrder[0]);
+        room.Settings.TimerDurationSeconds.Should().Be(0);
     }
 
     [Fact]
-    public void SubmitStroke_ShouldAdvanceTurn_AndEnforceOrder()
+    public void DrawingOrder_NeverLetsTheAiDrawFirst_AndRotatesEachRound()
     {
-        var room = new Room
-        {
-            Players = new List<Player> { new Player { ConnectionId = "p1" }, new Player { ConnectionId = "p2" } }
-        };
-        var state = new DeepfakeState
-        {
-            PlayerOrder = new List<string> { "p1", "p2" }, // P1 then P2
-            CurrentTurnIndex = 0,
-            Phase = DeepfakePhase.Drawing,
-            TotalRounds = 1 
-            // TotalRounds is 2 by default, so 1 cycle is half way
-        };
-        room.GameData = state;
-
-        // Act - Wrong Player
-        bool wrongTurn = _sut.SubmitStroke(room, "p2", "path", "red");
-        wrongTurn.Should().BeFalse();
-
-        // Act - Correct Player
-        bool correctTurn = _sut.SubmitStroke(room, "p1", "path", "red");
-        correctTurn.Should().BeTrue();
-        state.CurrentTurnIndex.Should().Be(1);
-        state.Strokes.Should().HaveCount(1);
+        var seats = new List<string> { "a", "b", "c", "d" };
+        DeepfakeGameService.DrawingOrder(seats, "a", 1).Should().Equal("b", "a", "c", "d");
+        DeepfakeGameService.DrawingOrder(seats, "z", 2).Should().Equal("b", "c", "d", "a");
+        DeepfakeGameService.DrawingOrder(seats, "c", 3).Should().Equal("d", "c", "a", "b");
     }
 
     [Fact]
-    public void SubmitStroke_ShouldTransitionToVoting_WhenRoundsComplete()
+    public async Task StartRound_DoesNotPickTheSameAiTwiceInARow()
     {
-        var room = new Room { Players = new List<Player> { new Player { ConnectionId = "p1" } } };
-        var state = new DeepfakeState
+        var room = await Start(players: 3);
+        for (var round = 2; round < 12; round++)
         {
-            PlayerOrder = new List<string> { "p1" },
-            CurrentTurnIndex = 0,
-            TotalRounds = 1
-        };
-        room.GameData = state;
+            var previous = State(room).AiConnectionId;
+            room.RoundNumber = round;
+            await _sut.StartRound(room, room.Settings);
+            State(room).AiConnectionId.Should().NotBe(previous);
+        }
+    }
 
-        _sut.SubmitStroke(room, "p1", "path", "red");
+    [Fact]
+    public async Task Strokes_GoInTurnOrder_TwoLapsThenVoting()
+    {
+        var room = await Start(players: 3);
+        var state = State(room);
+        var first = state.CurrentDrawerId;
+        var second = state.PlayerOrder[1];
 
+        (await Act(room, "SUBMIT_STROKE", second, new { pathData = Stroke })).Should().BeFalse();
+        (await Act(room, "SUBMIT_STROKE", "screen", new { pathData = Stroke })).Should().BeFalse();
+        (await Act(room, "SUBMIT_STROKE", first, new { pathData = Stroke })).Should().BeTrue();
+        state.CurrentDrawerId.Should().Be(second);
+        state.Strokes.Single().OwnerId.Should().Be(first);
+        state.Strokes.Single().Color.Should().Be(state.Colors[first]);
+
+        await DrawAll(room);
+        state.Strokes.Should().HaveCount(6);
         state.Phase.Should().Be(DeepfakePhase.Voting);
+        state.CurrentDrawerId.Should().BeEmpty();
+        (await Act(room, "SUBMIT_STROKE", first, new { pathData = Stroke })).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("0.5,0.5")]
+    [InlineData("0.1,0.1;banana")]
+    [InlineData("0.1,0.1;NaN,0.2")]
+    [InlineData("1;2;3")]
+    public async Task SubmitStroke_RejectsUnusablePaths(string path)
+    {
+        var room = await Start();
+        var state = State(room);
+        (await Act(room, "SUBMIT_STROKE", state.CurrentDrawerId, new { pathData = path })).Should().BeFalse();
+        state.Strokes.Should().BeEmpty();
     }
 
     [Fact]
-    public void SubmitVote_ShouldDetermineResult_WhenAllVoted()
+    public void NormalizePath_ClampsToTheCanvas_AndCapsPoints()
     {
-        var room = new Room
-        {
-            Players = new List<Player> { new Player { ConnectionId = "p1" }, new Player { ConnectionId = "p2" }, new Player { ConnectionId = "ai" } }
-        };
-        var state = new DeepfakeState
-        {
-            Phase = DeepfakePhase.Voting,
-            AiConnectionId = "ai"
-        };
-        room.GameData = state;
+        DeepfakeGameService.NormalizePath("-1,0.5;0.123456,2").Should().Be("0,0.5;0.1235,1");
+        var huge = string.Join(';', Enumerable.Range(0, 2000).Select(_ => "0.5,0.5"));
+        DeepfakeGameService.NormalizePath(huge)!.Split(';').Should().HaveCount(DeepfakeGameService.MaxStrokePoints);
+    }
 
-        // Act - Votes (2 vs 1)
-        _sut.SubmitVote(room, "p1", "ai");
-        _sut.SubmitVote(room, "p2", "ai");
-        _sut.SubmitVote(room, "ai", "p1");
+    [Fact]
+    public async Task Votes_CannotBeForYourselfOrSomeoneOutsideTheRound()
+    {
+        var room = await Start();
+        await DrawAll(room);
+        (await Act(room, "SUBMIT_VOTE", "p1", new { accusedId = "p1" })).Should().BeFalse();
+        (await Act(room, "SUBMIT_VOTE", "p1", new { accusedId = "screen" })).Should().BeFalse();
+        (await Act(room, "SUBMIT_VOTE", "screen", new { accusedId = "p1" })).Should().BeFalse();
+        (await Act(room, "SUBMIT_VOTE", "p1", new { accusedId = "p2" })).Should().BeTrue();
+        State(room).Phase.Should().Be(DeepfakePhase.Voting);
+    }
 
-        // Assert
+    [Fact]
+    public async Task CatchingTheAi_GivesItAGuess_AndAMissScoresTheArtists()
+    {
+        var room = await Start(players: 4);
+        var state = State(room);
+        await DrawAll(room);
+        await VoteFor(room, state.AiConnectionId);
+
+        state.Phase.Should().Be(DeepfakePhase.Guessing);
+        state.AccusedId.Should().Be(state.AiConnectionId);
         state.AiCaught.Should().BeTrue();
-        // Phase stays Voting? Or expects AI Guess?
-        // Logic: if (state.AiCaught) -> State.AiCaught = true.
-        // It does NOT transition to Results immediately if caught.
-        // Because AI gets a guess.
-        state.Phase.Should().Be(DeepfakePhase.Voting); 
-    }
 
-    [Fact]
-    public void SubmitAiGuess_ShouldWin_IfCorrect()
-    {
-        var room = new Room { Players = new List<Player> { new Player { ConnectionId = "ai" } } };
-        var state = new DeepfakeState
-        {
-            AiConnectionId = "ai",
-            AiCaught = true,
-            Prompt = "Giraffe"
-        };
-        room.GameData = state;
+        var artist = state.PlayerOrder.First(id => id != state.AiConnectionId);
+        (await Act(room, "SUBMIT_AI_GUESS", artist, new { guess = state.Prompt })).Should().BeFalse();
+        (await Act(room, "SUBMIT_AI_GUESS", state.AiConnectionId, new { guess = "definitely not it" })).Should().BeTrue();
 
-        // Act
-        bool result = _sut.SubmitAiGuess(room, "ai", "Giraffe");
-
-        // Assert
-        result.Should().BeTrue();
-        state.AiWon.Should().BeTrue();
         state.Phase.Should().Be(DeepfakePhase.Results);
+        state.Outcome.Should().Be(DeepfakeOutcome.Caught);
+        state.AiWon.Should().BeFalse();
+        foreach (var id in state.PlayerOrder.Where(id => id != state.AiConnectionId))
+        {
+            room.RoundScores[id].Should().Be(DeepfakeGameService.ArtistPoints);
+            room.Players.Single(p => p.ConnectionId == id).Score.Should().Be(DeepfakeGameService.ArtistPoints);
+        }
+        room.RoundScores[state.AiConnectionId].Should().Be(0);
     }
 
     [Fact]
-    public async Task EndRound_ShouldSetStateToFinished()
+    public async Task ACaughtAi_ThatNamesTheWord_StealsTheWin()
     {
-        var room = new Room { GameData = new DeepfakeState() };
+        var room = await Start(players: 4);
+        var state = State(room);
+        await DrawAll(room);
+        await VoteFor(room, state.AiConnectionId);
+
+        (await Act(room, "SUBMIT_AI_GUESS", state.AiConnectionId, new { guess = "  the " + state.Prompt.ToUpperInvariant() + "! " })).Should().BeTrue();
+
+        state.Outcome.Should().Be(DeepfakeOutcome.Guessed);
+        state.AiWon.Should().BeTrue();
+        room.RoundScores[state.AiConnectionId].Should().Be(DeepfakeGameService.AiPoints);
+        room.Players.Single(p => p.ConnectionId == state.AiConnectionId).Score.Should().Be(DeepfakeGameService.AiPoints);
+    }
+
+    [Fact]
+    public async Task VotingTheWrongPlayer_LetsTheAiEscape()
+    {
+        var room = await Start(players: 4);
+        var state = State(room);
+        await DrawAll(room);
+        var innocent = state.PlayerOrder.First(id => id != state.AiConnectionId);
+        await VoteFor(room, innocent);
+
+        state.Phase.Should().Be(DeepfakePhase.Results);
+        state.Outcome.Should().Be(DeepfakeOutcome.Escaped);
+        state.AccusedId.Should().Be(innocent);
+        room.RoundScores[state.AiConnectionId].Should().Be(DeepfakeGameService.AiPoints);
+        room.RoundScores[innocent].Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ATiedVote_LetsTheAiEscape()
+    {
+        var room = await Start(players: 4);
+        var state = State(room);
+        await DrawAll(room);
+        var ai = state.AiConnectionId;
+        var others = state.PlayerOrder.Where(id => id != ai).ToList();
+        // Two votes for the AI, two for one artist.
+        await Act(room, "SUBMIT_VOTE", others[0], new { accusedId = ai });
+        await Act(room, "SUBMIT_VOTE", others[1], new { accusedId = ai });
+        await Act(room, "SUBMIT_VOTE", others[2], new { accusedId = others[0] });
+        await Act(room, "SUBMIT_VOTE", ai, new { accusedId = others[0] });
+
+        state.AccusedId.Should().BeEmpty();
+        state.Outcome.Should().Be(DeepfakeOutcome.Escaped);
+        state.AiWon.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Ice Cream", "ice-cream", true)]
+    [InlineData("Penguin", "penguins", true)]
+    [InlineData("Hot Air Balloon", "a hot air balloon", true)]
+    [InlineData("Pizza", "piza", false)]
+    [InlineData("Owl", "", false)]
+    public void GuessMatches_IsForgivingAboutFormatting(string prompt, string guess, bool expected)
+    {
+        DeepfakeGameService.GuessMatches(guess, prompt).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task PointsAreOnlyAwardedOnce_AndCarryOverBetweenRounds()
+    {
+        var room = await Start(players: 3);
+        var state = State(room);
+        await DrawAll(room);
+        var innocent = state.PlayerOrder.First(id => id != state.AiConnectionId);
+        await VoteFor(room, innocent);
+        var ai = state.AiConnectionId;
+
+        await _sut.CalculateScores(room);
+        await _sut.EndRound(room);
+        room.Players.Single(p => p.ConnectionId == ai).Score.Should().Be(DeepfakeGameService.AiPoints);
+
+        room.RoundNumber = 2;
+        room.State = GameState.Playing;
+        await _sut.StartRound(room, room.Settings);
+        room.Players.Single(p => p.ConnectionId == ai).Score.Should().Be(DeepfakeGameService.AiPoints);
+        State(room).RoundPoints.Values.Should().AllBeEquivalentTo(0);
+    }
+
+    [Fact]
+    public async Task EndRound_EarlySettlesTheRoundWithNoPoints()
+    {
+        var room = await Start();
         await _sut.EndRound(room);
         room.State.Should().Be(GameState.Finished);
+        State(room).Phase.Should().Be(DeepfakePhase.Results);
+        State(room).Outcome.Should().Be(DeepfakeOutcome.Abandoned);
+        room.Players.Should().OnlyContain(p => p.Score == 0);
     }
 
     [Fact]
-    public async Task HandleAction_SubmitStroke_ShouldUpdateStrokes()
+    public async Task Skip_OnlyTheHostOrTable_AndOnlyPastSomeoneWhoDroppedOut()
     {
-        var player = new Player { ConnectionId = "p1" };
-        var state = new DeepfakeState
-        {
-            PlayerOrder = new List<string> { "p1" },
-            CurrentTurnIndex = 0,
-            Phase = DeepfakePhase.Drawing,
-            TotalRounds = 1
-        };
-        var room = new Room { Players = new List<Player> { player }, GameData = state };
-        var payload = JsonSerializer.SerializeToElement(new { pathData = "M 0 0 L 10 10", color = "red" });
-        var action = new GameAction("SUBMIT_STROKE", payload);
+        var room = await Start(players: 4);
+        var state = State(room);
+        var drawer = state.CurrentDrawerId;
+        var notHost = room.Players.First(p => !p.IsScreen && !p.IsHost && p.ConnectionId != drawer).ConnectionId;
 
-        var result = await _sut.HandleAction(room, action, "p1");
-
-        result.Should().BeTrue();
-        state.Strokes.Should().HaveCount(1);
+        (await Act(room, "SKIP", "screen")).Should().BeFalse(); // the drawer is still here
+        room.Players.Single(p => p.ConnectionId == drawer).IsConnected = false;
+        (await Act(room, "SKIP", notHost)).Should().BeFalse();
+        (await Act(room, "SKIP", "screen")).Should().BeTrue();
+        state.CurrentDrawerId.Should().NotBe(drawer);
+        state.Strokes.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task HandleAction_SubmitVote_ShouldProcessVote()
+    public async Task Skip_ClosesAVoteThatWaitsOnADisconnectedPlayer()
     {
-        var player = new Player { ConnectionId = "p1" };
-        var aiPlayer = new Player { ConnectionId = "ai" };
-        var state = new DeepfakeState
-        {
-            Phase = DeepfakePhase.Voting,
-            AiConnectionId = "ai"
-        };
-        var room = new Room { Players = new List<Player> { player, aiPlayer }, GameData = state };
-        var payload = JsonSerializer.SerializeToElement(new { accusedId = "ai" });
-        var action = new GameAction("SUBMIT_VOTE", payload);
+        var room = await Start(players: 4);
+        var state = State(room);
+        await DrawAll(room);
+        var ai = state.AiConnectionId;
+        var absent = state.PlayerOrder.First(id => id != ai && id != "p1");
+        foreach (var voter in state.PlayerOrder.Where(id => id != absent))
+            await Act(room, "SUBMIT_VOTE", voter, new { accusedId = voter == ai ? absent : ai });
+        state.Phase.Should().Be(DeepfakePhase.Voting);
 
-        var result = await _sut.HandleAction(room, action, "p1");
-
-        result.Should().BeTrue();
-        state.Votes.Should().ContainKey("p1").And.ContainValue("ai");
+        (await Act(room, "SKIP", "p1")).Should().BeFalse();
+        room.Players.Single(p => p.ConnectionId == absent).IsConnected = false;
+        (await Act(room, "SKIP", "p1")).Should().BeTrue();
+        state.Phase.Should().Be(DeepfakePhase.Guessing);
     }
 
     [Fact]
-    public async Task HandleAction_SubmitAiGuess_ShouldProcessGuess()
+    public async Task APlayerWhoLeaves_IsDroppedFromTheOrder_AndTheTurnMovesOn()
     {
-        var aiPlayer = new Player { ConnectionId = "ai" };
-        var state = new DeepfakeState
-        {
-            AiConnectionId = "ai",
-            AiCaught = true,
-            Prompt = "Giraffe"
-        };
-        var room = new Room { Players = new List<Player> { aiPlayer }, GameData = state };
-        var payload = JsonSerializer.SerializeToElement(new { guess = "Giraffe" });
-        var action = new GameAction("SUBMIT_AI_GUESS", payload);
+        var room = await Start(players: 4);
+        var state = State(room);
+        var leaver = state.PlayerOrder.First(id => id != state.AiConnectionId);
+        // Make the leaver the current drawer.
+        while (state.CurrentDrawerId != leaver)
+            await Act(room, "SUBMIT_STROKE", state.CurrentDrawerId, new { pathData = Stroke });
+        var seat = state.SeatIndex;
+        var next = state.PlayerOrder[(seat + 1) % state.PlayerOrder.Count];
+        var before = state.Strokes.Count;
 
-        var result = await _sut.HandleAction(room, action, "ai");
+        room.Players.RemoveAll(p => p.ConnectionId == leaver);
+        (await Act(room, "SUBMIT_STROKE", next, new { pathData = Stroke })).Should().BeTrue();
+        state.PlayerOrder.Should().NotContain(leaver);
+        state.Strokes.Should().HaveCount(before + 1);
+        state.Strokes[^1].OwnerId.Should().Be(next);
+    }
 
-        result.Should().BeTrue();
-        state.AiWon.Should().BeTrue();
+    [Fact]
+    public async Task TheAiLeaving_CallsOffTheRound()
+    {
+        var room = await Start(players: 4);
+        var state = State(room);
+        room.Players.RemoveAll(p => p.ConnectionId == state.AiConnectionId);
+
+        (await Act(room, "SUBMIT_STROKE", state.CurrentDrawerId, new { pathData = Stroke })).Should().BeTrue();
         state.Phase.Should().Be(DeepfakePhase.Results);
+        state.Outcome.Should().Be(DeepfakeOutcome.Abandoned);
+        room.Players.Should().OnlyContain(p => p.Score == 0);
+    }
+
+    [Fact]
+    public async Task HandleAction_IgnoresActionsOutsidePlay()
+    {
+        var room = await Start();
+        room.State = GameState.Finished;
+        (await Act(room, "SUBMIT_STROKE", State(room).CurrentDrawerId, new { pathData = Stroke })).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RebindPlayer_MovesEverythingToTheNewConnection()
+    {
+        var room = await Start(players: 3);
+        var state = State(room);
+        var ai = state.AiConnectionId;
+        var drawer = state.CurrentDrawerId;
+
+        _sut.RebindPlayer(room, ai, "ai-new");
+        state.AiConnectionId.Should().Be("ai-new");
+        state.PlayerOrder.Should().Contain("ai-new");
+        state.Colors.Should().ContainKey("ai-new");
+        state.Names.Should().ContainKey("ai-new");
+
+        _sut.RebindPlayer(room, drawer, "drawer-new");
+        state.CurrentDrawerId.Should().Be(drawer == ai ? "ai-new" : "drawer-new");
     }
 }

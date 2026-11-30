@@ -1,0 +1,39 @@
+.pictophone-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.pictophone-rules-steps {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.pictophone-rules-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0.5rem 0 0;
+}
+
+.pictophone-rules-list {
+    margin: 0;
+}
+
+.pictophone-rules-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.1));
+
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+}
+
+.pictophone-rules-note {
+    margin: 0;
+    color: var(--bs-secondary-color, #6c757d);
+}

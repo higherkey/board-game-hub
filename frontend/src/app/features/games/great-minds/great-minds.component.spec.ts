@@ -194,7 +194,7 @@ describe('Great Minds models', () => {
 
   it('builds seats with cards left, readiness and Sync votes', () => {
     const seats = seatsFor({
-      playerOrder: ['a', 'b'], names: { a: 'Ada' }, playerHands: { a: [1, 2] }, readyIds: ['a'],
+      playerOrder: ['a', 'b'], names: { a: 'Ada' }, playerHands: {}, playerHandCounts: { a: 2, b: 0 }, readyIds: ['a'],
       syncProposal: { proposedBy: 'b', agreed: ['b'] }
     } as unknown as GreatMindsState, 'b');
     expect(seats).toEqual([

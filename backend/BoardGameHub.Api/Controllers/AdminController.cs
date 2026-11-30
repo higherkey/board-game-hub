@@ -105,7 +105,7 @@ public class AdminController : ControllerBase
         var room = await _roomService.StartGame(code);
         if (room == null) return NotFound();
 
-        await _gameHub.Clients.Group(code.ToUpper()).SendAsync("GameStarted", room);
+        await RoomClientState.BroadcastAsync(_gameHub.Clients, room, "GameStarted");
         return Ok();
     }
 

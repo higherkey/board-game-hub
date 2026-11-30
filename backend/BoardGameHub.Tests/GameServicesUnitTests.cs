@@ -55,9 +55,9 @@ public class GameServicesUnitTests
         state.Should().NotBeNull();
         state!.Slots.Should().NotBeEmpty();
 
-        var writerSlot = state.SlotOwners.First();
-        var writerConnId = writerSlot.Value;
-        var slotId = writerSlot.Key;
+        var slot = state.Slots.First();
+        var writerConnId = slot.OwnerId;
+        var slotId = slot.Id;
 
         // Valid submission
         var actionPayload = JsonDocument.Parse($"{{\"slotId\": {slotId}, \"value\": \"Sunny\"}}").RootElement;
@@ -70,14 +70,14 @@ public class GameServicesUnitTests
         var invalidHandled = await service.HandleAction(room, new GameAction("SUBMIT_SLOT", invalidPayload), writerConnId);
         invalidHandled.Should().BeFalse();
 
-        // End round
+        // End round: writing closes and the story goes on air; the stories decide when the game ends.
         await service.EndRound(room);
-        room.State.Should().Be(GameState.Finished);
+        state.Phase.Should().Be(BreakingNewsPhase.Broadcast);
         room.RoundScores.Should().NotBeNull();
 
         // Rebind player
         service.RebindPlayer(room, writerConnId, "new_writer_conn");
-        state.SlotOwners[slotId].Should().Be("new_writer_conn");
+        state.Slots[slotId].OwnerId.Should().Be("new_writer_conn");
     }
 
     [Fact]
@@ -101,16 +101,19 @@ public class GameServicesUnitTests
 
         // Submit draft
         var draftPayload = JsonDocument.Parse("{\"content\": \"Draft text...\"}").RootElement;
+        // A player who has handed in their page has no draft to keep, and drafts never broadcast.
         var handledDraft = await service.HandleAction(room, new GameAction("SUBMIT_DRAFT", draftPayload), "conn_1");
-        handledDraft.Should().BeTrue();
+        handledDraft.Should().BeFalse();
 
         // Calculate scores
         await service.CalculateScores(room);
         room.RoundScores.Should().ContainKey("conn_1");
 
-        // End round
+        // Ending the round early goes straight to the books, and ending it again ends the game
         await service.EndRound(room);
-        room.State.Should().Be(GameState.Finished);
+        state.Phase.Should().Be(PictophonePhase.Reveal);
+        await service.EndRound(room);
+        state.Phase.Should().Be(PictophonePhase.GameOver);
 
         // Rebind player
         service.RebindPlayer(room, "conn_1", "rebound_conn_1");
@@ -488,85 +491,47 @@ public class GameServicesUnitTests
         var logger = new Mock<ILogger<DeepfakeGameService>>();
         var service = new DeepfakeGameService(logger.Object);
         var room = CreateTestRoom(GameType.Deepfake, 3);
-        var settings = new GameSettings();
 
-        await service.StartRound(room, settings);
+        await service.StartRound(room, new GameSettings());
         var state = room.GameData as DeepfakeState;
         state.Should().NotBeNull();
         state!.Phase.Should().Be(DeepfakePhase.Drawing);
         state.Prompt.Should().NotBeNullOrWhiteSpace();
+        state.Category.Should().NotBeNullOrWhiteSpace();
 
-        // Force known AI player and turn order
-        state.AiConnectionId = "conn_3";
-        state.PlayerOrder = new List<string> { "conn_1", "conn_2", "conn_3" };
-        state.CurrentTurnIndex = 0;
-        state.TotalRounds = 1;
-
-        // Stroke submissions for turn progression
-        var strokePayload1 = JsonDocument.Parse("{\"pathData\": \"M 0 0 L 10 10\", \"color\": \"#ff0000\"}").RootElement;
-        var res1 = await service.HandleAction(room, new GameAction("SUBMIT_STROKE", strokePayload1), "conn_1");
-        res1.Should().BeTrue();
-
-        // Wrong turn submission
-        var wrongTurn = await service.HandleAction(room, new GameAction("SUBMIT_STROKE", strokePayload1), "conn_1");
-        wrongTurn.Should().BeFalse();
-
-        // Advance remaining turns to transition into Voting phase
-        var strokePayload2 = JsonDocument.Parse("{\"pathData\": \"M 10 10 L 20 20\", \"color\": \"#00ff00\"}").RootElement;
-        await service.HandleAction(room, new GameAction("SUBMIT_STROKE", strokePayload2), "conn_2");
-
-        var strokePayload3 = JsonDocument.Parse("{\"pathData\": \"M 20 20 L 30 30\", \"color\": \"#0000ff\"}").RootElement;
-        await service.HandleAction(room, new GameAction("SUBMIT_STROKE", strokePayload3), "conn_3");
-
+        var stroke = JsonDocument.Parse("{\"pathData\": \"0.1,0.1;0.5,0.5\"}").RootElement;
+        for (var turn = 0; turn < state.PlayerOrder.Count * state.TotalRounds; turn++)
+        {
+            var drawer = state.CurrentDrawerId;
+            var someoneElse = state.PlayerOrder.First(id => id != drawer);
+            (await service.HandleAction(room, new GameAction("SUBMIT_STROKE", stroke), someoneElse)).Should().BeFalse();
+            (await service.HandleAction(room, new GameAction("SUBMIT_STROKE", stroke), drawer)).Should().BeTrue();
+        }
         state.Phase.Should().Be(DeepfakePhase.Voting);
 
-        // Case 1: AI caught by votes
-        var votePayload1 = JsonDocument.Parse("{\"accusedId\": \"conn_3\"}").RootElement;
-        var votePayload2 = JsonDocument.Parse("{\"accusedId\": \"conn_3\"}").RootElement;
-        var votePayload3 = JsonDocument.Parse("{\"accusedId\": \"conn_1\"}").RootElement;
+        var ai = state.AiConnectionId;
+        var artists = state.PlayerOrder.Where(id => id != ai).ToList();
+        foreach (var voter in state.PlayerOrder)
+        {
+            var accused = voter == ai ? artists[0] : ai;
+            var vote = JsonSerializer.SerializeToElement(new { accusedId = accused });
+            (await service.HandleAction(room, new GameAction("SUBMIT_VOTE", vote), voter)).Should().BeTrue();
+        }
+        state.Phase.Should().Be(DeepfakePhase.Guessing);
 
-        await service.HandleAction(room, new GameAction("SUBMIT_VOTE", votePayload1), "conn_1");
-        await service.HandleAction(room, new GameAction("SUBMIT_VOTE", votePayload2), "conn_2");
-        await service.HandleAction(room, new GameAction("SUBMIT_VOTE", votePayload3), "conn_3");
-
-        state.AiCaught.Should().BeTrue();
-
-        // AI Guess: incorrect guess -> humans win
-        var wrongGuessPayload = JsonDocument.Parse("{\"guess\": \"CompletelyWrongGuess\"}").RootElement;
-        await service.HandleAction(room, new GameAction("SUBMIT_AI_GUESS", wrongGuessPayload), "conn_3");
-        state.AiWon.Should().BeFalse();
+        var guess = JsonSerializer.SerializeToElement(new { guess = "CompletelyWrongGuess" });
+        (await service.HandleAction(room, new GameAction("SUBMIT_AI_GUESS", guess), ai)).Should().BeTrue();
         state.Phase.Should().Be(DeepfakePhase.Results);
+        state.AiWon.Should().BeFalse();
 
         await service.CalculateScores(room);
-        room.RoundScores!["conn_1"].Should().Be(100);
-        room.RoundScores["conn_2"].Should().Be(100);
-        room.RoundScores["conn_3"].Should().Be(0);
-
-        // Case 2: AI Guess correct -> AI snatch victory
-        state.AiCaught = true;
-        var correctGuessPayload = JsonDocument.Parse($"{{\"guess\": \"{state.Prompt}\"}}").RootElement;
-        await service.HandleAction(room, new GameAction("SUBMIT_AI_GUESS", correctGuessPayload), "conn_3");
-        state.AiWon.Should().BeTrue();
-
-        await service.CalculateScores(room);
-        room.RoundScores["conn_3"].Should().BeGreaterThan(0);
-
-        // Case 3: AI Escaped
-        state.Votes.Clear();
-        state.Phase = DeepfakePhase.Voting;
-        var voteEsc1 = JsonDocument.Parse("{\"accusedId\": \"conn_1\"}").RootElement;
-        var voteEsc2 = JsonDocument.Parse("{\"accusedId\": \"conn_1\"}").RootElement;
-        var voteEsc3 = JsonDocument.Parse("{\"accusedId\": \"conn_2\"}").RootElement;
-        await service.HandleAction(room, new GameAction("SUBMIT_VOTE", voteEsc1), "conn_1");
-        await service.HandleAction(room, new GameAction("SUBMIT_VOTE", voteEsc2), "conn_2");
-        await service.HandleAction(room, new GameAction("SUBMIT_VOTE", voteEsc3), "conn_3");
-        state.AiWon.Should().BeTrue();
+        foreach (var artist in artists) room.RoundScores[artist].Should().Be(DeepfakeGameService.ArtistPoints);
+        room.RoundScores[ai].Should().Be(0);
 
         await service.EndRound(room);
         room.State.Should().Be(GameState.Finished);
 
-        // Rebind player
-        service.RebindPlayer(room, "conn_1", "new_deepfake_conn");
+        service.RebindPlayer(room, artists[0], "new_deepfake_conn");
         state.PlayerOrder.Should().Contain("new_deepfake_conn");
     }
 

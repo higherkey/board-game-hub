@@ -26,6 +26,14 @@ describe('AppUpdateService', () => {
         routerEvents.next(new NavigationEnd(1, url, url));
     };
 
+    function focusInput(): HTMLInputElement {
+        const input = document.createElement('input');
+        input.setAttribute('data-test-input', '');
+        document.body.appendChild(input);
+        input.focus();
+        return input;
+    }
+
     function setup(isEnabled = true) {
         versionUpdates = new Subject<VersionEvent>();
         unrecoverable = new Subject<UnrecoverableStateEvent>();
@@ -82,18 +90,35 @@ describe('AppUpdateService', () => {
         expect(reloadSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('holds a ready update while someone is typing, then applies it on the next navigation', () => {
+    it('waits for a navigation with no focused field before applying a held update', () => {
         setup();
-        const input = document.createElement('input');
-        input.setAttribute('data-test-input', '');
-        document.body.appendChild(input);
-        input.focus();
+        router.url = '/shelf';
+        const input = focusInput();
         versionUpdates.next(versionReady());
         expect(reloadSpy).not.toHaveBeenCalled();
 
+        navigateTo('/shelf?sort=name');
+        expect(reloadSpy).not.toHaveBeenCalled();
+        input.blur();
         navigateTo('/game/ABCD');
         expect(reloadSpy).not.toHaveBeenCalled();
         navigateTo('/shelf');
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a ready update pending when the tab comes back with an input still focused', () => {
+        setup();
+        const input = focusInput();
+        versionUpdates.next(versionReady());
+
+        const visibility = spyOnProperty(document, 'visibilityState').and.returnValue('hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+        visibility.and.returnValue('visible');
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(reloadSpy).not.toHaveBeenCalled();
+
+        input.blur();
+        document.dispatchEvent(new Event('visibilitychange'));
         expect(reloadSpy).toHaveBeenCalledTimes(1);
     });
 
@@ -150,6 +175,33 @@ describe('AppUpdateService', () => {
         expect(reloadSpy).not.toHaveBeenCalled();
     });
 
+    it('defers failed installation recovery while an input is focused', async () => {
+        setup();
+        const input = focusInput();
+        const getRegistrations = spyOn(navigator.serviceWorker, 'getRegistrations').and.resolveTo([]);
+        versionUpdates.next(installFailed());
+        expect(getRegistrations).not.toHaveBeenCalled();
+
+        input.blur();
+        navigateTo('/shelf');
+        await settle();
+        expect(getRegistrations).toHaveBeenCalledTimes(1);
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits to reload if a field gains focus while the worker is being removed', async () => {
+        setup();
+        spyOn(navigator.serviceWorker, 'getRegistrations').and.resolveTo([]);
+        versionUpdates.next(installFailed());
+        const input = focusInput();
+        await settle();
+        expect(reloadSpy).not.toHaveBeenCalled();
+
+        input.blur();
+        navigateTo('/shelf');
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
     it('does not reload on navigation when no update is pending', () => {
         setup();
         navigateTo('/shelf');
@@ -161,6 +213,17 @@ describe('AppUpdateService', () => {
         router.url = '/shelf';
         unrecoverable.next({ type: 'UNRECOVERABLE_STATE', reason: 'evicted' });
         expect(reloadSpy).toHaveBeenCalled();
+    });
+
+    it('waits to reload on an unrecoverable state while an input is focused', () => {
+        setup();
+        const input = focusInput();
+        unrecoverable.next({ type: 'UNRECOVERABLE_STATE', reason: 'evicted' });
+        expect(reloadSpy).not.toHaveBeenCalled();
+
+        input.blur();
+        navigateTo('/shelf');
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
     });
 
     it('asks the player to refresh later on an unrecoverable state mid-game', () => {

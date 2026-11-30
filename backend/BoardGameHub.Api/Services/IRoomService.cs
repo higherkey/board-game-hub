@@ -37,7 +37,7 @@ public interface IRoomService
     Task RecordGameHistoryAsync(Room finishedGame);
     
     // Settings & Configuration
-    Room? SetGameType(string code, GameType gameType);
+    Task<Room?> SetGameType(string code, GameType gameType);
     Room? UpdateSettings(string code, GameSettings settings);
     Room? UpdateUndoSettings(string code, UndoSettings settings);
     Room? VoteNextGame(string code, string playerId, GameType vote);

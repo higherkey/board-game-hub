@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BoardGameHub.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261130004637_PromoteOneAndOnlyToTesting")]
-    partial class PromoteOneAndOnlyToTesting
+    [Migration("20261130104055_PromotePictophoneToTesting")]
+    partial class PromotePictophoneToTesting
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -241,7 +241,7 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 7,
                             MinPlayers = 3,
                             Name = "One & Only",
-                            Status = 1,
+                            Status = 2,
                             Tags = "Cooperative,Word,Social",
                             TimerType = 0
                         },
@@ -311,12 +311,12 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 30,
                             Complexity = 1,
                             DefaultRoundLengthSeconds = 60,
-                            Description = "Telephone with drawings.",
+                            Description = "Telephone with drawings: write it, draw it, guess it, then laugh at how far it drifted.",
                             Icon = "🎨",
                             MaxPlayers = 12,
-                            MinPlayers = 4,
+                            MinPlayers = 3,
                             Name = "Pictophone",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Drawing,Party,Humor,Kids",
                             TimerType = 2
                         },
@@ -376,7 +376,7 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 10,
                             MinPlayers = 3,
                             Name = "Breaking News",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Humor,Social,Party,Timed",
                             TimerType = 2
                         },
@@ -386,14 +386,14 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "A generative AI tries to blend in with human artists.",
+                            Description = "Draw one line at a time while the AI, who doesn't know the word, tries to blend in.",
                             Icon = "🤖",
                             MaxPlayers = 10,
-                            MinPlayers = 4,
+                            MinPlayers = 3,
                             Name = "Deepfake",
-                            Status = 2,
-                            Tags = "Social Deduction,Drawing,AI",
-                            TimerType = 1
+                            Status = 1,
+                            Tags = "Social Deduction,Drawing,Party",
+                            TimerType = 0
                         },
                         new
                         {

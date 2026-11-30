@@ -1,85 +1,49 @@
-<div class="h-100 d-flex flex-column overflow-hidden bg-surface-3 py-4">
+<div class="pictophone-results" [class.is-compact]="compact" *ngIf="state">
+    <header class="results-header">
+        <h2 class="results-title">{{ ownerName }}'s book</h2>
+        <p class="results-sub">Book {{ state.showcaseBookIndex + 1 }} of {{ state.books.length }}, page {{ state.showcasePageIndex + 1 }} of {{ pageCount }}</p>
+    </header>
 
-    <!-- Header Info -->
-    <div class="text-center mb-4">
-        <h1 class="display-4 fw-black text-primary mb-1">THE STORY SO FAR</h1>
-        <p class="text-muted fs-5">Revealing Book {{ showcaseBookIndex + 1 }} of {{ books.length }}</p>
-    </div>
-
-    <!-- REVEAL STAGE -->
-    <div class="flex-grow-1 position-relative d-flex align-items-center justify-content-center px-3">
-        <div class="reveal-container w-100 h-100 d-flex flex-column align-items-center justify-content-center"
-            style="max-width: 900px;">
-
-            <!-- THE CURRENT PAGE -->
-            <div *ngIf="getCurrentPage() as page" class="reveal-card card shadow-lg border-0 w-100"
-                [class.page-enter]="true">
-                <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center p-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="avatar bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center"
-                            style="width: 40px; height: 40px">
-                            <i class="bi bi-person-fill"></i>
-                        </div>
-                        <span class="fw-bold">Step {{ showcasePageIndex + 1 }}</span>
-                    </div>
-                    <div class="badge bg-light text-dark border border-2 border-primary">
-                        {{ page.type === 'Text' || page.type === 0 ? 'WRITTEN' : 'DRAWN' }}
-                    </div>
-                </div>
-
-                <div class="card-body p-5 text-center d-flex flex-column align-items-center justify-content-center"
-                    style="min-height: 400px;">
-                    <!-- Text Page -->
-                    <div *ngIf="page.type === 'Text' || page.type === 0" class="text-content">
-                        <h2 class="display-1 fw-black text-dark mb-0 line-height-tight">"{{ page.content }}"</h2>
-                    </div>
-
-                    <!-- Drawing Page -->
-                    <div *ngIf="page.type === 'Drawing' || page.type === 1" class="drawing-content w-100">
-                        <img [src]="page.content" class="img-fluid rounded-4 shadow-sm" alt="Drawing"
-                            style="max-height: 60vh;">
-                    </div>
-                </div>
-
-                <div class="card-footer bg-white border-0 p-3 d-flex justify-content-between align-items-center">
-                    <div class="text-muted small">
-                        {{ showcasePageIndex > 0 ? 'Wait for it...' : 'The beginning of the story.' }}
-                    </div>
-
-                    <!-- STAR BUTTON -->
-                    <div class="d-flex align-items-center gap-2">
-                        <div *ngIf="getCurrentPage()?.stars?.length"
-                            class="star-count-badge badge bg-warning text-dark border border-2 border-primary shadow-sm px-3 py-2">
-                            <i class="bi bi-star-fill me-1"></i> {{ getCurrentPage()?.stars?.length }}
-                        </div>
-                        <button
-                            class="btn btn-star btn-lg rounded-circle p-0 d-flex align-items-center justify-content-center shadow-sm"
-                            [class.starred]="hasStarred()" [disabled]="hasStarred()" (click)="toggleStar()"
-                            title="Star this page!">
-                            <i class="bi" [class.bi-star]="!hasStarred()" [class.bi-star-fill]="hasStarred()"></i>
-                        </button>
-                    </div>
-                </div>
+    <!-- Rebuilt per page so each one slides in. -->
+    <ng-container *ngFor="let key of [state.showcaseBookIndex + '-' + state.showcasePageIndex]">
+        <article *ngIf="page as p" class="results-page page-enter" [attr.aria-label]="'Page by ' + authorName">
+            <div class="results-page-meta">
+                <span class="results-author">{{ isDrawing(p) ? 'Drawn' : (state.showcasePageIndex === 0 ? 'Started' : 'Guessed') }} by {{ authorName }}</span>
+                <span class="results-kind">{{ isDrawing(p) ? 'Drawing' : 'Writing' }}</span>
             </div>
-
-        </div>
-    </div>
-
-    <!-- HOST CONTROLS -->
-    <div class="p-4 d-flex justify-content-center gap-3 mt-auto">
-        <div *ngIf="isHost"
-            class="host-panel p-3 bg-white shadow-lg d-flex gap-2 align-items-center">
-            <span class="px-3 fw-bold text-primary small me-2">ADVENTURE GUIDE</span>
-            <button class="btn btn-primary btn-lg px-5 fw-bold reveal-next-btn shadow"
-                (click)="nextReveal()">
-                REVEAL NEXT <i class="bi bi-stars ms-2"></i>
-            </button>
-        </div>
-        <div *ngIf="!isHost" class="p-4">
-            <div class="p-3 bg-white shadow-sm text-muted px-4">
-                <i class="bi bi-info-circle me-2"></i> Only the host can turn the page...
+            <div class="results-page-body">
+                <ng-container *ngIf="isDrawing(p); else writing">
+                    <img *ngIf="p.content; else blank" [src]="p.content" class="results-drawing" [alt]="'Drawing by ' + authorName">
+                    <ng-template #blank><p class="results-blank">Nothing was drawn</p></ng-template>
+                </ng-container>
+                <ng-template #writing><p class="results-text">“{{ p.content }}”</p></ng-template>
             </div>
-        </div>
-    </div>
+            <div class="results-page-foot">
+                <span class="results-stars" *ngIf="starCount" aria-live="polite">
+                    <i class="bi bi-star-fill" aria-hidden="true"></i> {{ starCount }}
+                </span>
+                <button *ngIf="canStar && !isMine" type="button" class="btn btn-star" [class.starred]="hasStarred"
+                    [attr.aria-pressed]="hasStarred" (click)="toggleStar()">
+                    <i class="bi" [class.bi-star]="!hasStarred" [class.bi-star-fill]="hasStarred" aria-hidden="true"></i>
+                    {{ hasStarred ? 'Starred' : 'Star it' }}
+                </button>
+                <span *ngIf="canStar && isMine" class="results-mine">Your page</span>
+            </div>
+        </article>
+    </ng-container>
 
+    <div class="results-controls" *ngIf="isHost; else waitForHost">
+        <button type="button" class="btn btn-outline-secondary" (click)="revealPrevious.emit()" [disabled]="isFirst">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i> Back
+        </button>
+        <button *ngIf="!isLast" type="button" class="btn btn-primary btn-lg reveal-next-btn" (click)="revealNext.emit()">
+            Next page <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+        <button *ngIf="isLast" type="button" class="btn btn-success btn-lg" (click)="finish.emit()">
+            Finish game <i class="bi bi-flag-fill" aria-hidden="true"></i>
+        </button>
+    </div>
+    <ng-template #waitForHost>
+        <p class="results-wait">The host turns the pages.</p>
+    </ng-template>
 </div>
