@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BoardGameHub.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261130104136_PromoteSushiTrainToTesting")]
-    partial class PromoteSushiTrainToTesting
+    [Migration("20261130104055_PromotePictophoneToTesting")]
+    partial class PromotePictophoneToTesting
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -311,12 +311,12 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 30,
                             Complexity = 1,
                             DefaultRoundLengthSeconds = 60,
-                            Description = "Telephone with drawings.",
+                            Description = "Telephone with drawings: write it, draw it, guess it, then laugh at how far it drifted.",
                             Icon = "🎨",
                             MaxPlayers = 12,
-                            MinPlayers = 4,
+                            MinPlayers = 3,
                             Name = "Pictophone",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Drawing,Party,Humor,Kids",
                             TimerType = 2
                         },
@@ -398,15 +398,15 @@ namespace BoardGameHub.Api.Migrations
                         new
                         {
                             Id = "SushiTrain",
-                            AveragePlayTime = 20,
+                            AveragePlayTime = 25,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Pick one dish at a time as the plates roll by, then pass your hand. Best meal after three rounds wins!",
+                            Description = "Draft the best meal from the passing conveyor belt!",
                             Icon = "🍣",
                             MaxPlayers = 5,
                             MinPlayers = 2,
                             Name = "Sushi Train!",
-                            Status = 1,
+                            Status = 2,
                             Tags = "Drafting,Card Game,Family",
                             TimerType = 0
                         },

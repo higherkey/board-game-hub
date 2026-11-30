@@ -29,4 +29,14 @@ describe('PictophoneInputComponent', () => {
     it('should create', () => {
         expect(component).toBeTruthy();
     });
+
+    it('hands in whatever is typed when time runs out', () => {
+        const sent: string[] = [];
+        component.submitted.subscribe(v => sent.push(v));
+        component.inputValue = '  A robot  ';
+        component.timeLeft = 0;
+        component.ngOnChanges({ timeLeft: {} as any });
+        expect(sent).toEqual(['A robot']);
+        expect(component.isSubmitted).toBeTrue();
+    });
 });

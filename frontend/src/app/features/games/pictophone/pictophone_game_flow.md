@@ -1,40 +1,11 @@
 # Pictophone Game Flow
 
-## 1. Game Setup (Lobby)
-- **Host**: Selects "Pictophone".
-- **Start**: Click "Start Game".
+Matches `PictophoneService.cs`.
 
-## 2. Prompting Phase (Round 0)
-- **State**: `phase = Prompting`.
-- **View**:
-    - **All Players**: Input form to write a starting prompt (sentence).
-- **Action**:
-    - Each player writes a sentence and submits.
-    - Books are created. Each book starts with a sentence.
-    - Books are passed to the next player.
+1. **Prompting**: every seated Hand writes a prompt. A Table screen holds no book.
+2. **Drawing / Guessing**: books move one seat on after each page, in the order the table sat down. An even table keeps its books for the first drawing, so owners draw their own prompt and every book ends on a guess. Drawing gets the room timer; writing gets half of it, at least 30 seconds.
+3. **Time up**: phones hand in what they have at 0. After a 3.5 second grace any client's `TICK` makes the server hand in drafts (or a blank page) for anyone still missing. The host can also move on early.
+4. **Reveal**: the host steps through every book page by page (`REVEAL_NEXT`, `REVEAL_PREVIOUS`). Players star pages they love, not their own; each star is a point for the page's author.
+5. **GameOver**: the host finishes from the last page (`FINISH`). The Table shows the favourite page and the stars.
 
-## 3. Drawing / Guessing Loop
-- **Loop**: Rounds 1 to N (Player Count).
-- **Drawing Phase**:
-    - **View**: Player sees the previous sentence. Canvas to draw.
-    - **Action**: Player draws the sentence. Submits drawing.
-- **Guessing Phase**:
-    - **View**: Player sees the previous drawing. Input to guess the sentence.
-    - **Action**: Player writes a sentence describing the drawing. Submits.
-- **Transition**: Backend alternates `Drawing` / `Guessing` phases until book returns to owner.
-
-## 4. Reveal Phase
-- **State**: `phase = Reveal`.
-- **View**:
-    - **Board (Host)**: "Presentation Mode". Shows current Book/Page.
-    - **Player**: "Look at the screen". Validates stars can be given? (Backend supports `STAR_PAGE`).
-- **Action**:
-    - **Next Page/Book**: Host clicks **"Next"** to reveal the chain step-by-step.
-    - **Star**: Players can "Star" favorite pages (Friendly scoring).
-
----
-
-# Discrepancies / Notes
-1.  **Ending Phase**: Logic alternates phases. For Even player counts, the book ends on a Drawing. Physical rules suggest ending on a Guess (by passing first if odd?), but the digital implementation works fine.
-2.  **Scoring**: Purely "Stars" (Likes). No competitive scoring. Matches "Friendly" variant.
-3.  **Host Controls**: Confirmed implemented (Pause/Skip/Reveal).
+The host's End round from the game menu hands everyone's pages in and jumps to the reveal; during the reveal it ends the game.

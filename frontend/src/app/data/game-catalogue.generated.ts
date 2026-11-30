@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "f7d90d54a915d28d6368b5cc7293600b702c8b2c987b2fdb9f0d60f7dfa372b7",
-  "generatedAt": "2026-11-30T10:41:53.9319252+00:00",
+  "version": "b21eb2631aa006fdedb96931825c63e57aa2888da0942afa83d138c02402fd53",
+  "generatedAt": "2026-11-30T15:34:16.9738445+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -234,7 +234,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "name": "One & Only",
       "icon": "\uD83C\uDCCF",
       "description": "Work together to guess the mystery word by writing unique one-word clues.",
-      "status": "InDevelopment",
+      "status": "Testing",
       "minPlayers": 3,
       "maxPlayers": 7,
       "complexity": 1,
@@ -248,9 +248,9 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "Pictophone",
       "name": "Pictophone",
       "icon": "\uD83C\uDFA8",
-      "description": "Telephone with drawings.",
-      "status": "InDevelopment",
-      "minPlayers": 4,
+      "description": "Telephone with drawings: write it, draw it, guess it, then laugh at how far it drifted.",
+      "status": "Testing",
+      "minPlayers": 3,
       "maxPlayers": 12,
       "complexity": 1,
       "averagePlayTime": 30,
