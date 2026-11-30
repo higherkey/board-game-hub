@@ -1,0 +1,167 @@
+<section class="sushi-train" [class.table-view]="isViewer" aria-live="polite">
+  @if (state; as game) {
+    <header class="belt">
+      <span class="belt-round">
+        @if (game.isGameOver) { Final scores } @else { Round {{ game.round }} of {{ totalRounds }} }
+      </span>
+      @if (drafting && plate) {
+        <span class="belt-plate">Plate {{ plate }} of {{ game.handSize }}</span>
+      }
+      <h2 class="belt-status">{{ status }}</h2>
+    </header>
+
+    @if (game.isGameOver) {
+      <!-- Final scores -->
+      <ol class="ranking" aria-label="Final scores">
+        @for (seat of ranking; track seat.playerId; let i = $index) {
+          <li class="rank" [class.winner]="game.winnerIds?.includes(seat.playerId)" [class.me]="seat.isMe">
+            <span class="rank-place">{{ game.winnerIds?.includes(seat.playerId) ? '🏆' : i + 1 }}</span>
+            <span class="rank-name">{{ seat.playerName }}@if (seat.isMe) { <small> (you)</small> }</span>
+            <span class="rank-pudding" [attr.aria-label]="seat.puddings.length + ' puddings, ' + (seat.puddingScore ?? 0) + ' points'">
+              🍮 {{ seat.puddings.length }}
+              @if (seat.puddingScore) { <b [class.minus]="(seat.puddingScore ?? 0) < 0">{{ (seat.puddingScore ?? 0) > 0 ? '+' : '' }}{{ seat.puddingScore }}</b> }
+            </span>
+            <span class="rank-score">{{ seat.totalScore }}</span>
+          </li>
+        }
+      </ol>
+      @if (winners.length > 1) {
+        <p class="hint">Tied on points and puddings, so they share the win.</p>
+      } @else if (ranking.length > 1 && ranking[0].totalScore === ranking[1].totalScore) {
+        <p class="hint">Tied on points: most puddings breaks the tie.</p>
+      }
+    } @else if (game.isRoundOver) {
+      <!-- Round recap -->
+      <div class="recap" [class.solo]="!isViewer">
+        @for (seat of (isViewer ? table : (me ? [me] : table)); track seat.playerId) {
+          <article class="recap-card" [class.me]="seat.isMe">
+            <h3>{{ seat.playerName }}</h3>
+            <ul>
+              @for (line of seat.lastRoundLines ?? []; track $index) {
+                <li><span>{{ line.label }}</span><b>{{ line.points }}</b></li>
+              } @empty {
+                <li class="empty"><span>Nothing that scores</span><b>0</b></li>
+              }
+            </ul>
+            <p class="recap-total"><span>This round</span><b>{{ seat.roundScore }}</b></p>
+            <p class="recap-grand"><span>Total</span><b>{{ seat.totalScore }}</b></p>
+            @if (seat.puddings.length) {
+              <p class="recap-pudding">🍮 {{ seat.puddings.length }} saved for the end</p>
+            }
+          </article>
+        }
+      </div>
+      @if (!isViewer && me && others.length) {
+        <ul class="totals" aria-label="Everyone's totals">
+          @for (seat of others; track seat.playerId) {
+            <li><span>{{ seat.playerName }}</span><b>+{{ seat.roundScore }}</b><b>{{ seat.totalScore }}</b></li>
+          }
+        </ul>
+      }
+      @if (inRoom) {
+        <button type="button" class="btn-primary" [disabled]="!canStartNextRound || sending" (click)="nextRound()">
+          Start round {{ game.round + 1 }}
+        </button>
+      }
+    } @else {
+      <!-- Drafting -->
+      @if (!isViewer && me; as mine) {
+        @if (canUseChopsticks || mine.isUsingChopsticks) {
+          <button type="button" class="chopsticks" [class.on]="mine.isUsingChopsticks" [attr.aria-pressed]="mine.isUsingChopsticks"
+            [disabled]="sending || !isLive" (click)="toggleChopsticks()">
+            🥢 {{ mine.isUsingChopsticks ? 'Using chopsticks: pick 2' : 'Use chopsticks to take 2' }}
+          </button>
+        }
+
+        <div class="hand" role="group" aria-label="Your hand">
+          @for (card of myHand; track card.id) {
+            <button type="button" class="dish" [attr.data-tone]="info(card.type).tone" [class.picked]="isPicked(card)"
+              [class.boosted]="isBoosted(card)" [disabled]="!canPick || sending" [attr.aria-pressed]="isPicked(card)"
+              [attr.aria-label]="cardLabel(card)" (click)="pick(card)">
+              <span class="dish-emoji" aria-hidden="true">{{ info(card.type).emoji }}</span>
+              <span class="dish-name">{{ info(card.type).name }}</span>
+              @if (rollsOf(card).length) {
+                <span class="dish-rolls" aria-hidden="true">@for (r of rollsOf(card); track $index) {<i></i>}</span>
+              }
+              <span class="dish-hint">{{ isBoosted(card) ? 'x3 on your Wasabi' : info(card.type).hint }}</span>
+              @if (isPicked(card)) { <span class="dish-check" aria-hidden="true">✓</span> }
+            </button>
+          }
+        </div>
+        <p class="hint">
+          @if (mine.hasSelected) { Tap another dish to change your mind. }
+          @else if (mine.isUsingChopsticks) { Tap a picked dish to put it back. }
+          @if (passingTo) { The rest goes to {{ passingTo }}. }
+        </p>
+
+        <div class="plate mine" aria-label="Your plate">
+          <h3>Your plate @if (mine.puddings.length) { <small>· 🍮 {{ mine.puddings.length }} saved</small> }</h3>
+          <ul class="plate-dishes">
+            @for (group of mine.groups; track group.type) {
+              <li [attr.data-tone]="info(group.type).tone" [class.new]="group.isNew" [attr.aria-label]="groupLabel(group)">
+                <span aria-hidden="true">{{ info(group.type).emoji }}</span>
+                <b aria-hidden="true">{{ group.type === 'Maki1' ? group.rolls : group.count }}</b>
+              </li>
+            } @empty {
+              <li class="empty">Nothing yet</li>
+            }
+          </ul>
+        </div>
+      } @else if (!isViewer) {
+        <p class="hint late">The train is already running. You'll get a seat next game; watch the plates fill up.</p>
+      }
+
+      @if (canPlayForAway) {
+        <div class="away-bar">
+          <p>{{ awayHolding.length === 1 ? awayHolding[0].playerName + ' is' : 'Some diners are' }} away.</p>
+          <button type="button" class="btn-secondary" [disabled]="sending" (click)="playForAway()">
+            Pick for {{ awayHolding.length === 1 ? awayHolding[0].playerName : 'them' }}
+          </button>
+        </div>
+      }
+
+      @if (isViewer || !me || !hasTable) {
+        <div class="plates" [class.compact]="!isViewer" aria-label="Everyone's plates">
+          @for (seat of (isViewer || !me ? table : others); track seat.playerId) {
+            <article class="plate" [class.picked]="seat.hasSelected" [class.away]="seat.away && !seat.hasSelected">
+              <header>
+                <h3>{{ seat.playerName }}</h3>
+                <span class="seat-status">{{ seatStatus(seat) }}</span>
+                <b class="seat-score" [attr.aria-label]="seat.totalScore + ' points'">{{ seat.totalScore }}</b>
+              </header>
+              <ul class="plate-dishes">
+                @for (group of seat.groups; track group.type) {
+                  <li [attr.data-tone]="info(group.type).tone" [class.new]="group.isNew" [attr.aria-label]="groupLabel(group)">
+                    <span aria-hidden="true">{{ info(group.type).emoji }}</span>
+                    <b aria-hidden="true">{{ group.type === 'Maki1' ? group.rolls : group.count }}</b>
+                  </li>
+                } @empty {
+                  <li class="empty">Empty plate</li>
+                }
+              </ul>
+              @if (seat.puddings.length) {
+                <p class="plate-pudding">🍮 {{ seat.puddings.length }} saved</p>
+              }
+            </article>
+          }
+        </div>
+      }
+    }
+  }
+</section>
+
+<ng-template #rules>
+  <p>Sushi plates roll past on the train. Over three rounds, build the tastiest meal by picking one dish at a time.</p>
+  <p>Everyone picks one dish from their hand at the same time. When the last person picks, the dishes go on your plate and the rest of your hand passes to the next player. Keep going until the hands are empty, then the round is scored.</p>
+  <ul>
+    <li><b>Nigiri:</b> egg 1, salmon 2, squid 3.</li>
+    <li><b>Wasabi:</b> triples the next nigiri you take.</li>
+    <li><b>Maki rolls:</b> most rolls scores 6, second most 3. Ties split the points.</li>
+    <li><b>Tempura:</b> each pair scores 5.</li>
+    <li><b>Sashimi:</b> each set of three scores 10.</li>
+    <li><b>Dumplings:</b> 1, 3, 6, 10, then 15 for five or more.</li>
+    <li><b>Chopsticks:</b> on a later turn, use them to take two dishes. The chopsticks go back into the hand you pass.</li>
+    <li><b>Pudding:</b> kept until the end. Most puddings scores 6, fewest loses 6 (not with two players).</li>
+  </ul>
+  <p>Most points after three rounds wins. A tie goes to whoever has more puddings. If someone's phone drops off, anyone can pick a random dish for them.</p>
+</ng-template>

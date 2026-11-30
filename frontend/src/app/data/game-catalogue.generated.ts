@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "69f5f02513f8a539d8d6d97b0e392437500f64219528e91fd365696df6ec40ae",
-  "generatedAt": "2026-11-30T15:27:49.7474639+00:00",
+  "version": "b21eb2631aa006fdedb96931825c63e57aa2888da0942afa83d138c02402fd53",
+  "generatedAt": "2026-11-30T15:34:16.9738445+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -338,12 +338,12 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "SushiTrain",
       "name": "Sushi Train!",
       "icon": "\uD83C\uDF63",
-      "description": "Draft the best meal from the passing conveyor belt!",
-      "status": "InDevelopment",
+      "description": "Pick one dish at a time as the plates roll by, then pass your hand. Best meal after three rounds wins!",
+      "status": "Testing",
       "minPlayers": 2,
       "maxPlayers": 5,
       "complexity": 2,
-      "averagePlayTime": 25,
+      "averagePlayTime": 20,
       "tags": "Drafting,Card Game,Family",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
