@@ -12,21 +12,6 @@
     p { margin: 0; }
 }
 
-.gd-crumbs {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    font-weight: 700;
-    color: var(--text-secondary);
-
-    a {
-        display: inline-flex;
-        align-items: center;
-        min-block-size: 44px;
-        color: var(--primary);
-    }
-}
-
 /* ---------- Hero ---------- */
 .gd-hero {
     display: grid;
