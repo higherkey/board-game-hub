@@ -1,21 +1,139 @@
-.animate-pulse {
-    animation: pulse 2s infinite;
+@use '../poppycock-theme' as poppy;
+
+:host { @include poppy.theme; }
+
+.poppy-hand {
+  display: grid;
+  align-content: start;
+  gap: var(--space-md, 1rem);
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  padding: var(--space-md, 1rem);
 }
 
-.no-resize {
+.poppy-entry { display: grid; gap: 0.15rem; text-align: center; }
+.poppy-kind, .poppy-label { @include poppy.label; }
+.poppy-word { @include poppy.headword; font-size: clamp(2rem, 11cqi, 3rem); }
+.poppy-question { margin: 0; color: var(--game-muted); font-style: italic; }
+.poppy-note { margin: 0; color: var(--game-muted); }
+.poppy-big { margin: 0; font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; }
+
+.poppy-secret, .poppy-sent, .poppy-truth {
+  @include poppy.card;
+  display: grid;
+  gap: var(--space-xs, 0.25rem);
+  padding: var(--space-md, 1rem);
+  p { margin: 0; }
+}
+.poppy-secret { border: 3px dashed var(--game-accent); }
+.poppy-secret-text, .poppy-truth-text { @include poppy.headword; font-size: 1.35rem; }
+.poppy-sent-text { font-size: 1.15rem; }
+.poppy-truth { border: 3px solid var(--game-true); justify-items: start; }
+
+.poppy-write {
+  display: grid;
+  gap: var(--space-sm, 0.5rem);
+
+  textarea {
+    @include poppy.card;
+    inline-size: 100%;
+    padding: var(--space-md, 1rem);
+    color: var(--game-ink);
+    font-size: 1.15rem;
+    line-height: 1.4;
     resize: none;
+
+    &::placeholder { color: var(--game-muted); }
+    &:focus-visible { outline: 3px solid var(--game-accent); outline-offset: 1px; }
+  }
+}
+.poppy-count { margin: 0; justify-self: end; font-size: 0.85rem; color: var(--game-muted); }
+
+.poppy-incoming, .poppy-choices, .poppy-results, .poppy-reveal {
+  display: grid;
+  gap: var(--space-sm, 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-@keyframes pulse {
-    0% {
-        transform: scale(1);
-    }
+.poppy-incoming-row {
+  @include poppy.card;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm, 0.5rem);
+  padding: var(--space-sm, 0.5rem) var(--space-md, 1rem);
+  &.is-spot-on { border-color: var(--game-true); }
+}
+.poppy-incoming-text { margin: 0; }
 
-    50% {
-        transform: scale(1.02);
-    }
+.poppy-chip {
+  flex: none;
+  min-block-size: 44px;
+  padding: 0.3rem 0.9rem;
+  border: 2px solid var(--game-true);
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--game-true);
+  font-weight: 700;
+  &[aria-pressed='true'] { background: var(--game-true); color: white; }
+  &:focus-visible { outline: 3px solid var(--game-gold); outline-offset: 2px; }
+}
 
-    100% {
-        transform: scale(1);
-    }
+.poppy-choice {
+  @include poppy.card;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md, 1rem);
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: var(--space-md, 1rem);
+  color: var(--game-ink);
+  font-size: 1.05rem;
+  text-align: start;
+  cursor: pointer;
+
+  &.is-picked { border: 3px solid var(--game-accent); background: oklch(92% 0.04 260); }
+  &:disabled { cursor: not-allowed; opacity: 0.6; }
+  &:focus-visible { outline: 3px solid var(--game-gold); outline-offset: 2px; }
+}
+.poppy-choice-text { flex: 1; }
+
+.poppy-letter {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  border-radius: 50%;
+  background: var(--game-accent);
+  color: white;
+  font-weight: 800;
+}
+
+.poppy-tag { @include poppy.label; color: var(--game-stamp); }
+.poppy-stamp--true { @include poppy.stamp(var(--game-true)); animation: poppy-stamp-in 400ms ease-out both; }
+
+.poppy-results li { @include poppy.card; padding: var(--space-sm, 0.5rem) var(--space-md, 1rem); }
+.poppy-details summary { cursor: pointer; font-weight: 700; }
+.poppy-reveal { margin-block-start: var(--space-sm, 0.5rem); }
+
+.poppy-btn { @include poppy.button; inline-size: 100%; }
+.poppy-btn--quiet { background: transparent; color: var(--game-accent); border: 2px solid var(--game-accent); }
+
+.poppy-link {
+  justify-self: center;
+  min-block-size: 44px;
+  border: 0;
+  background: none;
+  color: var(--game-accent);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.poppy-error { margin: 0; color: var(--game-stamp); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .poppy-stamp--true { animation: none; }
 }

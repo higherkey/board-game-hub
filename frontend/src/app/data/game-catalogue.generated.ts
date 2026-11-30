@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "37003fd573a393c841d961b46e98500a8aaa12420e1c4169592e6d4c557394a3",
-  "generatedAt": "2026-11-29T22:26:26.2862369+00:00",
+  "version": "d41d9c451c9dfd409b2f3942802c18c0c0dd67646d0f496ce1895e3a3b2ed71d",
+  "generatedAt": "2026-11-30T00:44:21.8177163+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -278,13 +278,13 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "Poppycock",
       "name": "Poppycock",
       "icon": "\uD83E\uDD25",
-      "description": "Bluff your friends with fake definitions.",
-      "status": "InDevelopment",
+      "description": "Strange words, odd laws, weird films. Write a fake answer that sounds real, then spot the truth.",
+      "status": "Testing",
       "minPlayers": 3,
-      "maxPlayers": 8,
+      "maxPlayers": 10,
       "complexity": 2,
       "averagePlayTime": 30,
-      "tags": "Bluffing,Word,Social",
+      "tags": "Bluffing,Word,Social,Party",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
       "settingsMetadataJson": null

@@ -301,12 +301,14 @@ public class GameServicesUnitTests
         var handledBluff = await service.HandleAction(room, new GameAction("SUBMIT_DEFINITION", bluffPayload), "conn_2");
         handledBluff.Should().BeTrue();
 
-        // Switch to voting phase
-        state.Phase = PoppycockPhase.Voting;
+        // The Dasher (conn_1 in round 1) opens the vote
+        var handledStart = await service.HandleAction(room, new GameAction("START_VOTING", null), state.DasherId!);
+        handledStart.Should().BeTrue();
+        state.Phase.Should().Be(PoppycockPhase.Voting);
 
         // Submit vote
         var votePayload = JsonDocument.Parse("{\"votedId\": \"REAL\"}").RootElement;
-        var handledVote = await service.HandleAction(room, new GameAction("SUBMIT_VOTE", votePayload), "conn_2");
+        var handledVote = await service.HandleAction(room, new GameAction("SUBMIT_VOTE", votePayload), "conn_3");
         handledVote.Should().BeTrue();
 
         await service.CalculateScores(room);
