@@ -20,7 +20,7 @@ import { PictophoneGameComponent } from './pictophone/pictophone-game/pictophone
 import { PictophoneHandComponent } from './pictophone/pictophone-hand/pictophone-hand.component';
 import { DeepfakeGameComponent } from './deepfake-game/deepfake-game/deepfake-game.component';
 import { HotPotatoComponent } from './hot-potato/hot-potato.component';
-import { SushiTrainComponent } from './sushi-train/sushi-train-game/sushi-train.component';
+import { SushiTrainGameComponent } from './sushi-train/sushi-train-game/sushi-train-game.component';
 import { FarkleTableComponent } from './farkle/farkle-table/farkle-table';
 import { FarkleHandComponent } from './farkle/farkle-hand/farkle-hand';
 
@@ -95,7 +95,8 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
         handComponent: HotPotatoComponent
     },
     'SushiTrain': {
-        tableComponent: SushiTrainComponent
+        tableComponent: SushiTrainGameComponent,
+        handComponent: SushiTrainGameComponent
     },
     'CloverMinded': {
         tableComponent: CloverMindedTableComponent,
