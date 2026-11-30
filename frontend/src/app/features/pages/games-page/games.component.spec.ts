@@ -51,7 +51,10 @@ describe('GamesComponent', () => {
   it('labels each game with its status and explains the labels', () => {
     const badges = [...el.querySelectorAll('.shelf-grid .shelf-status')].map(b => b.textContent?.trim());
     expect(badges).toEqual(['Beta', 'Beta', 'Under construction', 'Coming soon']);
-    const legend = [...el.querySelectorAll('.shelf-legend-item app-status-badge')].map(b => b.textContent?.trim());
+    const details = el.querySelector<HTMLDetailsElement>('.shelf-legend')!;
+    expect(details.open).toBeFalse();
+    expect(details.querySelector('summary')?.textContent).toBe('Game statuses');
+    const legend = [...details.querySelectorAll('.shelf-legend-item app-status-badge')].map(b => b.textContent?.trim());
     expect(legend).toEqual(['Beta', 'Under construction', 'Coming soon']);
   });
 
