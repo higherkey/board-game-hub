@@ -2,7 +2,7 @@
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
  * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
- * HotPotatoGameService). Keep them in step when rules change.
+ * HotPotatoGameService, OneAndOnlyService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -86,6 +86,20 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             rows: [['All four right, first try', '6'], ['All four right, second try', '4'], ['Second try, some right', '1 per card']],
             note: 'After a wrong first try, the wrong cards come off and the group gets one more go.'
         }
+    },
+    OneAndOnly: {
+        stepsTitle: 'How a card works',
+        steps: [
+            { title: 'Write', body: 'One player guesses. Everyone else sees the mystery word on their phone and writes one word as a clue. The TV never shows the word.' },
+            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can cross out any others that are too alike, then show the guesser.' },
+            { title: 'Guess', body: 'The guesser sees the clues that are left and makes one guess, or passes.' }
+        ],
+        scoring: {
+            title: 'The stack',
+            rows: [['Right guess', '+1 for the team'], ['Pass', 'Lose this card'], ['Wrong guess', 'Lose this card and the next']],
+            note: 'Everyone wins or loses together. The host\'s Rounds setting is how many cards are in the stack.'
+        },
+        notes: [{ title: 'Fair clues', body: 'A clue can\'t be the mystery word or a piece of it. Your phone tells you before you send it.' }]
     },
     HotPotato: {
         stepsTitle: 'How a potato works',

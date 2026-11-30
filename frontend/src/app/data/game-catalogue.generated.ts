@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "37003fd573a393c841d961b46e98500a8aaa12420e1c4169592e6d4c557394a3",
-  "generatedAt": "2026-11-29T22:26:26.2862369+00:00",
+  "version": "67f2c6dd99364322fad34034f894b802badc34161544e733639db0a210a1d2db",
+  "generatedAt": "2026-11-29T23:14:33.8302049+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -234,7 +234,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "name": "One & Only",
       "icon": "\uD83C\uDCCF",
       "description": "Work together to guess the mystery word by writing unique one-word clues.",
-      "status": "InDevelopment",
+      "status": "Testing",
       "minPlayers": 3,
       "maxPlayers": 7,
       "complexity": 1,
