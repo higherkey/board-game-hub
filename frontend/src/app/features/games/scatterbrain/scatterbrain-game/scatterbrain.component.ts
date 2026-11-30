@@ -1,9 +1,11 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SignalRService, Room } from '../../../../services/signalr.service';
-import { Observable, map, timer } from 'rxjs';
+import { timer } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { serverNow } from '../../../../shared/server-clock';
+import { scatterbrainClock } from '../scatterbrain-clock';
 
 @Component({
     selector: 'app-scatterbrain',
@@ -13,7 +15,7 @@ import { serverNow } from '../../../../shared/server-clock';
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./scatterbrain.component.scss']
 })
-export class ScatterbrainComponent implements OnInit, OnChanges {
+export class ScatterbrainComponent implements OnInit {
     @Input() room!: Room;
     @Input() myConnectionId!: string;
     @Input() isHost: boolean = false;
@@ -21,27 +23,21 @@ export class ScatterbrainComponent implements OnInit, OnChanges {
     @Input() isScreen: boolean = false;
     @Input() isTable: boolean = false;
 
-    timeLeft$: Observable<number>;
-    answers: string[] = [];
-    isSubmitting = false;
+    private readonly destroyRef = inject(DestroyRef);
+    protected now = serverNow();
 
-    constructor(private readonly signalRService: SignalRService) {
-        this.timeLeft$ = timer(0, 1000).pipe(
-            map(() => {
-                if (!this.room?.roundEndTime || this.room.isPaused) return 0;
-                const end = new Date(this.room.roundEndTime).getTime();
-                const now = serverNow();
-                return Math.max(0, Math.ceil((end - now) / 1000));
-            })
-        );
-    }
+    constructor(private readonly signalRService: SignalRService) {}
 
-    ngOnInit() {
-        // Table display setup
-    }
+    get clock() { return scatterbrainClock(this.room, this.now); }
+    get hands() { return this.room?.players.filter(player => !player.isScreen) ?? []; }
 
-    ngOnChanges(changes: SimpleChanges) {
-        // Table display reacting to room state diffs
+    ngOnInit(): void {
+        timer(0, 500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+            this.now = serverNow();
+            if (this.room?.state === 'Playing' && this.phase === 'Writing' && this.clock.phase === 'closed') {
+                this.signalRService.sendGameAction('TICK', {});
+            }
+        });
     }
 
     get phase(): 'Writing' | 'Validation' | 'Result' {
@@ -99,10 +95,10 @@ export class ScatterbrainComponent implements OnInit, OnChanges {
     }
 
     get totalPlayers(): number {
-        return this.room?.players?.length ?? 1;
+        return this.hands.filter(player => player.isConnected !== false).length;
     }
 
     get votePercentage(): number {
-        return (this.voteCount / this.totalPlayers) * 100;
+        return this.totalPlayers ? (this.voteCount / this.totalPlayers) * 100 : 0;
     }
 }

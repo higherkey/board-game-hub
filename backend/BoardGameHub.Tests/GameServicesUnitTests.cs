@@ -685,16 +685,18 @@ public class GameServicesUnitTests
         await service.HandleAction(room, new GameAction("SUBMIT_ANSWER", p2Answers), "conn_2");
         await service.HandleAction(room, new GameAction("SUBMIT_ANSWER", p3Answers), "conn_3");
 
+        room.Players[0].IsHost = true;
+        // The deadline and grace period have elapsed; collect the drafts for review.
+        room.RoundEndTime = DateTime.UtcNow.AddSeconds(-8);
+        await service.HandleAction(room, new GameAction("TICK", null), "conn_1");
+        state.Phase.Should().Be(ScatterbrainPhase.Validation);
+
         // Toggle Veto
         var vetoPayload = JsonDocument.Parse("{\"TargetPlayerId\": \"conn_3\", \"CategoryIndex\": 0}").RootElement;
         var vetoHandled = await service.HandleAction(room, new GameAction("TOGGLE_VETO", vetoPayload), "conn_1");
         vetoHandled.Should().BeTrue();
         state.Vetoes.Should().ContainKey("conn_3");
         state.Vetoes["conn_3"].Should().Contain(0);
-
-        // Next Phase -> Validation
-        await service.HandleAction(room, new GameAction("NEXT_PHASE", null), "conn_1");
-        state.Phase.Should().Be(ScatterbrainPhase.Validation);
 
         // Challenge word & Vote
         var challengePayload = JsonDocument.Parse("{\"TargetPlayerId\": \"conn_1\", \"CategoryIndex\": 2}").RootElement;
