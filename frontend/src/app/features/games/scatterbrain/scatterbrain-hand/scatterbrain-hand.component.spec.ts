@@ -91,7 +91,7 @@ describe('ScatterbrainHandComponent', () => {
     clock.and.returnValue(now + 1100);
     component['tick']();
     fixture.detectChanges();
-    await fixture.whenStable();
+    await Promise.resolve();
     expect([...fields].map(field => field.disabled)).toEqual([true, false, true]);
     fields[1].value = 'Sandwich';
     fields[1].dispatchEvent(new Event('input'));
@@ -100,7 +100,7 @@ describe('ScatterbrainHandComponent', () => {
     clock.and.returnValue(now + 6100);
     component['tick']();
     fixture.detectChanges();
-    await fixture.whenStable();
+    await Promise.resolve();
     expect([...fields].every(field => field.disabled)).toBeTrue();
     expect(signalRMock.submitGameAction).toHaveBeenCalledWith('SUBMIT_ANSWERS', {
       answers: ['Seattle', 'Sandwich', ''], roundNumber: 1, final: true
