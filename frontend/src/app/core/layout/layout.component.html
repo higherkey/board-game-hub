@@ -8,12 +8,11 @@
                     <i class="bi" aria-hidden="true" [class.bi-list]="!mobileMenuOpen" [class.bi-x-lg]="mobileMenuOpen"></i>
                 </button>
 
-                <a class="logo-container d-flex align-items-center" routerLink="/" (click)="closeMobileMenu()">
+                <a class="logo-container d-flex align-items-center" routerLink="/" aria-label="BoardGameHub home, public beta" (click)="closeMobileMenu()">
                     <app-logo [size]="36" class="text-primary" aria-hidden="true"></app-logo>
                     <div class="logo-text ms-2 d-none d-sm-block">BoardGame<span class="logo-word-accent">Hub</span></div>
                     <div class="logo-text ms-2 d-sm-none">BG<span class="logo-word-accent">H</span></div>
-                    <span class="logo-beta-tag ms-2">BETA</span>
-                    <span class="visually-hidden"> home</span>
+                    <span class="logo-beta-tag" title="Public beta">Beta</span>
                 </a>
             </div>
 
@@ -82,19 +81,13 @@
                     <a routerLink="/privacy-policy">Privacy Policy</a>
                     <a routerLink="/terms-of-service">Terms of Service</a>
                     <a routerLink="/data-privacy">Data Privacy</a>
-                    <a routerLink="/news">What's New</a>
+                    <a routerLink="/news" class="footer-release-link">What's New <span>{{ version }}</span></a>
                 </nav>
             </div>
             
             <div class="footer-col col-studio">
                 <h2 class="col-title">Studio</h2>
                 <p class="mb-2">A product of <a href="https://eight1fivedesign.com" target="_blank" rel="noopener noreferrer" class="studio-link">eight1five design</a></p>
-                <div class="mb-3">
-                    <a routerLink="/news" class="footer-beta-chip text-decoration-none" title="View latest release notes and updates">
-                        <i class="bi bi-stars text-pink" aria-hidden="true"></i>
-                        {{ version }} &bull; Public Beta
-                    </a>
-                </div>
                 <p class="mb-0"><a href="https://github.com/higherkey/board-game-hub" target="_blank" rel="noopener noreferrer" class="github-link"><i class="bi bi-github"></i> GitHub</a></p>
             </div>
         </div>

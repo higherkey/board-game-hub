@@ -28,7 +28,7 @@ public class ScatterbrainGameServiceTests
 
     private static ScatterbrainState Checking(Room room, char letter, params string[] categories)
     {
-        var state = new ScatterbrainState { Phase = ScatterbrainPhase.Validation, CurrentLetter = letter, Categories = categories.ToList(), WritingEndedAt = DateTime.UtcNow.AddMinutes(-1) };
+        var state = new ScatterbrainState { Phase = ScatterbrainPhase.Validation, CurrentLetter = letter, Categories = categories.ToList() };
         room.GameData = state;
         return state;
     }
@@ -167,18 +167,98 @@ public class ScatterbrainGameServiceTests
     }
 
     [Fact]
-    public async Task SubmitAnswers_JustAfterTheBuzzer_StillCounts_ButNotLater()
+    public async Task Writing_LeavesFiveSecondsForFinalSubmissionBeforeValidation()
     {
-        var room = CreateRoom();
-        var state = Checking(room, 'A', "Fruit");
-        state.WritingEndedAt = DateTime.UtcNow;
+        var clock = new TestClock();
+        var game = new ScatterbrainGameService(Mock.Of<ILogger<ScatterbrainGameService>>(), clock);
+        var room = new Room
+        {
+            State = GameState.Playing, RoundNumber = 2,
+            Players = [new Player { ConnectionId = "p1", IsHost = true }, new Player { ConnectionId = "table", IsScreen = true }],
+            RoundEndTime = clock.Now.UtcDateTime.AddMinutes(1)
+        };
+        var state = new ScatterbrainState { CurrentLetter = 'A', Categories = ["Fruit"] };
+        room.GameData = state;
 
-        (await _sut.HandleAction(room, Act("SUBMIT_ANSWERS", new { answers = new[] { "Apple" } }), "p2")).Should().BeTrue();
-        state.Results["p2"][0].Mark.Should().Be(ScatterbrainMark.Unique);
+        Assert.False(await game.HandleAction(room, new GameAction("NEXT_PHASE", null), "table"));
+        Assert.True(await game.HandleAction(room, new GameAction("NEXT_PHASE", null), "p1"));
+        Assert.Equal(clock.Now.UtcDateTime, room.RoundEndTime);
+        var final = new GameAction("SUBMIT_ANSWERS", JsonSerializer.SerializeToElement(
+            new { answers = new[] { "Apple" }, roundNumber = 2, final = true }));
+        clock.Now = clock.Now.AddSeconds(4);
+        Assert.False(await game.HandleAction(room, final, "p1"));
+        Assert.Equal(ScatterbrainPhase.Writing, state.Phase);
+        clock.Now = clock.Now.AddSeconds(1);
+        Assert.True(await game.HandleAction(room, final, "p1"));
+        Assert.Equal("Apple", room.PlayerAnswers["p1"][0]);
+        Assert.Equal(ScatterbrainPhase.Validation, state.Phase);
+        Assert.Null(room.RoundEndTime);
+        Assert.Equal(ScatterbrainMark.Unique, state.Results["p1"][0].Mark);
+        Assert.False(await game.HandleAction(room, final, "p1"));
+    }
 
-        state.WritingEndedAt = DateTime.UtcNow - ScatterbrainGameService.LateAnswerGrace - TimeSpan.FromSeconds(1);
-        (await _sut.HandleAction(room, Act("SUBMIT_ANSWERS", new { answers = new[] { "Avocado" } }), "p2")).Should().BeFalse();
-        room.PlayerAnswers["p2"].Should().Equal("Apple");
+    [Fact]
+    public async Task Writing_PreservesTheLatestValidDraft_WhenAFinalSubmissionNeverArrives()
+    {
+        var clock = new TestClock();
+        var game = new ScatterbrainGameService(Mock.Of<ILogger<ScatterbrainGameService>>(), clock);
+        var state = new ScatterbrainState { CurrentLetter = 'A', Categories = ["Fruit", "City"] };
+        var room = new Room
+        {
+            GameData = state, RoundNumber = 2, State = GameState.Playing,
+            Players = [new Player { ConnectionId = "hand" }, new Player { ConnectionId = "table", IsScreen = true }],
+            RoundEndTime = clock.Now.UtcDateTime
+        };
+
+        var current = new GameAction("SUBMIT_DRAFT",
+            JsonSerializer.SerializeToElement(new { answers = new[] { "  Apple  " }, roundNumber = 2 }));
+        var stale = new GameAction("SUBMIT_DRAFT",
+            JsonSerializer.SerializeToElement(new { answers = new[] { "Apricot" }, roundNumber = 1 }));
+        var invalid = new GameAction("SUBMIT_DRAFT",
+            JsonSerializer.SerializeToElement(new { answers = "Apple", roundNumber = 2 }));
+        Assert.False(await game.HandleAction(room, current, "table"));
+        Assert.False(await game.HandleAction(room, stale, "hand"));
+        Assert.False(await game.HandleAction(room, invalid, "hand"));
+        room.IsPaused = true;
+        Assert.False(await game.HandleAction(room, current, "hand"));
+        room.IsPaused = false;
+        Assert.True(await game.HandleAction(room, current, "hand"));
+        Assert.Equal(new[] { "Apple", "" }, room.PlayerAnswers["hand"]);
+
+        clock.Now = clock.Now.AddSeconds(5);
+        Assert.False(await game.HandleAction(room, new GameAction("TICK", null), "table"));
+        clock.Now = clock.Now.AddSeconds(2);
+        Assert.True(await game.HandleAction(room, new GameAction("TICK", null), "table"));
+        Assert.Equal(ScatterbrainPhase.Validation, state.Phase);
+        Assert.Equal(new[] { "Apple", "" }, room.PlayerAnswers["hand"]);
+        Assert.False(await game.HandleAction(room, current, "hand"));
+    }
+
+    [Fact]
+    public async Task Reconnect_RetainsFinalSubmissionAndLetsTheOtherHandFinish()
+    {
+        var clock = new TestClock();
+        var game = new ScatterbrainGameService(Mock.Of<ILogger<ScatterbrainGameService>>(), clock);
+        var hand = new Player { ConnectionId = "hand" };
+        var state = new ScatterbrainState { CurrentLetter = 'A', Categories = ["Fruit"] };
+        var room = new Room
+        {
+            GameData = state, RoundNumber = 1, State = GameState.Playing,
+            Players = [hand, new Player { ConnectionId = "other" }],
+            RoundEndTime = clock.Now.UtcDateTime.AddSeconds(-5)
+        };
+        var final = new GameAction("SUBMIT_ANSWERS",
+            JsonSerializer.SerializeToElement(new { answers = new[] { "Apple" }, roundNumber = 1, final = true }));
+
+        Assert.True(await game.HandleAction(room, final, "hand"));
+        Assert.Equal(ScatterbrainPhase.Writing, state.Phase);
+        hand.ConnectionId = "rejoined";
+        game.RebindPlayer(room, "hand", "rejoined");
+
+        Assert.Equal(new[] { "rejoined" }, state.FinalizedHands);
+        Assert.False(await game.HandleAction(room, final, "rejoined"));
+        Assert.True(await game.HandleAction(room, final, "other"));
+        Assert.Equal(ScatterbrainPhase.Validation, state.Phase);
     }
 
     // ---- Moving through the round -----------------------------------------------------------------------
@@ -186,36 +266,55 @@ public class ScatterbrainGameServiceTests
     [Fact]
     public async Task NextPhase_IsHostOnly_AndStopsTheClockForChecking()
     {
+        var clock = new TestClock();
+        var game = new ScatterbrainGameService(Mock.Of<ILogger<ScatterbrainGameService>>(), clock);
         var room = CreateRoom();
-        room.RoundEndTime = DateTime.UtcNow.AddMinutes(1);
+        room.RoundEndTime = clock.Now.UtcDateTime.AddMinutes(1);
         var state = new ScatterbrainState { CurrentLetter = 'A', Categories = new() { "Fruit" } };
         room.GameData = state;
 
-        (await _sut.HandleAction(room, Act("NEXT_PHASE"), "p2")).Should().BeFalse();
-        (await _sut.HandleAction(room, Act("NEXT_PHASE"), "p1")).Should().BeTrue();
+        (await game.HandleAction(room, Act("NEXT_PHASE"), "p2")).Should().BeFalse();
+        (await game.HandleAction(room, Act("NEXT_PHASE"), "p1")).Should().BeTrue();
+        room.RoundEndTime.Should().Be(clock.Now.UtcDateTime);
+        state.Phase.Should().Be(ScatterbrainPhase.Writing);
 
+        clock.Now = clock.Now.AddSeconds(8);
+        (await game.HandleAction(room, Act("TICK"), "p2")).Should().BeTrue();
         state.Phase.Should().Be(ScatterbrainPhase.Validation);
-        state.WritingEndedAt.Should().NotBeNull();
         room.RoundEndTime.Should().BeNull();
         room.State.Should().Be(GameState.Playing);
     }
 
     [Fact]
-    public async Task EndRound_WhileWriting_StartsChecking_AndAgainScoresTheRound()
+    public async Task EndRound_WhileWriting_StartsTheGrace_ThenChecking_AndAgainScoresTheRound()
     {
+        var clock = new TestClock();
+        var game = new ScatterbrainGameService(Mock.Of<ILogger<ScatterbrainGameService>>(), clock);
         var room = CreateRoom(1);
+        room.RoundEndTime = clock.Now.UtcDateTime.AddMinutes(1);
         room.GameData = new ScatterbrainState { CurrentLetter = 'Z', Categories = new() { "Zoo animal" } };
         room.PlayerAnswers["p1"] = new() { "Zebra" };
 
-        await _sut.EndRound(room);
+        await game.EndRound(room);
+        ((ScatterbrainState)room.GameData!).Phase.Should().Be(ScatterbrainPhase.Writing);
+        room.RoundEndTime.Should().Be(clock.Now.UtcDateTime);
+
+        clock.Now = clock.Now.AddSeconds(8);
+        await game.EndRound(room);
         ((ScatterbrainState)room.GameData!).Phase.Should().Be(ScatterbrainPhase.Validation);
         room.State.Should().Be(GameState.Playing);
 
-        await _sut.EndRound(room);
+        await game.EndRound(room);
         ((ScatterbrainState)room.GameData!).Phase.Should().Be(ScatterbrainPhase.Result);
         room.State.Should().Be(GameState.Finished);
         room.RoundScores["p1"].Should().Be(1);
         room.Players[0].Score.Should().Be(1);
+    }
+
+    private sealed class TestClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     [Fact]

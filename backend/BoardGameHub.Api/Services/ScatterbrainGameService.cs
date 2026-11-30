@@ -58,8 +58,8 @@ public class ScatterbrainState
     /// <summary>PlayerId -> one result per category. Live while checking, final on the results.</summary>
     public Dictionary<string, List<ScatterbrainAnswerResult>> Results { get; set; } = new();
 
-    /// <summary>When writing stopped. Answers still in flight at the buzzer are accepted for a short grace.</summary>
-    public DateTime? WritingEndedAt { get; set; }
+    /// <summary>Hands that sent their final sheet after the buzzer. Writing ends once every connected Hand has.</summary>
+    public HashSet<string> FinalizedHands { get; set; } = new();
 
     /// <summary>Letters and lists already played this game, so a game never repeats one.</summary>
     public List<char> UsedLetters { get; set; } = new();
@@ -75,18 +75,22 @@ public class ScatterbrainState
 public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
 {
     public const int CategoryCount = 12;
-    public const int MaxAnswerLength = 60;
-    /// <summary>How long after the buzzer an answer that was already on its way still counts.</summary>
-    public static readonly TimeSpan LateAnswerGrace = TimeSpan.FromSeconds(3);
+    public const int MaxAnswerLength = 150;
+    /// <summary>After the buzzer, a Hand can finish the answer it is typing for this long.</summary>
+    internal static readonly TimeSpan AnswerGrace = TimeSpan.FromSeconds(5);
+    /// <summary>After the grace, how long to wait for the final sheets still on their way.</summary>
+    private static readonly TimeSpan FinalDeliveryWindow = TimeSpan.FromSeconds(2);
 
     private static readonly string[] Articles = { "the", "a", "an" };
 
     private readonly ILogger<ScatterbrainGameService> _logger;
+    private readonly TimeProvider _clock;
     public override GameType GameType => GameType.Scatterbrain;
 
-    public ScatterbrainGameService(ILogger<ScatterbrainGameService> logger)
+    public ScatterbrainGameService(ILogger<ScatterbrainGameService> logger, TimeProvider? clock = null)
     {
         _logger = logger;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public override Task StartRound(Room room, GameSettings settings)
@@ -127,6 +131,8 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
         };
 
         room.State = GameState.Playing;
+        if (settings.TimerDurationSeconds == 0) settings.TimerDurationSeconds = 180;
+        room.RoundEndTime = _clock.GetUtcNow().UtcDateTime.AddSeconds(settings.TimerDurationSeconds);
         return Task.CompletedTask;
     }
 
@@ -138,7 +144,7 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
 
         Evaluate(room, state);
         room.RoundScores ??= new Dictionary<string, int>();
-        foreach (var p in room.Players) room.RoundScores[p.ConnectionId] = 0;
+        foreach (var p in room.Players.Where(p => !p.IsScreen)) room.RoundScores[p.ConnectionId] = 0;
 
         foreach (var (playerId, results) in state.Results)
         {
@@ -163,13 +169,13 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
 
         var handled = action.Type switch
         {
-            "SUBMIT_ANSWERS" => SubmitAnswers(room, state, actor, ReadAnswers(action.Payload, wrapped: true)),
-            "SUBMIT_ANSWER" => SubmitAnswers(room, state, actor, ReadAnswers(action.Payload, wrapped: false)),
-            "TOGGLE_VETO" => ToggleVeto(room, state, actor, Read<ChallengeRequest>(action.Payload)),
+            "SUBMIT_DRAFT" or "SUBMIT_ANSWER" or "SUBMIT_ANSWERS" => SubmitAnswers(room, state, actor, action.Payload),
+            "TICK" => AdvanceWriting(room, state),
+            "TOGGLE_VETO" => ToggleVeto(room, state, connectionId, Read<ChallengeRequest>(action.Payload)),
             "CHALLENGE_WORD" => Challenge(room, state, actor, Read<ChallengeRequest>(action.Payload)),
             "VOTE_WORD" => Vote(room, state, actor, action.Payload),
-            "RESOLVE_CHALLENGE" => actor?.IsHost == true && ResolveChallenge(room, state),
-            "NEXT_PHASE" => actor?.IsHost == true && Advance(room, state),
+            "RESOLVE_CHALLENGE" => IsHost(room, connectionId) && ResolveChallenge(room, state),
+            "NEXT_PHASE" => IsHost(room, connectionId) && Advance(room, state),
             _ => false
         };
         return Task.FromResult(handled);
@@ -177,7 +183,8 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
 
     /// <summary>
     /// The room's End round (the host's button, or anyone once the clock has run out) moves the round on one step:
-    /// writing stops and checking starts, or checking stops and the round is scored.
+    /// writing stops (after the short grace for answers being typed) and checking starts, or checking stops and
+    /// the round is scored.
     /// </summary>
     public override async Task EndRound(Room room)
     {
@@ -191,7 +198,7 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
         switch (state.Phase)
         {
             case ScatterbrainPhase.Writing:
-                BeginValidation(room, state);
+                if (!StartGrace(room)) AdvanceWriting(room, state);
                 break;
             case ScatterbrainPhase.Validation:
                 if (state.ActiveChallenge != null) ResolveChallenge(room, state);
@@ -207,6 +214,7 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
 
         state.Vetoes.RebindKey(oldConnectionId, newConnectionId);
         state.Results.RebindKey(oldConnectionId, newConnectionId);
+        state.FinalizedHands.RebindSet(oldConnectionId, newConnectionId);
 
         if (state.ActiveChallenge != null)
         {
@@ -218,26 +226,70 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
 
     // ---- Actions -------------------------------------------------------------------------------------------
 
-    private bool SubmitAnswers(Room room, ScatterbrainState state, Player? actor, List<string>? answers)
+    /// <summary>
+    /// Saves a Hand's sheet. Drafts arrive while writing; at the buzzer the Hand can finish the answer it is typing,
+    /// then sends its final sheet. Writing ends once every connected Hand has sent one, or shortly after the grace.
+    /// </summary>
+    private bool SubmitAnswers(Room room, ScatterbrainState state, Player? actor, JsonElement? payload)
     {
-        if (actor == null || actor.IsScreen || answers == null) return false;
-        var onTime = state.Phase == ScatterbrainPhase.Writing
-            || (state.Phase == ScatterbrainPhase.Validation && state.WritingEndedAt is { } ended
-                && DateTime.UtcNow <= ended + LateAnswerGrace && state.ActiveChallenge == null);
-        if (!onTime) return false;
+        if (actor == null || actor.IsScreen || !actor.IsConnected || state.Phase != ScatterbrainPhase.Writing ||
+            room.IsPaused || state.FinalizedHands.Contains(actor.ConnectionId) || payload is not { } body) return false;
 
-        var count = state.Categories.Count;
-        var clean = Enumerable.Range(0, count)
-            .Select(i => i < answers.Count ? Clean(answers[i]) : string.Empty)
+        var final = false;
+        if (body.ValueKind == JsonValueKind.Object)
+        {
+            if (body.TryGetProperty("roundNumber", out var round) && round.ValueKind != JsonValueKind.Null &&
+                (round.ValueKind != JsonValueKind.Number || !round.TryGetInt32(out var roundNumber) || roundNumber != room.RoundNumber))
+                return false;
+            final = body.TryGetProperty("final", out var flag) && flag.ValueKind == JsonValueKind.True;
+            if (!body.TryGetProperty("answers", out body)) return false;
+        }
+        if (body.ValueKind != JsonValueKind.Array) return false;
+
+        var now = _clock.GetUtcNow().UtcDateTime;
+        if (room.RoundEndTime is { } end)
+        {
+            if (now > end + AnswerGrace + FinalDeliveryWindow) return false;
+            if (final && now < end + AnswerGrace) return false;
+        }
+
+        var sent = body.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : null).ToList();
+        var answers = Enumerable.Range(0, state.Categories.Count)
+            .Select(i => i < sent.Count ? Clean(sent[i]) : string.Empty)
             .ToList();
-        room.PlayerAnswers[actor.ConnectionId] = clean;
-        if (state.Phase == ScatterbrainPhase.Validation) Evaluate(room, state);
+
+        var changed = !room.PlayerAnswers.TryGetValue(actor.ConnectionId, out var previous) || previous == null || !answers.SequenceEqual(previous);
+        if (changed) room.PlayerAnswers[actor.ConnectionId] = answers;
+        if (final) changed |= state.FinalizedHands.Add(actor.ConnectionId);
+        return AdvanceWriting(room, state) || changed;
+    }
+
+    /// <summary>Stops the clock now, which starts the grace for answers being typed.</summary>
+    private bool StartGrace(Room room)
+    {
+        if (room.IsPaused) return false;
+        var now = _clock.GetUtcNow().UtcDateTime;
+        if (room.RoundEndTime is not { } end || end <= now) return false;
+        room.RoundEndTime = now;
         return true;
     }
 
-    private bool ToggleVeto(Room room, ScatterbrainState state, Player? actor, ChallengeRequest? request)
+    /// <summary>Moves on to checking once the grace is over and every connected Hand has sent its final sheet.</summary>
+    private bool AdvanceWriting(Room room, ScatterbrainState state)
     {
-        if (actor?.IsHost != true || state.Phase != ScatterbrainPhase.Validation || request == null) return false;
+        if (state.Phase != ScatterbrainPhase.Writing || room.IsPaused || room.RoundEndTime is not { } end) return false;
+        var now = _clock.GetUtcNow().UtcDateTime;
+        if (now < end + AnswerGrace) return false;
+        if (now < end + AnswerGrace + FinalDeliveryWindow && room.Players.Any(p =>
+            !p.IsScreen && p.IsConnected && !state.FinalizedHands.Contains(p.ConnectionId))) return false;
+
+        BeginValidation(room, state);
+        return true;
+    }
+
+    private bool ToggleVeto(Room room, ScatterbrainState state, string connectionId, ChallengeRequest? request)
+    {
+        if (!IsHost(room, connectionId) || state.Phase != ScatterbrainPhase.Validation || request == null) return false;
         if (string.IsNullOrEmpty(AnswerOf(room, request.TargetPlayerId, request.CategoryIndex, state))) return false;
         // A vote in progress decides that answer; the host can't overrule it mid-vote.
         if (IsChallenged(state, request)) return false;
@@ -307,8 +359,7 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
         switch (state.Phase)
         {
             case ScatterbrainPhase.Writing:
-                BeginValidation(room, state);
-                return true;
+                return StartGrace(room) || AdvanceWriting(room, state);
             case ScatterbrainPhase.Validation when state.ActiveChallenge == null:
                 FinishRound(room, state).GetAwaiter().GetResult();
                 return true;
@@ -320,7 +371,6 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
     private void BeginValidation(Room room, ScatterbrainState state)
     {
         state.Phase = ScatterbrainPhase.Validation;
-        state.WritingEndedAt = DateTime.UtcNow;
         // Checking has no clock: the table takes as long as it needs.
         room.RoundEndTime = null;
         room.IsPaused = false;
@@ -400,6 +450,9 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
 
     // ---- Helpers -------------------------------------------------------------------------------------------
 
+    private static bool IsHost(Room room, string id) => room.HostScreenId == id || room.HostPlayerId == id ||
+        room.Players.Any(p => p.ConnectionId == id && p.IsHost);
+
     private static IEnumerable<string> EligibleVoters(Room room) =>
         room.Players.Where(p => !p.IsScreen && p.IsConnected).Select(p => p.ConnectionId);
 
@@ -418,29 +471,6 @@ public class ScatterbrainGameService : BaseGameService<ScatterbrainState>
     {
         var text = string.Join(' ', (answer ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         return text.Length > MaxAnswerLength ? text[..MaxAnswerLength].TrimEnd() : text;
-    }
-
-    private static List<string>? ReadAnswers(JsonElement? payload, bool wrapped)
-    {
-        if (payload is not { } body) return null;
-        try
-        {
-            if (body.ValueKind == JsonValueKind.Object)
-            {
-                if (!body.TryGetProperty("answers", out var inner) && !body.TryGetProperty("Answers", out inner)) return null;
-                body = inner;
-            }
-            else if (wrapped && body.ValueKind != JsonValueKind.Array)
-            {
-                return null;
-            }
-            if (body.ValueKind != JsonValueKind.Array) return null;
-            return body.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "").ToList();
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
     }
 
     private static T? Read<T>(JsonElement? payload) where T : class

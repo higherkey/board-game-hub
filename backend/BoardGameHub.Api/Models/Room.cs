@@ -62,6 +62,14 @@ public class Room
 
     // Generic Game State
     public object? GameData { get; set; }
+
+    internal Room CopyForClient(object? gameData)
+    {
+        var copy = (Room)MemberwiseClone();
+        copy.GameData = gameData;
+        return copy;
+    }
+
     public int RoundNumber { get; set; } = 0;
     
     // Voting

@@ -1,3 +1,5 @@
+@use "../scatterbrain-sheet";
+
 :host {
     display: block;
     height: 100%;
@@ -7,18 +9,36 @@
     font-weight: 900;
 }
 
-.sb-letter-card {
-    background: var(--bs-primary);
-    color: var(--bs-white, #fff);
+.sb-writers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-xs) var(--space-lg);
+    margin: 0;
+    padding: 0 var(--space-lg) var(--space-md);
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-sm);
+    }
 }
 
-.sb-big-letter {
-    font-size: clamp(5rem, 14vw, 10rem);
-    font-weight: 900;
-    line-height: 1;
+.sb-writer-name {
+    flex-grow: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sb-writer-count {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
 }
 
 .sb-meter {
+    display: block;
     width: 4rem;
     height: 0.4rem;
     border-radius: 1rem;
@@ -27,37 +47,10 @@
 }
 
 .sb-meter-fill {
+    display: block;
     height: 100%;
     background: var(--bs-success);
     transition: width 0.3s ease;
-}
-
-.sb-categories {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    gap: 0.75rem;
-}
-
-.sb-category-tile {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1rem;
-    border-radius: 0.75rem;
-    background: var(--bs-tertiary-bg);
-    min-height: 4.5rem;
-}
-
-.sb-category-number {
-    font-size: 1.5rem;
-    font-weight: 900;
-    color: var(--bs-primary);
-    min-width: 2rem;
-}
-
-.sb-category-name {
-    font-size: 1.15rem;
-    font-weight: 700;
 }
 
 .sb-vote {
@@ -138,6 +131,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .sb-meter-fill {
+    display: block;
         transition: none;
     }
 }

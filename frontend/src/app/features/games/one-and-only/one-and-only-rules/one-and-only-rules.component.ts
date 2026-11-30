@@ -1,12 +1,11 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
+/** One & Only's rules, matching OneAndOnlyService. Shown in the room's rules drawer. */
 @Component({
   selector: 'app-one-and-only-rules',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './one-and-only-rules.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['./one-and-only-rules.component.scss']
+  styleUrls: ['./one-and-only-rules.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OneAndOnlyRulesComponent { }

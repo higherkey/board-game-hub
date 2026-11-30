@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ScatterbrainComponent } from './scatterbrain.component';
 import { SignalRService, Room } from '../../../../services/signalr.service';
 import { GameChromeService } from '../../../game-room/services/game-chrome.service';
@@ -40,7 +40,7 @@ describe('ScatterbrainComponent (Table)', () => {
   }
 
   beforeEach(async () => {
-    signalRMock = jasmine.createSpyObj('SignalRService', ['sendGameAction']);
+    signalRMock = jasmine.createSpyObj('SignalRService', ['sendGameAction', 'pauseGame', 'resumeGame']);
     await TestBed.configureTestingModule({
       imports: [ScatterbrainComponent],
       providers: [{ provide: SignalRService, useValue: signalRMock }, GameChromeService]
@@ -67,9 +67,39 @@ describe('ScatterbrainComponent (Table)', () => {
     expect(chrome.rules()).not.toBeNull();
   });
 
-  it('lets a host on the Table start checking', () => {
-    component.startChecking();
+  it('lets a host on the Table end writing', () => {
+    component.endWriting();
     expect(signalRMock.sendGameAction).toHaveBeenCalledWith('NEXT_PHASE', {});
+  });
+
+  it('shows how many Hands have sent their final sheet', () => {
+    setRoom(createRoom({ finalizedHands: ['p1'] }));
+    expect(component.submittedCount).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('1 / 2 submitted');
+  });
+
+  it('nudges the server once the grace is over', fakeAsync(() => {
+    const table = TestBed.createComponent(ScatterbrainComponent);
+    table.componentInstance.room = createRoom({}, { roundEndTime: new Date(Date.now() - 60_000).toISOString() });
+    table.componentInstance.myConnectionId = 'tv';
+    table.detectChanges();
+    tick(600);
+    expect(signalRMock.sendGameAction).toHaveBeenCalledWith('TICK', {});
+    table.destroy();
+  }));
+
+  it('counts connected Hands for challenge progress and excludes the Table', () => {
+    const seated = { name: 'Player', score: 0, isHost: false, isReady: true, isScreen: false };
+    setRoom(createRoom({ phase: 'Validation', results: {}, activeChallenge: { targetPlayerId: 'p1', categoryIndex: 0, challengerId: 'p2', votes: { p1: true } } }, {
+      players: [
+        { ...seated, connectionId: 'p1', isConnected: true },
+        { ...seated, connectionId: 'p2', isConnected: true },
+        { ...seated, connectionId: 'away', isConnected: false },
+        { ...seated, connectionId: 'table', isConnected: true, isScreen: true }
+      ] as any
+    }));
+    expect(component.totalVoters).toBe(2);
+    expect(component.votePercentage).toBe(50);
   });
 
   describe('while checking', () => {

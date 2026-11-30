@@ -1,19 +1,22 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, TemplateRef, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, TemplateRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { timer } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SignalRService, Room } from '../../../../services/signalr.service';
 import { serverNow } from '../../../../shared/server-clock';
 import { GameChromeService, playersAsEntries } from '../../../game-room/services/game-chrome.service';
 import { ScatterbrainRulesComponent } from '../scatterbrain-rules/scatterbrain-rules.component';
+import { scatterbrainClock } from '../scatterbrain-clock';
 import {
     AnswerRow, MARK_LABELS, ScatterbrainChallenge, ScatterbrainMark, ScatterbrainPhase, Standing, answerOf, phaseOf, progressFor,
     rowsFor, standingsFor, stateOf, statusFor, voters
 } from '../scatterbrain.models';
 
 /**
- * A player's phone. While writing it is the answer sheet, saved as you type. While checking it shows
- * everyone's answers so you can challenge one, and the vote when someone does. Then your score.
- * With no Table screen in the room, the host runs the whole round from here.
+ * A player's phone. While writing it is the answer sheet, saved as you type, with a few seconds after the
+ * buzzer to finish the answer you're on. While checking it shows everyone's answers so you can challenge
+ * one, and the vote when someone does. Then your score. With no Table screen, the host runs the round here.
  */
 @Component({
     selector: 'app-scatterbrain-hand',
@@ -24,9 +27,6 @@ import {
     styleUrls: ['./scatterbrain-hand.component.scss']
 })
 export class ScatterbrainHandComponent implements OnInit, OnChanges {
-    /** How long typing pauses before the sheet is saved. */
-    static readonly SAVE_DELAY_MS = 600;
-
     @Input() room?: Room;
     @Input() myConnectionId: string = '';
     @Input() isHost: boolean = false;
@@ -41,97 +41,135 @@ export class ScatterbrainHandComponent implements OnInit, OnChanges {
 
     private readonly signalRService = inject(SignalRService);
     private readonly chrome = inject(GameChromeService, { optional: true });
-    private readonly changeDetector = inject(ChangeDetectorRef);
     private readonly destroyRef = inject(DestroyRef);
 
     readonly markLabels = MARK_LABELS;
+    protected now = serverNow();
+    protected focusedIndex: number | null = null;
+    private dirty = false;
+    private lastSend = 0;
     answers: string[] = [];
-    saving = false;
-    private roundKey = '';
-    private lastSent = '';
-    private saveTimer: ReturnType<typeof setTimeout> | null = null;
-    private flushedFor: string | null = null;
+    isSubmitting = false;
 
+    get clock() { return scatterbrainClock(this.room, this.now); }
     get phase(): ScatterbrainPhase { return phaseOf(this.room); }
     get letter(): string { return stateOf(this.room)?.currentLetter ?? '?'; }
     get categories(): string[] { return stateOf(this.room)?.categories ?? []; }
     get challenge(): ScatterbrainChallenge | null { return stateOf(this.room)?.activeChallenge ?? null; }
     get filled(): number { return this.answers.filter(a => !!a?.trim()).length; }
-    get saved(): boolean { return this.lastSent === JSON.stringify(this.cleanAnswers()); }
 
     ngOnInit() {
         this.chrome?.rules.set(this.rules);
-        const clock = setInterval(() => this.watchClock(), 500);
-        this.destroyRef.onDestroy(() => {
-            clearInterval(clock);
-            if (this.saveTimer) clearTimeout(this.saveTimer);
-        });
-        this.sync();
+        this.initAnswers();
+        this.publish();
+        timer(0, 150).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.tick());
     }
 
     ngOnChanges(changes: SimpleChanges) {
-        if (changes['room']) this.sync();
-    }
-
-    private sync() {
-        const key = `${this.room?.roundNumber ?? 0}:${stateOf(this.room)?.currentLetter ?? ''}:${this.categories.length}`;
-        if (key !== this.roundKey) {
-            this.roundKey = key;
+        const previous = changes['room']?.previousValue as Room | undefined;
+        const current = changes['room']?.currentValue as Room | undefined;
+        if (current && (current.code !== previous?.code || current.roundNumber !== previous?.roundNumber ||
+            current.roundStartTime !== previous?.roundStartTime ||
+            current.gameData?.categories?.length !== previous?.gameData?.categories?.length)) {
             this.initAnswers();
         }
+        if (changes['room']) this.publish();
+    }
+
+    private publish() {
         this.chrome?.publish({
             status: statusFor(this.room),
             progress: progressFor(this.room),
             scores: this.room ? playersAsEntries(this.room, undefined, this.myConnectionId) : null,
-            autoEndRound: this.phase === 'Writing'
+            // The game closes writing itself once the grace is over, so the room bar shouldn't end the round.
+            autoEndRound: false
         });
-    }
-
-    initAnswers() {
-        const existing = this.room?.playerAnswers?.[this.myConnectionId];
-        this.answers = this.categories.map((_, i) => existing?.[i] ?? '');
-        this.lastSent = existing ? JSON.stringify(this.cleanAnswers()) : '';
     }
 
     // ---- Writing ---------------------------------------------------------------------------------------
 
-    onAnswerChange(index: number, value: string) {
+    private tick(): void {
+        this.now = serverNow();
+        if (!this.room || this.phase !== 'Writing' || this.room.state !== 'Playing' ||
+            this.isSubmitting || this.now - this.lastSend < 350) return;
+        const myId = this.myConnectionId || this.signalRService.getConnectionId();
+        if (this.clock.phase === 'closed') {
+            if (this.room.gameData?.finalizedHands?.includes(myId)) {
+                this.lastSend = this.now;
+                this.signalRService.sendGameAction('TICK', {});
+            } else {
+                void this.submitAnswers(true);
+            }
+        } else if (this.dirty && this.clock.phase !== 'paused') {
+            void this.submitAnswers();
+        }
+    }
+
+    canEdit(index: number): boolean {
+        return this.clock.phase === 'writing' ||
+            (this.clock.phase === 'grace' && index === this.focusedIndex);
+    }
+
+    focusAnswer(index: number, event: FocusEvent): void {
+        const clock = scatterbrainClock(this.room, serverNow());
+        if (clock.phase === 'writing') this.focusedIndex = index;
+        else if (index !== this.focusedIndex) (event.target as HTMLInputElement).blur();
+    }
+
+    blurAnswer(index: number): void {
+        if (scatterbrainClock(this.room, serverNow()).phase === 'writing' && index === this.focusedIndex) {
+            this.focusedIndex = null;
+        }
+        if (this.dirty) void this.submitAnswers();
+    }
+
+    updateAnswer(index: number, value: string): void {
+        const clock = scatterbrainClock(this.room, serverNow());
+        if (clock.phase !== 'writing' && !(clock.phase === 'grace' && index === this.focusedIndex)) return;
         this.answers[index] = value;
-        if (this.saveTimer) clearTimeout(this.saveTimer);
-        this.saveTimer = setTimeout(() => this.submitAnswers(), ScatterbrainHandComponent.SAVE_DELAY_MS);
+        this.dirty = true;
+        this.lastSend = serverNow();
     }
 
-    submitAnswers() {
-        if (this.saveTimer) {
-            clearTimeout(this.saveTimer);
-            this.saveTimer = null;
+    initAnswers() {
+        this.focusedIndex = null;
+        this.dirty = false;
+        this.lastSend = 0;
+        const existing = this.room?.playerAnswers?.[this.myConnectionId];
+        this.answers = this.categories.map((_, i) => existing?.[i] ?? '');
+    }
+
+    async submitAnswers(final = false): Promise<void> {
+        if (this.phase !== 'Writing' || this.isSubmitting || this.room?.isPaused) return;
+        const clock = scatterbrainClock(this.room, serverNow());
+        if (!final && clock.phase === 'closed') return;
+        this.isSubmitting = true;
+        this.lastSend = serverNow();
+        this.dirty = false;
+        try {
+            const answers = this.answers.map(answer => answer?.trim() ?? '');
+            await this.signalRService.submitGameAction(final ? 'SUBMIT_ANSWERS' : 'SUBMIT_DRAFT', {
+                answers, roundNumber: this.room?.roundNumber, final
+            });
+        } catch {
+            this.dirty = true;
+        } finally {
+            this.isSubmitting = false;
         }
-        if (this.phase !== 'Writing') return;
-        const clean = this.cleanAnswers();
-        const payload = JSON.stringify(clean);
-        if (payload === this.lastSent) return;
-        this.lastSent = payload;
-        this.signalRService.submitAnswers(clean);
     }
 
-    /** At the buzzer, send whatever is on the sheet so the last answers count. */
-    private watchClock() {
-        const end = this.room?.roundEndTime;
-        if (!end || this.phase !== 'Writing' || this.room?.isPaused || this.flushedFor === end) return;
-        if (serverNow() >= Date.parse(end) - 250) {
-            this.flushedFor = end;
-            this.submitAnswers();
-            this.changeDetector.markForCheck();
-        }
+    pauseGame() {
+        this.signalRService.pauseGame().catch(error => console.error(error));
     }
 
-    private cleanAnswers(): string[] {
-        return this.answers.map(a => (a ?? '').trim());
+    resumeGame() {
+        this.signalRService.resumeGame().catch(error => console.error(error));
     }
 
-    startChecking() {
+    /** The host stops writing early. Everyone gets the same few seconds to finish the answer they're on. */
+    endWriting() {
         if (!this.isHost || this.phase !== 'Writing') return;
-        this.submitAnswers();
+        if (this.dirty) void this.submitAnswers();
         this.signalRService.sendGameAction('NEXT_PHASE', {});
     }
 

@@ -55,7 +55,7 @@ public class RoomPersistenceWorkerTests : IDisposable
             new PictophoneService(new Mock<ILogger<PictophoneService>>().Object),
             new WisecrackGameService(new Mock<ILogger<WisecrackGameService>>().Object),
             new SushiTrainGameService(new Mock<ILogger<SushiTrainGameService>>().Object),
-            new GreatMindsGameService(new Mock<IHubContext<BoardGameHub.Api.Hubs.GameHub>>().Object, new Mock<ILogger<GreatMindsGameService>>().Object),
+            new GreatMindsGameService(new Mock<ILogger<GreatMindsGameService>>().Object),
             new PoppycockGameService(),
             new NomDeCodeService(),
             new WarshipsGameService(),

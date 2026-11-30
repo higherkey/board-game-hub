@@ -57,10 +57,13 @@ describe('LayoutComponent', () => {
     expect(event.defaultPrevented).toBeFalse();
   });
 
-  it('should render the dynamic environment version in the footer chip', () => {
+  it('shows one site beta label and keeps the version with the release notes link', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const betaChip = compiled.querySelector('.footer-beta-chip');
-    expect(betaChip?.textContent).toContain(component.version);
+    expect(compiled.querySelector('.logo-beta-tag')?.textContent).toBe('Beta');
+    expect(compiled.querySelector('.main-footer')?.textContent).not.toContain('Public Beta');
+    const releaseLink = compiled.querySelector<HTMLAnchorElement>('.footer-release-link');
+    expect(releaseLink?.getAttribute('href')).toBe('/news');
+    expect(releaseLink?.textContent).toContain(component.version);
   });
   it('should link to the repository on GitHub in the footer', () => {
     const compiled = fixture.nativeElement as HTMLElement;

@@ -123,14 +123,14 @@ public class AppDbContext : IdentityDbContext<User>
                 Name = "One & Only", 
                 Icon = "🃏", 
                 Description = "Work together to guess the mystery word by writing unique one-word clues.", 
-                Status = GameStatus.InDevelopment,
+                Status = GameStatus.Testing,
                 MinPlayers = 3, MaxPlayers = 7, Complexity = 1, AveragePlayTime = 20, Tags = "Cooperative,Word,Social",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "NomDeCode", Name = "Nom de Code", Icon = "🕵️‍♀️", Description = "Give one-word clues to help your team guess their agents.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 8, Complexity = 2, AveragePlayTime = 25, Tags = "Teams,Word,Social",
-                TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
+                Id = "NomDeCode", Name = "Nom de Code", Icon = "🕵️‍♀️", Description = "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!", Status = GameStatus.Testing,
+                MinPlayers = 4, MaxPlayers = 12, Complexity = 2, AveragePlayTime = 20, Tags = "Teams,Word,Social",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
 
             new GameDefinition { 
@@ -152,8 +152,8 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "Pictophone", Name = "Pictophone", Icon = "🎨", Description = "Telephone with drawings.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor",
+                Id = "Pictophone", Name = "Pictophone", Icon = "🎨", Description = "Telephone with drawings: write it, draw it, guess it, then laugh at how far it drifted.", Status = GameStatus.Testing,
+                MinPlayers = 3, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 60
             },
             new GameDefinition { 
@@ -172,22 +172,22 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "BreakingNews", Name = "Breaking News", Icon = "📰", Description = "Frantic teleprompter fun where writers sabotage the anchor.", Status = GameStatus.InDevelopment,
+                Id = "BreakingNews", Name = "Breaking News", Icon = "📰", Description = "Frantic teleprompter fun where writers sabotage the anchor.", Status = GameStatus.Testing,
                 MinPlayers = 3, MaxPlayers = 10, Complexity = 1, AveragePlayTime = 15, Tags = "Humor,Social,Party,Timed",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 60
             },
             new GameDefinition { 
-                Id = "Deepfake", Name = "Deepfake", Icon = "🤖", Description = "A generative AI tries to blend in with human artists.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 10, Complexity = 2, AveragePlayTime = 20, Tags = "Social Deduction,Drawing,AI",
-                TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
-            },
-            new GameDefinition { 
-                Id = "SushiTrain", Name = "Sushi Train!", Icon = "🍣", Description = "Draft the best meal from the passing conveyor belt!", Status = GameStatus.InDevelopment,
-                MinPlayers = 2, MaxPlayers = 5, Complexity = 2, AveragePlayTime = 25, Tags = "Drafting,Card Game,Family",
+                Id = "Deepfake", Name = "Deepfake", Icon = "🤖", Description = "Draw one line at a time while the AI, who doesn't know the word, tries to blend in.", Status = GameStatus.Testing,
+                MinPlayers = 3, MaxPlayers = 10, Complexity = 2, AveragePlayTime = 20, Tags = "Social Deduction,Drawing,Party",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "GreatMinds", Name = "Great Minds", Icon = "🌟", Description = "Synchronize your minds and play cards in ascending order without speaking!", Status = GameStatus.InDevelopment,
+                Id = "SushiTrain", Name = "Sushi Train!", Icon = "🍣", Description = "Pick one dish at a time as the plates roll by, then pass your hand. Best meal after three rounds wins!", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 5, Complexity = 2, AveragePlayTime = 20, Tags = "Drafting,Card Game,Family",
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
+            },
+            new GameDefinition { 
+                Id = "GreatMinds", Name = "Great Minds", Icon = "🌟", Description = "Synchronize your minds and play cards in ascending order without speaking!", Status = GameStatus.Testing,
                 MinPlayers = 2, MaxPlayers = 4, Complexity = 2, AveragePlayTime = 20, Tags = "Cooperative,Card Game,Social",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },

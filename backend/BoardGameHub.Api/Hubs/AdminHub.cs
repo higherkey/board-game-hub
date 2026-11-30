@@ -40,7 +40,7 @@ public class AdminHub : Hub
         var room = _roomService.SetHostPlayer(roomCode, connectionId);
         if (room != null)
         {
-             await Clients.Group(roomCode).SendAsync("RoomUpdated", room);
+             await RoomClientState.BroadcastAsync(Clients, room, "RoomUpdated");
              await Clients.Group(roomCode).SendAsync("HostPromoted", connectionId);
         }
     }

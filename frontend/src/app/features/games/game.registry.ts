@@ -8,7 +8,7 @@ import { BabbleHandComponent } from './babble/babble-hand/babble-hand.component'
 import { ScatterbrainComponent } from './scatterbrain/scatterbrain-game/scatterbrain.component';
 import { ScatterbrainHandComponent } from './scatterbrain/scatterbrain-hand/scatterbrain-hand.component';
 import { OneAndOnlyGameComponent } from './one-and-only/one-and-only-game/one-and-only-game.component';
-import { GreatMindsGameComponent } from './great-minds/great-minds-game/great-minds.component';
+import { GreatMindsComponent } from './great-minds/great-minds.component';
 import { BreakingNewsComponent } from './breaking-news/breaking-news-game/breaking-news.component';
 import { UniversalTranslatorComponent } from './universal-translator/universal-translator-game/universal-translator.component';
 import { SymbologyComponent } from './symbology/symbology-game/symbology.component';
@@ -20,7 +20,7 @@ import { PictophoneGameComponent } from './pictophone/pictophone-game/pictophone
 import { PictophoneHandComponent } from './pictophone/pictophone-hand/pictophone-hand.component';
 import { DeepfakeGameComponent } from './deepfake-game/deepfake-game/deepfake-game.component';
 import { HotPotatoComponent } from './hot-potato/hot-potato.component';
-import { SushiTrainComponent } from './sushi-train/sushi-train-game/sushi-train.component';
+import { SushiTrainGameComponent } from './sushi-train/sushi-train-game/sushi-train-game.component';
 import { FarkleTableComponent } from './farkle/farkle-table/farkle-table';
 import { FarkleHandComponent } from './farkle/farkle-hand/farkle-hand';
 
@@ -61,10 +61,12 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
         tableComponent: OneAndOnlyGameComponent
     },
     'GreatMinds': {
-        tableComponent: GreatMindsGameComponent
+        tableComponent: GreatMindsComponent,
+        handComponent: GreatMindsComponent
     },
     'BreakingNews': {
-        tableComponent: BreakingNewsComponent
+        tableComponent: BreakingNewsComponent,
+        handComponent: BreakingNewsComponent
     },
     'UniversalTranslator': {
         tableComponent: UniversalTranslatorComponent
@@ -85,21 +87,24 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
         handComponent: PictophoneHandComponent
     },
     'Deepfake': {
-        tableComponent: DeepfakeGameComponent
+        tableComponent: DeepfakeGameComponent,
+        handComponent: DeepfakeGameComponent
     },
     'HotPotato': {
         tableComponent: HotPotatoComponent,
         handComponent: HotPotatoComponent
     },
     'SushiTrain': {
-        tableComponent: SushiTrainComponent
+        tableComponent: SushiTrainGameComponent,
+        handComponent: SushiTrainGameComponent
     },
     'CloverMinded': {
         tableComponent: CloverMindedTableComponent,
         handComponent: CloverMindedHandComponent
     },
     'NomDeCode': {
-        tableComponent: NomDeCodeGameComponent
+        tableComponent: NomDeCodeGameComponent,
+        handComponent: NomDeCodeGameComponent
     },
     'Warships': {
         tableComponent: WarshipsGameComponent

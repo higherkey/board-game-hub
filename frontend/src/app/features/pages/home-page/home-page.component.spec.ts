@@ -103,13 +103,13 @@ describe('LandingPageComponent', () => {
     expect(el.querySelector('.showcase-tv, .showcase-phone, .hero-steps-grid')).toBeNull();
   });
 
-  it('keeps room controls, the beta note and lower page sections with the shared hero', () => {
+  it('keeps room controls and lower page sections with the shared hero', () => {
     const el: HTMLElement = fixture.nativeElement;
     const hero = el.querySelector('app-home-hero')!;
     expect(hero.querySelector('[aria-label="Join a Room"]')).not.toBeNull();
     expect(hero.querySelector('[aria-label="4-letter room code"]')).not.toBeNull();
     expect(hero.querySelector('[aria-label="Enter room code directly"]')).not.toBeNull();
-    expect(el.querySelector('.hero-beta-note')?.textContent).toContain('Public Beta');
+    expect(hero.textContent).not.toContain('Public Beta');
     expect(el.querySelector('#shelf-heading')?.textContent).toBe('Take a game off the shelf');
     expect(el.querySelector('#how-heading')?.textContent).toContain('New to game night');
     expect(el.querySelectorAll('.home-shelf-item app-game-box').length).toBe(4);

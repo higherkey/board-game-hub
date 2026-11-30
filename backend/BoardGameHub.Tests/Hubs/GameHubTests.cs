@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using BoardGameHub.Api.Hubs;
 using BoardGameHub.Api.Models;
 using BoardGameHub.Api.Services;
@@ -108,7 +109,7 @@ public class GameHubTests
         result.Should().BeEquivalentTo(room);
         _mockGroups.Verify(g => g.AddToGroupAsync("conn1", "TEST", default), Times.Once);
         _mockClientProxy.Verify(c => c.SendCoreAsync("PlayerJoined", It.IsAny<object[]>(), default), Times.Once);
-        _mockClientProxy.Verify(c => c.SendCoreAsync("PublicRoomCreated", new object[] { room }, default), Times.Once);
+        _mockClientProxy.Verify(c => c.SendCoreAsync("PublicRoomCreated", It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
     }
 
     [Fact]
@@ -141,6 +142,59 @@ public class GameHubTests
         _mockGroups.Verify(g => g.AddToGroupAsync(It.IsAny<string>(), It.IsAny<string>(), default), Times.Never);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task JoinRoom_OnlyReturnsTheCallersVisibleGameData(bool isScreen)
+    {
+        var state = new DeepfakeState
+        {
+            Prompt = "hidden word", AiConnectionId = "conn1", PlayerOrder = ["conn1", "artist"]
+        };
+        var room = new Room
+        {
+            Code = "TEST", State = GameState.Playing, GameType = GameType.Deepfake, GameData = state,
+            Players = [new Player { ConnectionId = "conn1", IsScreen = isScreen }]
+        };
+        _mockRoomService.Setup(r => r.JoinRoom("TEST", "conn1", "Player", "user123", "url", isScreen)).Returns(room);
+
+        var result = await _sut.JoinRoom("TEST", "Player", isScreen: isScreen);
+
+        var data = Assert.IsType<JsonObject>(result!.GameData);
+        Assert.Equal("", data["prompt"]!.GetValue<string>());
+        Assert.Equal(isScreen ? "" : "conn1", data["aiConnectionId"]!.GetValue<string>());
+        Assert.Equal("hidden word", state.Prompt);
+    }
+
+    [Fact]
+    public async Task StartGame_SendsPrivateStateToSeatsIndividually()
+    {
+        var settings = new GameSettings();
+        var room = new Room
+        {
+            Code = "TEST", State = GameState.Playing, GameType = GameType.GreatMinds,
+            Players = [new Player { ConnectionId = "conn1" }, new Player { ConnectionId = "conn2" }],
+            GameData = new GreatMindsGameState { PlayerHands = { ["conn1"] = [9], ["conn2"] = [25] } }
+        };
+        var secondClient = new Mock<ISingleClientProxy>();
+        var clients = _mockClients.As<IHubClients<IClientProxy>>();
+        clients.Setup(client => client.Client("conn1")).Returns(_mockSingleClientProxy.Object);
+        clients.Setup(client => client.Client("conn2")).Returns(secondClient.Object);
+        _mockRoomService.Setup(r => r.GetRoom("TEST")).Returns(room);
+        _mockRoomService.Setup(r => r.IsAuthorizedHost(room, "conn1", "user123")).Returns(true);
+        _mockRoomService.Setup(r => r.StartGame("TEST", settings)).ReturnsAsync(room);
+
+        await _sut.StartGame("TEST", settings);
+
+        _mockClientProxy.Verify(client => client.SendCoreAsync("GameStarted", It.IsAny<object[]>(), default), Times.Never);
+        _mockSingleClientProxy.Verify(client => client.SendCoreAsync("GameStarted", It.Is<object[]>(args =>
+            ((JsonObject)args[0])["gameData"]!["playerHands"]!["conn1"]![0]!.GetValue<int>() == 9 &&
+            ((JsonObject)args[0])["gameData"]!["playerHands"]!["conn2"] == null), default), Times.Once);
+        secondClient.Verify(client => client.SendCoreAsync("GameStarted", It.Is<object[]>(args =>
+            ((JsonObject)args[0])["gameData"]!["playerHands"]!["conn2"]![0]!.GetValue<int>() == 25 &&
+            ((JsonObject)args[0])["gameData"]!["playerHands"]!["conn1"] == null), default), Times.Once);
+    }
+
     [Fact]
     public async Task StartGame_ShouldBroadcastGameStarted()
     {
@@ -155,7 +209,7 @@ public class GameHubTests
         await _sut.StartGame("TEST", settings);
 
         // Assert
-        _mockClientProxy.Verify(c => c.SendCoreAsync("GameStarted", new object[] { room }, default), Times.Once);
+        _mockClientProxy.Verify(c => c.SendCoreAsync("GameStarted", It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
         _mockClientProxy.Verify(c => c.SendCoreAsync("PublicRoomDeleted", new object[] { "TEST" }, default), Times.Once);
     }
 
@@ -185,7 +239,7 @@ public class GameHubTests
         await _sut.EndGame("TEST");
 
         _mockClientProxy.Verify(c => c.SendCoreAsync("GameTypeChanged", new object[] { "None" }, default), Times.Once);
-        _mockClientProxy.Verify(c => c.SendCoreAsync("PublicRoomUpdated", new object[] { lobbyRoom }, default), Times.Once);
+        _mockClientProxy.Verify(c => c.SendCoreAsync("PublicRoomUpdated", It.Is<object[]>(args => ((Room)args[0]).Code == lobbyRoom.Code), default), Times.Once);
     }
 
     [Fact]
@@ -265,7 +319,7 @@ public class GameHubTests
         var room = new Room { Code = "TEST", GameType = GameType.Scatterbrain };
         _mockRoomService.Setup(r => r.GetRoom("TEST")).Returns(room);
         _mockRoomService.Setup(r => r.IsAuthorizedHost(room, "conn1", "user123")).Returns(true);
-        _mockRoomService.Setup(r => r.SetGameType("TEST", GameType.Scatterbrain)).Returns(room);
+        _mockRoomService.Setup(r => r.SetGameType("TEST", GameType.Scatterbrain)).ReturnsAsync(room);
 
         // Act
         await _sut.SetGameType("TEST", "Scatterbrain");
@@ -289,7 +343,7 @@ public class GameHubTests
 
         // Assert
         _mockClientProxy.Verify(c => c.SendCoreAsync("SettingsUpdated", new object[] { settings }, default), Times.Once);
-        _mockClientProxy.Verify(c => c.SendCoreAsync("PublicRoomUpdated", new object[] { room }, default), Times.Once);
+        _mockClientProxy.Verify(c => c.SendCoreAsync("PublicRoomUpdated", It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
     }
 
     [Fact]
@@ -307,7 +361,7 @@ public class GameHubTests
         // Assert
         // RoomService records the finished game once; the hub no longer records each round (#238).
         _mockHistoryService.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Never);
-        _mockClientProxy.Verify(c => c.SendCoreAsync("RoundEnded", new object[] { room }, default), Times.Once);
+        _mockClientProxy.Verify(c => c.SendCoreAsync("RoundEnded", It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
     }
 
     [Fact]
@@ -368,7 +422,7 @@ public class GameHubTests
         await _sut.ToggleReady("TEST", null);
 
         // Assert
-        _mockClientProxy.Verify(c => c.SendCoreAsync("RoomUpdated", new object[] { room }, default), Times.Once);
+        _mockClientProxy.Verify(c => c.SendCoreAsync("RoomUpdated", It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
     }
 
     [Fact]
@@ -517,7 +571,7 @@ public class GameHubTests
         _mockRoomService.Verify(r => r.NextRound("TEST"), Times.Once);
 
         // Act & Assert - SetGameType
-        _mockRoomService.Setup(r => r.SetGameType("TEST", GameType.Scatterbrain)).Returns(room);
+        _mockRoomService.Setup(r => r.SetGameType("TEST", GameType.Scatterbrain)).ReturnsAsync(room);
         await _sut.SetGameType("TEST", "Scatterbrain");
         _mockRoomService.Verify(r => r.SetGameType("TEST", GameType.Scatterbrain), Times.Once);
 

@@ -1,13 +1,14 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ScatterbrainHandComponent } from './scatterbrain-hand.component';
 import { SignalRService, Room } from '../../../../services/signalr.service';
 import { GameChromeService } from '../../../game-room/services/game-chrome.service';
+import { serverNow } from '../../../../shared/server-clock';
 
 describe('ScatterbrainHandComponent', () => {
   let component: ScatterbrainHandComponent;
   let fixture: ComponentFixture<ScatterbrainHandComponent>;
-  let signalRMock: jasmine.SpyObj<SignalRService>;
+  let signalRMock: any;
   let chrome: GameChromeService;
 
   function createRoom(overrides: Partial<Room> = {}, gameData: any = {}): Room {
@@ -42,7 +43,13 @@ describe('ScatterbrainHandComponent', () => {
   }
 
   beforeEach(async () => {
-    signalRMock = jasmine.createSpyObj('SignalRService', ['submitAnswers', 'sendGameAction']);
+    signalRMock = {
+      submitGameAction: jasmine.createSpy('submitGameAction').and.resolveTo(),
+      sendGameAction: jasmine.createSpy('sendGameAction'),
+      pauseGame: jasmine.createSpy('pauseGame').and.resolveTo(),
+      resumeGame: jasmine.createSpy('resumeGame').and.resolveTo(),
+      getConnectionId: jasmine.createSpy('getConnectionId').and.returnValue('p1')
+    };
 
     await TestBed.configureTestingModule({
       imports: [ScatterbrainHandComponent],
@@ -63,29 +70,50 @@ describe('ScatterbrainHandComponent', () => {
 
   it('restores saved answers and publishes the rules, letter and round', () => {
     expect(component.answers).toEqual(['Seattle', 'Soup', '']);
-    expect(component.saved).toBeTrue();
+    expect(component.filled).toBe(2);
     expect(chrome.rules()).not.toBeNull();
     expect(chrome.status()).toBe('Letter S');
     expect(chrome.progress()).toBe('Round 1 of 3');
-    expect(chrome.autoEndRound()).toBeTrue();
+    expect(chrome.autoEndRound()).toBeFalse();
   });
 
-  it('saves the sheet a moment after typing stops, and only when it changed', fakeAsync(() => {
-    component.onAnswerChange(2, ' Snake ');
-    component.onAnswerChange(2, ' Snake  ');
-    tick(ScatterbrainHandComponent.SAVE_DELAY_MS);
-    expect(signalRMock.submitAnswers).toHaveBeenCalledOnceWith(['Seattle', 'Soup', 'Snake']);
+  it('saves a draft with the round number', async () => {
+    await component.submitAnswers();
+    expect(signalRMock.submitGameAction).toHaveBeenCalledWith('SUBMIT_DRAFT', { answers: ['Seattle', 'Soup', ''], roundNumber: 1, final: false });
+  });
 
-    component.submitAnswers();
-    expect(signalRMock.submitAnswers).toHaveBeenCalledTimes(1);
-  }));
+  it('locks every other field at the buzzer and submits the final sheet five seconds later', async () => {
+    const now = Date.now();
+    const clock = spyOn(Date, 'now').and.returnValue(now);
+    setRoom(createRoom({ roundEndTime: new Date(serverNow() + 1000).toISOString() }));
+    const fields = fixture.nativeElement.querySelectorAll('input') as NodeListOf<HTMLInputElement>;
+    fields[1].dispatchEvent(new FocusEvent('focus'));
+    clock.and.returnValue(now + 1100);
+    component['tick']();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect([...fields].map(field => field.disabled)).toEqual([true, false, true]);
+    fields[1].value = 'Sandwich';
+    fields[1].dispatchEvent(new Event('input'));
+    fields[2].value = 'Shark';
+    fields[2].dispatchEvent(new Event('input'));
+    clock.and.returnValue(now + 6100);
+    component['tick']();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect([...fields].every(field => field.disabled)).toBeTrue();
+    expect(signalRMock.submitGameAction).toHaveBeenCalledWith('SUBMIT_ANSWERS', {
+      answers: ['Seattle', 'Sandwich', ''], roundNumber: 1, final: true
+    });
+  });
 
-  it('sends the sheet at the buzzer', () => {
-    const room = createRoom({ roundEndTime: new Date(Date.now() - 100).toISOString() });
-    setRoom(room);
-    component.answers[2] = 'Snake';
-    (component as any).watchClock();
-    expect(signalRMock.submitAnswers).toHaveBeenCalledOnceWith(['Seattle', 'Soup', 'Snake']);
+  it('nudges the server once its own final sheet is in', () => {
+    const now = Date.now();
+    spyOn(Date, 'now').and.returnValue(now);
+    setRoom(createRoom({ roundEndTime: new Date(serverNow() - 10_000).toISOString() }, { finalizedHands: ['p1'] }));
+    component['tick']();
+    expect(signalRMock.sendGameAction).toHaveBeenCalledWith('TICK', {});
+    expect(signalRMock.submitGameAction).not.toHaveBeenCalled();
   });
 
   it('starts a fresh sheet on a new round', () => {
@@ -93,9 +121,31 @@ describe('ScatterbrainHandComponent', () => {
     expect(component.answers).toEqual(['', '', '']);
   });
 
-  it('lets the host move on to checking', () => {
-    component.startChecking();
+  it('lets the host pause, resume and end writing', () => {
+    component.pauseGame();
+    expect(signalRMock.pauseGame).toHaveBeenCalled();
+    component.resumeGame();
+    expect(signalRMock.resumeGame).toHaveBeenCalled();
+    component.endWriting();
     expect(signalRMock.sendGameAction).toHaveBeenCalledWith('NEXT_PHASE', {});
+  });
+
+  it('does not let a player end writing', () => {
+    component.isHost = false;
+    component.endWriting();
+    expect(signalRMock.sendGameAction).not.toHaveBeenCalled();
+  });
+
+  it('handles rejected room controls without unhandled promises', async () => {
+    const failure = new Error('Disconnected');
+    const log = spyOn(console, 'error');
+    signalRMock.pauseGame = jasmine.createSpy('pauseGame').and.rejectWith(failure);
+    component.pauseGame();
+    signalRMock.resumeGame = jasmine.createSpy('resumeGame').and.rejectWith(failure);
+    component.resumeGame();
+    await Promise.resolve();
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith(failure);
   });
 
   describe('while checking', () => {
@@ -172,7 +222,7 @@ describe('ScatterbrainHandComponent', () => {
     it('stops saving once writing is over', () => {
       component.answers[2] = 'Snail';
       component.submitAnswers();
-      expect(signalRMock.submitAnswers).not.toHaveBeenCalled();
+      expect(signalRMock.submitGameAction).not.toHaveBeenCalled();
     });
   });
 

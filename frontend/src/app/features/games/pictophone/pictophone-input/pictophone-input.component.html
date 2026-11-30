@@ -6,9 +6,11 @@
 
         <!-- Previous Content -->
         <div *ngIf="previousPage" class="mb-4 w-100" style="max-width: 500px;">
-            <div *ngIf="previousPage.type === 'Drawing' || previousPage.type === 1"
-                class="border border-2 border-primary rounded p-2 bg-light shadow-sm">
-                <img [src]="previousPage.content" class="img-fluid rounded" alt="Drawing to guess">
+            <div *ngIf="previousIsDrawing" class="border border-2 border-primary rounded p-2 bg-white shadow-sm">
+                <img *ngIf="previousPage.content; else blankDrawing" [src]="previousPage.content" class="img-fluid rounded" alt="Drawing to guess">
+                <ng-template #blankDrawing>
+                    <p class="text-secondary fst-italic m-0 py-4">Nothing was drawn. Make up your best guess!</p>
+                </ng-template>
             </div>
             <div *ngIf="previousPage.type === 'Text' || previousPage.type === 0"
                 class="alert alert-secondary fs-4 shadow-sm">
@@ -34,7 +36,8 @@
         <div *ngIf="!isSubmitted; else waitingTemplate" class="w-100" style="max-width: 500px;">
             <div class="input-group input-group-lg shadow-sm">
                 <input type="text" class="form-control border-primary" [(ngModel)]="inputValue" (keyup.enter)="submit()"
-                    (ngModelChange)="onInputChange()" [placeholder]="getPlaceholder()" autofocus>
+                    (ngModelChange)="onInputChange()" [placeholder]="getPlaceholder()" [maxlength]="maxLength"
+                    [attr.aria-label]="getInstruction()" autofocus>
                 <button class="btn btn-primary px-4" (click)="submit()" [disabled]="!inputValue.trim()">
                     <i class="bi bi-send-fill me-2"></i> Submit
                 </button>

@@ -1,55 +1,17 @@
-<div class="rules-overlay" role="dialog" aria-modal="true" aria-label="Deepfake Rules" tabindex="0"
-    (click)="rulesClose.emit()" (keydown.enter)="rulesClose.emit()" (keydown.space)="rulesClose.emit()">
-    <div class="rules-card glassmorphism animate-in" (click)="$event.stopPropagation()"
-        (keydown)="$event.stopPropagation()">
-        <header class="rules-header">
-            <h2>Deepfake Rules</h2>
-            <button class="close-btn" (click)="rulesClose.emit()">&times;</button>
-        </header>
-
-        <main class="rules-body">
-            <section class="rule-section">
-                <h3><span class="icon">🎭</span> The Roles</h3>
-                <div class="role-grid">
-                    <div class="role-item human">
-                        <h4>Human Artist</h4>
-                        <p>Knows the <strong>Secret Prompt</strong>. Draw just enough to prove you know it, but keep it
-                            subtle.</p>
-                    </div>
-                    <div class="role-item ai">
-                        <h4>Artificial Intelligence</h4>
-                        <p>Only knows the <strong>Category</strong>. Mimic others to blend in and try to guess the word!
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <section class="rule-section">
-                <h3><span class="icon">✏️</span> Gameplay</h3>
-                <ul>
-                    <li>Players take turns drawing <strong>one continuous stroke</strong>.</li>
-                    <li>There are <strong>2 complete rounds</strong> of drawing.</li>
-                    <li>After drawing, everyone votes on who they think is the <strong>AI</strong>.</li>
-                </ul>
-            </section>
-
-            <section class="rule-section">
-                <h3><span class="icon">🏆</span> Winning</h3>
-                <div class="win-grid">
-                    <div class="win-item">
-                        <h4>Artists Win</h4>
-                        <p>If the AI is identified AND fails to guess the secret prompt.</p>
-                    </div>
-                    <div class="win-item">
-                        <h4>AI Wins</h4>
-                        <p>If they escape detection OR if they guess the prompt after being caught.</p>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <footer class="rules-footer">
-            <button class="primary-btn" (click)="rulesClose.emit()">Got it!</button>
-        </footer>
-    </div>
+<div class="deepfake-rules">
+    <p>Everyone gets the same secret word, except one player: the <strong>AI</strong>. The AI only sees the category and has to fake it.</p>
+    <ul class="deepfake-rules-steps">
+        <li>Take turns adding <strong>one line</strong> to the shared picture. Lift your finger and choose <strong>Send line</strong> (or Redo).</li>
+        <li>Everyone draws twice. Show you know the word, but not so clearly that the AI can work it out.</li>
+        <li>The AI never goes first, so there is always something to copy.</li>
+        <li>Then everyone votes for who they think the AI is. You can change your vote until the last one is in.</li>
+        <li>If one player gets the most votes and it's the AI, the AI gets one guess at the word.</li>
+    </ul>
+    <h3 class="deepfake-rules-title">Scoring</h3>
+    <dl class="deepfake-rules-list">
+        <div class="deepfake-rules-row"><dt>The AI isn't caught (or the vote ties)</dt><dd>AI +2</dd></div>
+        <div class="deepfake-rules-row"><dt>The AI is caught but guesses the word</dt><dd>AI +2</dd></div>
+        <div class="deepfake-rules-row"><dt>The AI is caught and misses</dt><dd>Each artist +1</dd></div>
+    </dl>
+    <p class="deepfake-rules-note">The host picks how many rounds to play. Each round has a new word and a new AI.</p>
 </div>

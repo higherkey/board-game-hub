@@ -2,11 +2,11 @@ import { Component, Input, ChangeDetectionStrategy, OnChanges, TemplateRef, View
 import { CommonModule } from '@angular/common';
 import { DiceTrayComponent } from '../../../../shared/components/dice-tray/dice-tray.component';
 import { FarkleLanding, farkleTrayDice } from '../farkle-dice';
-import { Room } from '../../../../services/signalr.service';
+import { Room, SignalRService } from '../../../../services/signalr.service';
 import { GameChromeService, TableauEntry } from '../../../game-room/services/game-chrome.service';
 import { TableauRingComponent } from '../../shared/components/tableau-ring/tableau-ring.component';
 import { FarkleRulesComponent } from '../farkle-rules/farkle-rules.component';
-import { farkleEntries, farkleStatus } from '../farkle-chrome';
+import { canSkipFarkleTurn, farkleEntries, farkleStatus } from '../farkle-chrome';
 
 @Component({
   selector: 'app-farkle-table',
@@ -18,8 +18,10 @@ import { farkleEntries, farkleStatus } from '../farkle-chrome';
 })
 export class FarkleTableComponent implements OnInit, OnChanges {
   private readonly chrome = inject(GameChromeService);
+  protected readonly signalRService = inject(SignalRService);
   @ViewChild('rules', { static: true }) private readonly rules!: TemplateRef<unknown>;
   protected readonly trayDice = farkleTrayDice();
+  protected readonly bankedDice = farkleTrayDice(true);
   protected readonly landing = new FarkleLanding();
   /** Platform-standard inputs — passed in via GameRoomComponent's gameInputs. */
   @Input() room!: Room;
@@ -34,7 +36,11 @@ export class FarkleTableComponent implements OnInit, OnChanges {
   }
 
   get status(): string {
-    return farkleStatus(this.state, this.myConnectionId);
+    return farkleStatus(this.state, this.myConnectionId, this.room);
+  }
+
+  get canSkip(): boolean {
+    return !!this.state && canSkipFarkleTurn(this.room, this.state, this.myConnectionId);
   }
 
   get entries(): TableauEntry[] {

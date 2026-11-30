@@ -1,16 +1,12 @@
 <div class="gd">
     @if (game(); as g) {
-        <nav class="gd-crumbs" aria-label="Breadcrumb">
-            <a routerLink="/shelf">The shelf</a>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{{ g.name }}</span>
-        </nav>
-
         <section class="gd-hero" aria-labelledby="gd-title">
             <app-game-box class="gd-box" [game]="g"></app-game-box>
             <div class="gd-intro">
-                <app-status-badge class="gd-status" [status]="g.status" size="lg"></app-status-badge>
-                <h1 class="gd-title" id="gd-title">{{ g.name }}</h1>
+                <div class="gd-heading">
+                    <h1 class="gd-title" id="gd-title">{{ g.name }}</h1>
+                    <app-status-badge class="gd-status" [status]="g.status"></app-status-badge>
+                </div>
                 <p class="gd-desc">{{ g.description }}</p>
 
                 <dl class="gd-facts">

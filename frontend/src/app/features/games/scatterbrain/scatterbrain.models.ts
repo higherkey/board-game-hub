@@ -20,6 +20,7 @@ export interface ScatterbrainState {
   vetoes?: Record<string, number[]>;
   activeChallenge?: ScatterbrainChallenge | null;
   results?: Record<string, ScatterbrainAnswerResult[]>;
+  finalizedHands?: string[];
 }
 
 /** One player's answer to one category, as the checking and results screens show it. */

@@ -1,44 +1,47 @@
 <div class="sb-table container-fluid h-100 d-flex flex-column py-3 overflow-auto">
 
     <!-- 1. WRITING -->
-    <ng-container *ngIf="phase === 'Writing'">
-        <div class="row g-4 flex-grow-1 align-items-start">
-            <div class="col-lg-4 d-flex flex-column gap-3">
-                <div class="sb-letter-card card border-0 shadow text-center">
-                    <div class="card-body">
-                        <div class="text-uppercase small fw-bold opacity-75">The letter is</div>
-                        <div class="sb-big-letter">{{ letter }}</div>
-                    </div>
+    @if (phase === 'Writing') {
+        <section class="word-sheet" aria-label="Scatterbrain round">
+            <header class="word-sheet-header">
+                <div><span class="word-label">Letter</span><strong class="word-letter">{{ letter }}</strong></div>
+                <div class="word-clock" [class.is-urgent]="clock.phase === 'grace'" role="timer" aria-label="Time left">
+                    <span class="word-label">{{ clock.phase === 'grace' ? 'Finish your answer' : 'Time left' }}</span>
+                    <strong>{{ clock.phase === 'paused' ? 'Paused' : clock.seconds + 's' }}</strong>
                 </div>
-
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-transparent fw-bold">Writing</div>
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item d-flex align-items-center gap-2" *ngFor="let p of players">
-                            <span class="flex-grow-1 fw-semibold text-truncate">{{ p.name }}</span>
-                            <span class="small text-secondary">{{ filled(p.connectionId) }} / {{ categories.length }}</span>
-                            <div class="sb-meter" aria-hidden="true">
-                                <div class="sb-meter-fill" [style.width.%]="categories.length ? filled(p.connectionId) / categories.length * 100 : 0"></div>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
-
-                <button *ngIf="isHost" type="button" class="btn btn-primary btn-lg fw-bold" (click)="startChecking()">
-                    <i class="bi bi-check2-all me-2" aria-hidden="true"></i>Everyone's done, check answers
-                </button>
+            </header>
+            @if (clock.phase === 'grace') {
+                <p class="word-notice" role="status">Players can finish the answer they’re typing.</p>
+            } @else if (clock.phase === 'closed') {
+                <p class="word-notice" role="status">Collecting answers…</p>
+            }
+            <ol class="word-categories" aria-label="Categories">
+                @for (category of categories; track $index) {
+                    <li>{{ category }}</li>
+                }
+            </ol>
+            <ul class="sb-writers" aria-label="Answers written">
+                @for (p of players; track p.connectionId) {
+                    <li>
+                        <span class="sb-writer-name">{{ p.name }}</span>
+                        <span class="sb-writer-count">{{ filled(p.connectionId) }} / {{ categories.length }}</span>
+                        <span class="sb-meter" aria-hidden="true">
+                            <span class="sb-meter-fill" [style.width.%]="categories.length ? filled(p.connectionId) / categories.length * 100 : 0"></span>
+                        </span>
+                    </li>
+                }
+            </ul>
+            <div class="word-sheet-footer">
+                <p>{{ submittedCount }} / {{ players.length }} submitted</p>
+                @if (isHost && clock.phase === 'writing') {
+                    <button type="button" class="btn btn-outline-primary" (click)="pauseGame()">Pause</button>
+                    <button type="button" class="btn btn-primary" (click)="endWriting()">End writing</button>
+                } @else if (isHost && clock.phase === 'paused') {
+                    <button type="button" class="btn btn-primary" (click)="resumeGame()">Resume</button>
+                }
             </div>
-
-            <div class="col-lg-8">
-                <div class="sb-categories">
-                    <div class="sb-category-tile" *ngFor="let cat of categories; let i = index">
-                        <span class="sb-category-number">{{ i + 1 }}</span>
-                        <span class="sb-category-name">{{ cat }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </ng-container>
+        </section>
+    }
 
     <!-- 2. CHECKING -->
     <ng-container *ngIf="phase === 'Validation'">
