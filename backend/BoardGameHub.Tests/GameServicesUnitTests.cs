@@ -101,16 +101,19 @@ public class GameServicesUnitTests
 
         // Submit draft
         var draftPayload = JsonDocument.Parse("{\"content\": \"Draft text...\"}").RootElement;
+        // A player who has handed in their page has no draft to keep, and drafts never broadcast.
         var handledDraft = await service.HandleAction(room, new GameAction("SUBMIT_DRAFT", draftPayload), "conn_1");
-        handledDraft.Should().BeTrue();
+        handledDraft.Should().BeFalse();
 
         // Calculate scores
         await service.CalculateScores(room);
         room.RoundScores.Should().ContainKey("conn_1");
 
-        // End round
+        // Ending the round early goes straight to the books, and ending it again ends the game
         await service.EndRound(room);
-        room.State.Should().Be(GameState.Finished);
+        state.Phase.Should().Be(PictophonePhase.Reveal);
+        await service.EndRound(room);
+        state.Phase.Should().Be(PictophonePhase.GameOver);
 
         // Rebind player
         service.RebindPlayer(room, "conn_1", "rebound_conn_1");
