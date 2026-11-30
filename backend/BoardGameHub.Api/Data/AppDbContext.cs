@@ -182,8 +182,8 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "SushiTrain", Name = "Sushi Train!", Icon = "🍣", Description = "Draft the best meal from the passing conveyor belt!", Status = GameStatus.InDevelopment,
-                MinPlayers = 2, MaxPlayers = 5, Complexity = 2, AveragePlayTime = 25, Tags = "Drafting,Card Game,Family",
+                Id = "SushiTrain", Name = "Sushi Train!", Icon = "🍣", Description = "Pick one dish at a time as the plates roll by, then pass your hand. Best meal after three rounds wins!", Status = GameStatus.Testing,
+                MinPlayers = 2, MaxPlayers = 5, Complexity = 2, AveragePlayTime = 20, Tags = "Drafting,Card Game,Family",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 

@@ -395,15 +395,15 @@ namespace BoardGameHub.Api.Migrations
                         new
                         {
                             Id = "SushiTrain",
-                            AveragePlayTime = 25,
+                            AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Draft the best meal from the passing conveyor belt!",
+                            Description = "Pick one dish at a time as the plates roll by, then pass your hand. Best meal after three rounds wins!",
                             Icon = "🍣",
                             MaxPlayers = 5,
                             MinPlayers = 2,
                             Name = "Sushi Train!",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Drafting,Card Game,Family",
                             TimerType = 0
                         },
