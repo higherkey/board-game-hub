@@ -69,6 +69,23 @@ describe('ScatterbrainComponent', () => {
         });
     }
 
+    it('counts connected Hands for challenge progress and excludes the Table', () => {
+        const seated = { name: 'Player', score: 0, isHost: false, isReady: true, isScreen: false };
+        component.room.players = [
+            { ...seated, connectionId: 'p1', isConnected: true },
+            { ...seated, connectionId: 'p2', isConnected: true },
+            { ...seated, connectionId: 'away', isConnected: false },
+            { ...seated, connectionId: 'table', isConnected: true, isScreen: true }
+        ];
+        component.room.gameData.activeChallenge = { votes: { p1: true } };
+
+        expect(component.totalPlayers).toBe(2);
+        expect(component.votePercentage).toBe(50);
+
+        component.room.players = [];
+        expect(component.votePercentage).toBe(0);
+    });
+
     it('should create', () => {
         expect(component).toBeTruthy();
     });

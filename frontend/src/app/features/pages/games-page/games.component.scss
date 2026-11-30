@@ -401,14 +401,43 @@
     color: var(--primary);
 }
 
-.shelf-status { align-self: flex-start; }
-
-/* ---------- What the labels mean ---------- */
-.shelf-legend {
+.shelf-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-sm) var(--space-lg);
-    margin: 0 0 var(--space-lg);
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+}
+
+.shelf-grid .shelf-fit { font-size: 0.875rem; }
+
+/* ---------- What the labels mean ---------- */
+.shelf-index {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.shelf-legend {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+
+    summary {
+        width: fit-content;
+        min-block-size: 28px;
+        padding-block: 0.25rem;
+        font-weight: 700;
+        cursor: pointer;
+
+        &:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+        @media (pointer: coarse) { min-block-size: 44px; padding-block: 0.65rem; }
+    }
+}
+
+.shelf-legend-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-lg);
+    margin: var(--space-xs) 0 0;
     padding: 0;
     list-style: none;
 }

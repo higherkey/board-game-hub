@@ -17,10 +17,9 @@ const RECOVERY_KEY = 'bgh_sw_recovered';
  *
  * The worker keeps serving the version it cached until the page reloads onto a
  * newer one, so a reload alone could leave someone on an old build. A downloaded
- * update is therefore applied straight away, unless the player is in a live game
- * room or is typing; then it waits for the next navigation outside a game room or
- * for the tab to come back into view. Both Table and Hand devices sit on
- * `/game/:code` for a whole session, so neither is ever reloaded mid-game.
+ * update is applied as soon as the player is outside a game room and no editable
+ * field is focused. Navigation and tab visibility changes give a deferred update
+ * another chance to apply.
  *
  * If a new version fails to install (for example, a file the host served does not
  * match the build's hash), the worker would keep serving the old build forever, so
@@ -36,7 +35,8 @@ export class AppUpdateService {
     private readonly logger = inject(LoggerService);
     private readonly destroyRef = inject(DestroyRef);
 
-    private updatePending = false;
+    private pendingAction: 'reload' | 'recover' | null = null;
+    private recovering = false;
     private started = false;
 
     init(): void {
@@ -49,12 +49,13 @@ export class AppUpdateService {
                 switch (event.type) {
                     case 'VERSION_READY':
                         this.logger.info(`[AppUpdate] Version ${event.latestVersion.hash} ready`);
-                        this.updatePending = true;
-                        if (!this.isTyping()) this.applyIfSafe(this.router.url);
+                        this.pendingAction = 'reload';
+                        this.applyIfSafe(this.router.url);
                         break;
                     case 'VERSION_INSTALLATION_FAILED':
                         this.logger.warn(`[AppUpdate] Failed to install ${event.version.hash}: ${event.error}`);
-                        if (!this.isLiveGame(this.router.url)) void this.recoverFromFailedInstall();
+                        this.pendingAction ??= 'recover';
+                        this.applyIfSafe(this.router.url);
                         break;
                 }
             });
@@ -67,7 +68,8 @@ export class AppUpdateService {
                 if (this.isLiveGame(this.router.url)) {
                     this.toast.show('The app needs to reload. Finish this game, then refresh.', 'warning', 0);
                 } else {
-                    this.reload();
+                    this.pendingAction = 'reload';
+                    this.applyIfSafe(this.router.url);
                 }
             });
 
@@ -92,8 +94,13 @@ export class AppUpdateService {
     }
 
     private applyIfSafe(url: string): void {
-        if (this.updatePending && !this.isLiveGame(url)) {
-            this.updatePending = false;
+        if (!this.pendingAction || this.recovering || this.isLiveGame(url) || this.isTyping()) return;
+
+        const action = this.pendingAction;
+        this.pendingAction = null;
+        if (action === 'recover') {
+            void this.recoverFromFailedInstall();
+        } else {
             this.reload();
         }
     }
@@ -114,16 +121,20 @@ export class AppUpdateService {
     }
 
     private async recoverFromFailedInstall(): Promise<void> {
-        const storage = this.document.defaultView?.sessionStorage;
-        const workers = this.document.defaultView?.navigator.serviceWorker;
         try {
+            const storage = this.document.defaultView?.sessionStorage;
+            const workers = this.document.defaultView?.navigator.serviceWorker;
             if (!workers || storage?.getItem(RECOVERY_KEY)) return;
             storage?.setItem(RECOVERY_KEY, '1');
+            this.recovering = true;
             const registrations = await workers.getRegistrations();
             await Promise.all(registrations.map(r => r.unregister()));
-            this.reload();
+            this.pendingAction = 'reload';
         } catch (err) {
             this.logger.warn('[AppUpdate] Could not remove the failed service worker', err);
+        } finally {
+            this.recovering = false;
+            this.applyIfSafe(this.router.url);
         }
     }
 

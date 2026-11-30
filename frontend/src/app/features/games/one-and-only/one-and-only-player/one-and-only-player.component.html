@@ -1,60 +1,157 @@
-<div class="player-container p-3 text-center">
+<!-- One & Only on a phone: the word for clue givers, the guess box for the guesser. -->
+@if (state; as game) {
+<section class="oao oao-hand" [attr.data-phase]="game.phase" [class.is-guesser]="iGuess" aria-label="One & Only">
+  @if (room.isPaused) {
+    <p class="oao-paused" role="status">Paused</p>
+  }
 
-    <!-- GUESSER VIEW -->
-    <div *ngIf="isGuesser; else clueGiverView">
-        <div class="alert alert-warning shadow-lg">
-            <h2 class="alert-heading"><i class="bi bi-eye-slash-fill"></i> NO PEEKING!</h2>
-            <p>You are the Guesser for this round.</p>
-        </div>
+  @if (game.phase !== 'GameOver') {
+    <header class="oao-top">
+      <span class="oao-card-count">Card {{ game.cardNumber }} of {{ game.totalCards }}</span>
+      <span class="oao-tally">{{ game.correct }} right</span>
+    </header>
+  }
 
-        <div *ngIf="gameData?.phase === 1" class="mt-4">
-            <h3>Make your guess!</h3>
-            <p class="text-muted">Look at the TV screen for clues.</p>
-
-            <div class="input-group mb-3">
-                <input type="text" class="form-control form-control-lg" [(ngModel)]="guess"
-                    placeholder="Enter guess...">
-                <button class="btn btn-primary" (click)="sendGuess()">Submit</button>
-            </div>
-            <div class="mt-3">
-                <button class="btn btn-outline-secondary w-100" (click)="sendPass()">
-                    <i class="bi bi-skip-forward"></i> Skip Round (Pass)
-                </button>
-                <p class="small text-muted mt-2">Passing avoids the penalty for a wrong guess!</p>
-            </div>
-        </div>
-
-        <div *ngIf="gameData?.phase === 0" class="mt-5">
-            <output class="spinner-border text-light">
-                <span class="visually-hidden">Calculating...</span>
-            </output>
-            <p class="mt-2 text-white">Using telepathy...</p>
-        </div>
+  @if (!seated && game.phase !== 'GameOver') {
+    <div class="oao-hero">
+      <p class="oao-kicker">Welcome!</p>
+      <h2 class="oao-big">You're in from the next card</h2>
     </div>
-
-    <!-- CLUE GIVER VIEW -->
-    <ng-template #clueGiverView>
-        <div *ngIf="gameData?.phase === 0; else waitView">
-            <h3 class="text-white mb-3">Draw your clue!</h3>
-            <div class="alert alert-light py-2">
-                <strong>Target Word:</strong> <span class="badge bg-primary fs-5">{{ gameData?.targetWord }}</span>
-            </div>
-
-            <div class="bg-white rounded mb-3">
-                <app-canvas-draw (imageGenerated)="currentImage = $event"></app-canvas-draw>
-            </div>
-
-            <button class="btn btn-success btn-lg w-100 py-3 fw-bold" (click)="submitClue()" [disabled]="!currentImage">
-                SUBMIT CLUE <i class="bi bi-send"></i>
-            </button>
+  } @else if (iGuess && (game.phase === 'Writing' || game.phase === 'Checking')) {
+    <!-- The guesser waits without the word. -->
+    <div class="oao-hero">
+      <p class="oao-kicker">You're guessing</p>
+      <h2 class="oao-big oao-hidden-word" aria-label="The word is hidden">? ? ?</h2>
+      <p class="oao-hint">
+        @if (game.phase === 'Writing') {
+          Everyone else is writing one clue. No peeking at their phones!
+        } @else {
+          Your team is checking the clues. Matching clues cancel out.
+        }
+      </p>
+    </div>
+  } @else {
+    @switch (game.phase) {
+      @case ('Writing') {
+        <div class="oao-word-card">
+          <p class="oao-kicker">The word for {{ guesserName }}</p>
+          <h2 class="oao-big oao-word">{{ game.word }}</h2>
         </div>
-
-        <ng-template #waitView>
-            <div class="text-white mt-5">
-                <h3><i class="bi bi-check-circle-fill text-success"></i> Submitted!</h3>
-                <p>Look at the main screen.</p>
-            </div>
-        </ng-template>
-    </ng-template>
-
-</div>
+        @if (myClue && !editing) {
+          <div class="oao-sent">
+            <p>Your clue: <strong>{{ myClue.text }}</strong></p>
+            <button type="button" class="oao-btn oao-btn-quiet" (click)="changeClue()">Change it</button>
+          </div>
+          @if (waitingFor.length) {
+            <p class="oao-hint">Waiting for {{ waitingFor.join(', ') }}</p>
+          }
+        } @else {
+          <form class="oao-form" (ngSubmit)="sendClue()">
+            <label class="oao-label" for="oao-clue">One word to help {{ guesserName }}</label>
+            <input id="oao-clue" name="clue" class="oao-input" [(ngModel)]="clue" [maxlength]="maxClue"
+              autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"
+              [attr.aria-invalid]="!!problem" aria-describedby="oao-clue-help">
+            <p id="oao-clue-help" class="oao-help" [class.is-problem]="!!problem" aria-live="polite">
+              {{ problem ?? 'Pick something unusual. If someone writes the same clue, both are crossed out.' }}
+            </p>
+            <button type="submit" class="oao-btn" [disabled]="!canSend">{{ myClue ? 'Send new clue' : 'Send clue' }}</button>
+          </form>
+        }
+      }
+      @case ('Checking') {
+        <div class="oao-word-card oao-word-card-small">
+          <p class="oao-kicker">The word</p>
+          <h2 class="oao-word">{{ game.word }}</h2>
+        </div>
+        <p class="oao-hint">Cross out any clue that's really the same as another, like Color and Colour. Matching clues are already out.</p>
+        <ul class="oao-check" aria-label="Clues to check">
+          @for (clue of game.clues; track clue.playerId) {
+            <li>
+              <button type="button" class="oao-check-item" [class.is-out]="!isShown(clue)" [disabled]="clue.duplicate"
+                [attr.aria-pressed]="!isShown(clue)" [attr.aria-label]="strikeLabel(clue)" (click)="toggleStrike(clue)">
+                <span class="oao-clue-text">{{ clue.text }}</span>
+                <span class="oao-clue-by">{{ name(clue.playerId) }}{{ clue.duplicate ? ' · matched' : '' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        <button type="button" class="oao-btn" (click)="showClues()">Show {{ guesserName }} the clues</button>
+      }
+      @case ('Guessing') {
+        @if (iGuess) {
+          <p class="oao-kicker">Your clues</p>
+          @if (shown.length) {
+            <ul class="oao-clues" aria-label="Clues">
+              @for (clue of shown; track clue.playerId) {
+                <li class="oao-clue"><span class="oao-clue-text">{{ clue.text }}</span></li>
+              }
+            </ul>
+          } @else {
+            <p class="oao-empty">Every clue matched another. You're on your own!</p>
+          }
+          @if (crossedOut) {
+            <p class="oao-hint">{{ crossedOut }} {{ crossedOut === 1 ? 'clue was' : 'clues were' }} crossed out.</p>
+          }
+          <form class="oao-form" (ngSubmit)="sendGuess()">
+            <label class="oao-label" for="oao-guess">Your one guess</label>
+            <input id="oao-guess" name="guess" class="oao-input" [(ngModel)]="guess" [maxlength]="maxGuess"
+              autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+            <button type="submit" class="oao-btn" [disabled]="!guess.trim()">Guess</button>
+          </form>
+          <button type="button" class="oao-btn oao-btn-quiet" (click)="pass()">Pass</button>
+          <p class="oao-help">Passing loses only this card. A wrong guess loses the next card too.</p>
+        } @else {
+          <div class="oao-word-card oao-word-card-small">
+            <p class="oao-kicker">{{ guesserName }} is guessing</p>
+            <h2 class="oao-word">{{ game.word }}</h2>
+          </div>
+          <ul class="oao-clues oao-clues-small" aria-label="Clues the guesser sees">
+            @for (clue of shown; track clue.playerId) {
+              <li class="oao-clue"><span class="oao-clue-text">{{ clue.text }}</span></li>
+            }
+          </ul>
+          <p class="oao-hint">No hints out loud!</p>
+          @if (guesserAway) {
+            <button type="button" class="oao-btn oao-btn-quiet" (click)="skip()">{{ guesserName }} is away: skip this word</button>
+          }
+        }
+      }
+      @case ('Reveal') {
+        <div class="oao-hero" role="status">
+          <p class="oao-result" [attr.data-result]="game.result">{{ resultHeadline(game) }}</p>
+          <h2 class="oao-big oao-word">{{ game.word }}</h2>
+          @if (game.result === 'Wrong') {
+            <p class="oao-hint">{{ iGuess ? 'You' : guesserName }} said “{{ game.guess }}”.
+              @if (game.burnedCard) { That costs the next card too. }
+            </p>
+          }
+        </div>
+        <ul class="oao-clues oao-clues-small" aria-label="All clues">
+          @for (clue of game.clues; track clue.playerId) {
+            <li class="oao-clue" [class.is-out]="!isShown(clue)">
+              <span class="oao-clue-text">{{ clue.text }}</span>
+              <span class="oao-clue-by">{{ name(clue.playerId) }}</span>
+            </li>
+          }
+        </ul>
+        <button type="button" class="oao-btn" (click)="next()">{{ lastCard ? 'See the final score' : 'Next card' }}</button>
+      }
+      @case ('GameOver') {
+        <div class="oao-hero" role="status">
+          <p class="oao-kicker">Final score</p>
+          <h2 class="oao-big">{{ game.correct }} of {{ game.totalCards }}</h2>
+          <p class="oao-hint">{{ rating(game.correct, game.totalCards) }}</p>
+        </div>
+        <ol class="oao-history" aria-label="Every card">
+          @for (card of game.history; track $index) {
+            <li [attr.data-result]="card.result">
+              <span class="oao-history-word">{{ card.word }}</span>
+              <span class="oao-history-who">{{ name(card.guesserId) }}: {{ resultHeadline(card) }}</span>
+            </li>
+          }
+        </ol>
+      }
+    }
+  }
+</section>
+}

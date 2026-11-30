@@ -73,7 +73,8 @@ public class AdminHubTests
         await _sut.SetHostPlayer("ABCD", "conn1");
 
         // Assert
-        _mockClientProxy.Verify(c => c.SendCoreAsync("RoomUpdated", new object[] { room }, default), Times.Once);
+        _mockClientProxy.Verify(c => c.SendCoreAsync("RoomUpdated",
+            It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
         _mockClientProxy.Verify(c => c.SendCoreAsync("HostPromoted", new object[] { "conn1" }, default), Times.Once);
     }
     [Fact]

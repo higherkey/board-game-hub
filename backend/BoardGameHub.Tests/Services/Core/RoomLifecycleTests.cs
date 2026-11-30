@@ -105,10 +105,14 @@ public class RoomLifecycleTests
         room.IsHostOverride = true;
         await service.StartGame(room.Code, new GameSettings { TotalRounds = 2 });
         Assert.Equal(1, room.RoundNumber);
+        room.RoundEndTime = DateTime.UtcNow.AddSeconds(-8);
+        await service.SubmitAction(room.Code, "host", "TICK", null);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.RoundResults, room.ResultPhase);
         await service.NextRound(room.Code);
         Assert.Equal(2, room.RoundNumber);
+        room.RoundEndTime = DateTime.UtcNow.AddSeconds(-8);
+        await service.SubmitAction(room.Code, "host", "TICK", null);
         await service.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
     }
@@ -184,7 +188,6 @@ public class RoomLifecycleTests
         { GameType.Poppycock, new PoppycockState { Phase = PoppycockPhase.Result } },
         { GameType.Deepfake, new DeepfakeState { Phase = DeepfakePhase.Results } },
         { GameType.Scatterbrain, new ScatterbrainState { Phase = ScatterbrainPhase.Result } },
-        { GameType.OneAndOnly, new OneAndOnlyState { Phase = OneAndOnlyPhase.Result } },
         { GameType.UniversalTranslator, new UniversalTranslatorState { Phase = UniversalTranslatorPhase.Result } }
     };
 
@@ -206,10 +209,14 @@ public class RoomLifecycleTests
         { GameType.Farkle, new FarkleState { Phase = FarklePhase.GameOver } },
         { GameType.Yacht, new YachtState { Phase = "GameOver" } },
         { GameType.PictureBingo, new PictureBingoState { Phase = "GameOver" } },
+        { GameType.Pictophone, new PictophoneState { Phase = PictophonePhase.GameOver } },
+        { GameType.BreakingNews, new BreakingNewsState { Phase = BreakingNewsPhase.GameOver } },
+        { GameType.HotPotato, new HotPotatoState { Phase = HotPotatoPhase.GameOver } },
         { GameType.FourInARow, new FourInARowState { Phase = FourInARowPhase.GameOver } },
         { GameType.CloverMinded, new CloverMindedState { Phase = "GameOver" } },
         { GameType.SushiTrain, new SushiTrainState { IsGameOver = true } },
-        { GameType.GreatMinds, new GreatMindsGameState { Lives = 0 } }
+        { GameType.GreatMinds, new GreatMindsGameState { Phase = GreatMindsPhase.GameOver } },
+        { GameType.OneAndOnly, new OneAndOnlyState { Phase = OneAndOnlyPhase.GameOver } }
     };
 
     [Theory]
@@ -228,9 +235,11 @@ public class RoomLifecycleTests
     [InlineData(GameType.Farkle)]
     [InlineData(GameType.Yacht)]
     [InlineData(GameType.PictureBingo)]
+    [InlineData(GameType.Pictophone)]
     [InlineData(GameType.FourInARow)]
     [InlineData(GameType.CloverMinded)]
     [InlineData(GameType.SushiTrain)]
+    [InlineData(GameType.OneAndOnly)]
     public void LegacyForcedFinish_SelfManagedGameIsOver(GameType type)
     {
         _room.GameType = type;
@@ -249,7 +258,8 @@ public class RoomLifecycleTests
             new SymbologyState { IsRoundActive = false },
             new CloverMindedState { Phase = "BetweenRounds" },
             new SushiTrainState { IsRoundOver = true },
-            new WisecrackState { Phase = WisecrackPhase.Battling }
+            new WisecrackState { Phase = WisecrackPhase.Battling },
+            new OneAndOnlyState { Phase = OneAndOnlyPhase.Reveal }
         })
         {
             _room.State = GameState.Playing;

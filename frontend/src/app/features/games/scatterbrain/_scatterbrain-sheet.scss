@@ -1,0 +1,71 @@
+.word-sheet {
+    inline-size: min(100%, 70rem);
+    margin-inline: auto;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 2px solid var(--primary);
+    border-radius: var(--radius-md);
+    overflow: clip;
+}
+
+.word-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    border-block-end: 2px solid var(--primary);
+}
+
+.word-label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.word-letter { font-size: clamp(3rem, 8vw, 5rem); line-height: 1; }
+.word-clock { text-align: end; }
+.word-clock strong { font-size: clamp(1.75rem, 5vw, 2.75rem); font-variant-numeric: tabular-nums; }
+.word-clock.is-urgent strong { color: var(--danger); }
+
+.word-notice {
+    margin: 0;
+    padding: var(--space-sm) var(--space-lg);
+    background: var(--bg-surface-2);
+    font-weight: 700;
+}
+
+.word-fields, .word-categories {
+    display: grid;
+    gap: var(--space-md) var(--space-lg);
+    margin: 0;
+    padding: var(--space-lg) var(--space-lg) var(--space-lg) 2.75rem;
+}
+
+.word-fields label { display: block; margin-block-end: var(--space-xs); font-weight: 700; }
+.word-fields input {
+    inline-size: 100%;
+    min-block-size: 46px;
+    padding-inline: var(--space-sm);
+    background: var(--bg-surface-2);
+    color: inherit;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+}
+.word-fields input:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
+.word-fields input:disabled { opacity: 0.7; }
+
+.word-categories { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.word-categories li { padding-block: var(--space-xs); font-weight: 700; }
+
+.word-sheet-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    border-block-start: 1px solid var(--primary);
+}
+.word-sheet-footer p { margin: 0 auto 0 0; color: var(--text-secondary); }

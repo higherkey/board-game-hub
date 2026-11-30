@@ -21,8 +21,6 @@
     white-space: nowrap;
 }
 
-.sb--lg { font-size: 1rem; }
-
 .sb-icon {
     width: 1.1em;
     height: 1.1em;
@@ -41,7 +39,12 @@
 
 .sb--beta {
     --sb-ink: oklch(38% 0.14 255);
-    --sb-tint: oklch(93% 0.05 255);
+    --sb-tint: oklch(95% 0.035 255);
+
+    padding: 0.12em 0.45em;
+    border-width: 1px;
+    border-color: color-mix(in oklch, var(--sb-ink) 45%, var(--sb-tint));
+    font-size: 0.75rem;
 }
 
 /* Under construction wears caution-tape stripes. */

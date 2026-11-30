@@ -340,14 +340,14 @@ public class RoomServiceTests
     }
 
     [Fact]
-    public void SetGameType_ShouldChangeGameTypeAndResetState()
+    public async Task SetGameType_ShouldChangeGameTypeAndResetState()
     {
         // Arrange
         var room = _sut.CreateRoom("conn1", "Host", true, GameType.Scatterbrain);
         room.State = GameState.Finished;
 
         // Act
-        _sut.SetGameType(room.Code, GameType.Babble);
+        await _sut.SetGameType(room.Code, GameType.Babble);
 
         // Assert
         room.GameType.Should().Be(GameType.Babble);
@@ -623,20 +623,20 @@ public class RoomServiceTests
     }
 
     [Fact]
-    public void SetGameType_InLobby_ShouldKeepReadiness()
+    public async Task SetGameType_InLobby_ShouldKeepReadiness()
     {
         var room = _sut.CreateRoom("conn1", "Host", true);
         _sut.JoinRoom(room.Code, "conn2", "Player");
         room.Players.First(p => p.ConnectionId == "conn2").IsReady = true;
 
-        var result = _sut.SetGameType(room.Code, GameType.Scatterbrain);
+        var result = await _sut.SetGameType(room.Code, GameType.Scatterbrain);
 
         result!.State.Should().Be(GameState.Lobby);
         result.Players.First(p => p.ConnectionId == "conn2").IsReady.Should().BeTrue();
     }
 
     [Fact]
-    public void SetGameType_FromFinished_ShouldResetRuntimeState()
+    public async Task SetGameType_FromFinished_ShouldResetRuntimeState()
     {
         var room = _sut.CreateRoom("conn1", "Host", true, GameType.Scatterbrain);
         _sut.JoinRoom(room.Code, "conn2", "Player");
@@ -646,7 +646,7 @@ public class RoomServiceTests
         room.IsHostOverride = true;
         room.Players.ForEach(p => p.IsReady = true);
 
-        var result = _sut.SetGameType(room.Code, GameType.None);
+        var result = await _sut.SetGameType(room.Code, GameType.None);
 
         result!.State.Should().Be(GameState.Lobby);
         result.GameData.Should().BeNull();

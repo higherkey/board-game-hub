@@ -75,33 +75,42 @@
         </section>
 
         <section class="shelf-section" aria-labelledby="shelf-all">
-            <div class="shelf-section-head">
-                <h2 class="shelf-section-title" id="shelf-all">All games</h2>
-                <span class="shelf-section-note">{{ allGames().length }} games</span>
-                <label class="shelf-sort">Sort
-                    <select class="shelf-select" [value]="sortBy()" (change)="setSort($event)">
-                        <option value="status">Ready to play first</option>
-                        <option value="name">A to Z</option>
-                        <option value="time">Shortest first</option>
-                    </select>
-                </label>
-            </div>
-            <ul class="shelf-legend" aria-label="What the labels mean">
-                @for (row of legend(); track row.status) {
-                    <li class="shelf-legend-item">
-                        <app-status-badge [status]="row.status"></app-status-badge>
-                        <span class="shelf-legend-text">{{ row.blurb }} <span class="shelf-legend-count">{{ row.count }} {{ row.count === 1 ? 'game' : 'games' }}</span></span>
-                    </li>
+            <div class="shelf-index">
+                <div class="shelf-section-head">
+                    <h2 class="shelf-section-title" id="shelf-all">All games</h2>
+                    <span class="shelf-section-note">{{ allGames().length }} games</span>
+                    <label class="shelf-sort">Sort
+                        <select class="shelf-select" [value]="sortBy()" (change)="setSort($event)">
+                            <option value="status">Ready to play first</option>
+                            <option value="name">A to Z</option>
+                            <option value="time">Shortest first</option>
+                        </select>
+                    </label>
+                </div>
+                @if (legend().length) {
+                    <details class="shelf-legend">
+                        <summary>Game statuses</summary>
+                        <ul class="shelf-legend-list" aria-label="What the labels mean">
+                            @for (row of legend(); track row.status) {
+                                <li class="shelf-legend-item">
+                                    <app-status-badge [status]="row.status"></app-status-badge>
+                                    <span class="shelf-legend-text">{{ row.blurb }} <span class="shelf-legend-count">{{ row.count }} {{ row.count === 1 ? 'game' : 'games' }}</span></span>
+                                </li>
+                            }
+                        </ul>
+                    </details>
                 }
-            </ul>
+            </div>
             <ul class="shelf-grid">
                 @for (game of allGames(); track game.id) {
                     <li class="game-card">
                         <a [routerLink]="['/shelf', slug(game.id)]" class="shelf-box-link" [attr.aria-label]="game.name + ', game details'">
                             <app-game-box [game]="game"></app-game-box>
                         </a>
-                        <span class="shelf-fit">{{ fit(game) }}</span>
-                        <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
+                        <div class="shelf-meta">
+                            <span class="shelf-fit">{{ fit(game) }}</span>
+                            <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
+                        </div>
                         @if (isKids(game)) {
                             <span class="shelf-kids">For little kids</span>
                         }
@@ -136,8 +145,10 @@
                             <app-game-box [game]="game"></app-game-box>
                         </a>
                         <div class="shelf-result-text">
-                            <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
-                            <p class="shelf-fit">{{ fit(game) }}</p>
+                            <div class="shelf-meta">
+                                <p class="shelf-fit">{{ fit(game) }}</p>
+                                <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
+                            </div>
                             @if (isKids(game)) {
                                 <span class="shelf-kids">For little kids</span>
                             }

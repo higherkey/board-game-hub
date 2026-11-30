@@ -49,7 +49,6 @@ public class ActiveRoomHydrationTests : IDisposable
         var symbLogger = new Mock<ILogger<SymbologyGameService>>();
         var pictoLogger = new Mock<ILogger<PictophoneService>>();
         var transLogger = new Mock<ILogger<UniversalTranslatorService>>();
-        var mindHub = new Mock<IHubContext<BoardGameHub.Api.Hubs.GameHub>>();
         var mindLogger = new Mock<ILogger<GreatMindsGameService>>();
         var oneLogger = new Mock<ILogger<OneAndOnlyService>>();
         var newsLogger = new Mock<ILogger<BreakingNewsGameService>>();
@@ -66,7 +65,7 @@ public class ActiveRoomHydrationTests : IDisposable
             new NomDeCodeService(),
             new WarshipsGameService(),
             new DeepfakeGameService(deepLogger.Object),
-            new GreatMindsGameService(mindHub.Object, mindLogger.Object),
+            new GreatMindsGameService(mindLogger.Object),
             new OneAndOnlyService(oneLogger.Object),
             new BreakingNewsGameService(newsLogger.Object),
             new UniversalTranslatorService(transLogger.Object),

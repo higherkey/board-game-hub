@@ -304,15 +304,15 @@ public class RoomServiceMembershipTests
     }
 
     [Fact]
-    public void CodesAndGameTypes_AreCanonicalAndDefinedIncludingNone()
+    public async Task CodesAndGameTypes_AreCanonicalAndDefinedIncludingNone()
     {
         var room = _sut.CreateRoom("conn", "Original", false, GameType.None);
         var code = " " + room.Code.ToLowerInvariant() + " ";
         _sut.GetRoom(code).Should().BeSameAs(room);
         _sut.ValidateRooms(new List<string> { code }).Should().Equal(room.Code);
-        _sut.SetGameType(code, (GameType)int.MaxValue).Should().BeNull();
+        (await _sut.SetGameType(code, (GameType)int.MaxValue)).Should().BeNull();
         _sut.VoteNextGame(code, "conn", (GameType)int.MaxValue).Should().BeNull();
-        _sut.SetGameType(code, GameType.None).Should().BeSameAs(room);
+        (await _sut.SetGameType(code, GameType.None)).Should().BeSameAs(room);
         _sut.VoteNextGame(code, "conn", GameType.None).Should().BeSameAs(room);
         var create = () => _sut.CreateRoom("invalid", "Invalid", false, (GameType)int.MaxValue);
         create.Should().Throw<ArgumentOutOfRangeException>();

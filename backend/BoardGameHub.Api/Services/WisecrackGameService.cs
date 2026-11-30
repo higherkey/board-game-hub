@@ -51,16 +51,18 @@ public class WisecrackGameService : BaseGameService<WisecrackState>
             RoundNumber = currentRound
         };
 
+        var hands = room.Players.Where(player => !player.IsScreen && player.IsConnected).ToList();
+
         // 2. Assign Prompts
         if (currentRound < 3)
         {
             // Standard Rounds (1 & 2)
-            AssignPrompts(room.Players, state, currentRound);
+            AssignPrompts(hands, state, currentRound);
         }
         else
         {
             // Round 3: The Final Crack (Common Prompt)
-            AssignFinalCrack(room.Players, state);
+            AssignFinalCrack(hands, state);
         }
 
         room.GameData = state;
@@ -75,7 +77,7 @@ public class WisecrackGameService : BaseGameService<WisecrackState>
         {
             // Ensure RoundScores is initialized for all players
             if (room.RoundScores == null) room.RoundScores = new Dictionary<string, int>();
-            foreach (var p in room.Players) room.RoundScores[p.ConnectionId] = 0;
+            foreach (var p in room.Players.Where(player => !player.IsScreen)) room.RoundScores.TryAdd(p.ConnectionId, 0);
             
             // Sync Session Score
             // (Scores are added incrementally during battles, so just ensure synchronization if needed)
@@ -109,18 +111,8 @@ public class WisecrackGameService : BaseGameService<WisecrackState>
             Text = answerText
         });
 
-        // Check Completion
-        int expectedAnswers;
-        if (state.RoundNumber < 3)
-        {
-            // Rounds 1-2: 2 prompts per player
-            expectedAnswers = room.Players.Count * 2;
-        }
-        else
-        {
-            // Round 3: 1 answer per player
-            expectedAnswers = room.Players.Count;
-        }
+        // Wait only for Hands assigned to this round.
+        var expectedAnswers = state.Assignments.Sum(assignment => assignment.AssignedPlayerIds.Count);
 
         if (state.Answers.Count >= expectedAnswers)
         {
@@ -139,8 +131,9 @@ public class WisecrackGameService : BaseGameService<WisecrackState>
         var battle = state.CurrentBattle;
         if (battle == null || battle.IsFinished) return Task.CompletedTask;
 
-        // Validation: Cannot vote for yourself
-        if (battle.AnswerA.PlayerId == playerId || battle.AnswerB.PlayerId == playerId)
+        var audience = room.Players.Where(player => player.IsConnected && !player.IsScreen &&
+            player.ConnectionId != battle.AnswerA.PlayerId && player.ConnectionId != battle.AnswerB.PlayerId).ToList();
+        if (!audience.Any(player => player.ConnectionId == playerId))
         {
             return Task.CompletedTask;
         }
@@ -148,13 +141,7 @@ public class WisecrackGameService : BaseGameService<WisecrackState>
         state.Battles.FirstOrDefault(b => b.Id == battle.Id)?.Votes.RemoveAll(v => v.PlayerId == playerId);
         state.Battles.FirstOrDefault(b => b.Id == battle.Id)?.Votes.Add(new WisecrackVote { PlayerId = playerId, Choice = choice });
 
-        // Check if all audience voted
-        // voters = AllPlayers - 2 (Combatants)
-        int combatantCount = 2; 
-        int possibleVoters = room.Players.Count - combatantCount; 
-        if (possibleVoters < 0) possibleVoters = 0;
-
-        if (battle.Votes.Count >= possibleVoters)
+        if (audience.All(player => battle.Votes.Any(vote => vote.PlayerId == player.ConnectionId)))
         {
             FinishBattle(room, battle);
         }
