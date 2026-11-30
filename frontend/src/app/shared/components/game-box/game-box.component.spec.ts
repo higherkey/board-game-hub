@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GameBoxComponent, gameBoxArt, gameBoxTheme, playerRange } from './game-box.component';
 import { COVERS } from './game-box-covers';
+import { BUNDLED_GAME_CATALOGUE } from '../../../data/game-catalogue.generated';
 
 describe('GameBoxComponent', () => {
     let fixture: ComponentFixture<GameBoxComponent>;
@@ -21,8 +22,10 @@ describe('GameBoxComponent', () => {
         expect(el.querySelectorAll('.gb-cover polygon').length).toBe(5);
     });
 
-    it('draws covers for the family games', () => {
-        for (const id of ['AnimalSounds', 'CauldronChaos', 'HotPotato', 'PictureBingo']) {
+    it('gives every game on the shelf its own drawn cover', () => {
+        const ids = BUNDLED_GAME_CATALOGUE.games.map(g => g.id);
+        expect(ids.length).toBeGreaterThan(0);
+        for (const id of ids) {
             expect(COVERS[id]).withContext(`${id} has no cover in game-box-covers.ts`).toBeDefined();
             expect(gameBoxArt(id)).toBe(COVERS[id]);
         }

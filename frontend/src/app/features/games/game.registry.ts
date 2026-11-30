@@ -100,7 +100,8 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
         handComponent: CloverMindedHandComponent
     },
     'NomDeCode': {
-        tableComponent: NomDeCodeGameComponent
+        tableComponent: NomDeCodeGameComponent,
+        handComponent: NomDeCodeGameComponent
     },
     'Warships': {
         tableComponent: WarshipsGameComponent

@@ -862,7 +862,8 @@ public class GameServicesUnitTests
         await nomService.StartRound(nomRoom, new GameSettings());
         nomRoom.GameData.Should().NotBeNull();
         var nomState = nomRoom.GameData as NomDeCodeState;
-        nomState!.Grid.Should().HaveCount(25);
+        nomState!.Phase.Should().Be(NomDeCodePhase.Setup);
+        nomState.Teams.Should().HaveCount(2);
         await nomService.EndRound(nomRoom);
         nomRoom.State.Should().Be(GameState.Finished);
 

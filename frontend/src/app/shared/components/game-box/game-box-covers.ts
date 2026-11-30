@@ -32,6 +32,7 @@ const PIPS: Record<number, [number, number][]> = {
 const square = (x: number, y: number, s: number) => `${x},${y} ${x + s},${y} ${x + s},${y + s} ${x},${y + s}`;
 export const poly = (pts: string, f: Fill): BoxShape => ({ kind: 'poly', pts, f });
 const rect = (x1: number, y1: number, x2: number, y2: number, f: Fill) => poly(`${x1},${y1} ${x2},${y1} ${x2},${y2} ${x1},${y2}`, f);
+const text = (x: number, y: number, t: string, f: Fill): BoxShape => ({ kind: 'text', x, y, t, f });
 const round = (v: number) => Math.round(v * 10) / 10;
 
 /** A star with `n` points, outer radius `r` and inner radius `ri`, point up. */
@@ -40,6 +41,17 @@ function star(cx: number, cy: number, r: number, ri: number, f: Fill, n = 5): Bo
         const a = -Math.PI / 2 + (i * Math.PI) / n, rr = i % 2 ? ri : r;
         return `${round(cx + rr * Math.cos(a))},${round(cy + rr * Math.sin(a))}`;
     });
+    return poly(pts.join(' '), f);
+}
+
+/** A pie slice from angle `a0` to `a1` in degrees (0 = right, 270 = straight up). */
+function wedge(cx: number, cy: number, r: number, a0: number, a1: number, f: Fill): BoxShape {
+    const steps = Math.max(2, Math.ceil((a1 - a0) / 6));
+    const pts = [`${cx},${cy}`];
+    for (let i = 0; i <= steps; i++) {
+        const a = ((a0 + ((a1 - a0) * i) / steps) * Math.PI) / 180;
+        pts.push(`${round(cx + r * Math.cos(a))},${round(cy + r * Math.sin(a))}`);
+    }
     return poly(pts.join(' '), f);
 }
 
@@ -143,6 +155,160 @@ export const COVERS: Record<string, BoxArt> = {
             poly('14,34 86,34 88,42 12,42', 'c'), rect(6, 40, 94, 50, 'd'),
             poly('12,50 88,50 82,78 66,90 34,90 18,78', 'n'), poly('28,88 36,88 30,98', 'n'), poly('64,88 72,88 70,98', 'n'),
             circle(32, 64, 4, 'w')
+        ]
+    },
+
+    // Word and party games
+    BreakingNews: {
+        theme: 0, shapes: [
+            poly('42,14 48,14 32,2', 'd'), poly('52,14 58,14 68,2', 'd'),
+            rect(6, 14, 94, 74, 'd'), rect(12, 20, 88, 66, 'w'),
+            circle(50, 36, 8, 'n'), poly('38,48 62,48 66,62 34,62', 'n'), poly('20,54 80,54 84,66 16,66', 'b'),
+            circle(80, 28, 4, 'c'),
+            rect(6, 80, 94, 94, 'c'), rect(12, 85, 30, 89, 'w'), rect(36, 85, 60, 89, 'w'), rect(66, 85, 88, 89, 'w')
+        ]
+    },
+    Deepfake: {
+        theme: 1, shapes: [
+            rect(48, 10, 52, 24, 'c'), circle(50, 9, 5, 'p'),
+            rect(10, 40, 20, 62, 'b'), rect(80, 40, 90, 62, 'b'),
+            rect(20, 24, 80, 78, 'd'),
+            rect(30, 36, 46, 52, 'w'), rect(54, 36, 70, 52, 'w'), circle(38, 44, 4, 'n'), circle(62, 44, 4, 'n'),
+            rect(32, 62, 68, 68, 'b'),
+            circle(78, 26, 8, 'p'), poly('72,30 80,30 76,46', 'p'), circle(24, 76, 5, 'p'),
+            poly('8,92 52,86 54,92 10,98', 'c'), poly('52,86 64,84 66,94 54,92', 'p')
+        ]
+    },
+    LostInTranslation: {
+        theme: 4, shapes: [
+            rect(6, 8, 64, 46, 'd'), poly('16,46 30,46 12,60', 'd'), text(35, 27, 'HELLO', 'w'),
+            rect(36, 54, 94, 90, 'c'), poly('84,90 70,90 88,100', 'c'), text(65, 72, 'JELLO', 'n'),
+            circle(20, 80, 11, 'b'), text(20, 80, '?', 'w'),
+            poly('74,18 86,18 86,10 96,22 86,34 86,26 74,26', 'b')
+        ]
+    },
+    Courtship: {
+        theme: 2, shapes: [
+            circle(42, 14, 9, 'p'), circle(58, 14, 9, 'p'), poly('33.5,17 66.5,17 50,34', 'p'),
+            rect(6, 38, 94, 92, 'b'), poly('6,92 50,62 94,92', 'w'), poly('6,38 94,38 50,70', 'd'),
+            circle(50, 68, 6, 'c')
+        ]
+    },
+    OneAndOnly: {
+        theme: 2, shapes: [
+            poly('6,30 30,24 38,80 14,86', 'b'), poly('94,30 70,24 62,80 86,86', 'c'),
+            rect(30, 12, 70, 90, 'd'), rect(36, 18, 64, 84, 'w'),
+            star(50, 51, 16, 7, 'd'), circle(50, 24, 2.5, 'p'), circle(50, 78, 2.5, 'p')
+        ]
+    },
+    Poppycock: {
+        theme: 7, shapes: [
+            circle(50, 15, 13, 'b'), text(50, 15, '?', 'w'),
+            poly('4,86 50,94 96,86 96,92 50,100 4,92', 'd'),
+            poly('6,32 48,38 48,90 6,84', 'w'), poly('52,38 94,32 94,84 52,90', 'w'),
+            rect(12, 48, 40, 51, 'd'), rect(12, 58, 40, 61, 'd'), rect(12, 68, 32, 71, 'd'),
+            rect(60, 48, 88, 51, 'd'), rect(60, 58, 88, 61, 'c'), rect(60, 68, 80, 71, 'd')
+        ]
+    },
+    Scatterbrain: {
+        theme: 0, shapes: [
+            poly('34,2 66,12 56,44 24,34', 'd'), text(45, 23, 'S', 'w'),
+            rect(8, 50, 72, 96, 'w'),
+            rect(14, 57, 22, 65, 'c'), rect(26, 59, 64, 63, 'b'),
+            rect(14, 70, 22, 78, 'c'), rect(26, 72, 58, 76, 'b'),
+            rect(14, 83, 22, 91, 'c'), rect(26, 85, 62, 89, 'b'),
+            poly('78,90 88,40 96,42 86,92', 'c'), poly('78,90 86,92 80,100', 'n')
+        ]
+    },
+    Wisecrack: {
+        theme: 2, shapes: [
+            rect(6, 10, 90, 60, 'd'), poly('20,60 38,60 14,80', 'd'),
+            text(32, 27, 'HA', 'w'), text(62, 44, 'HA!', 'b'),
+            circle(76, 82, 13, 'c'), circle(70, 82, 2.5, 'w'), circle(76, 82, 2.5, 'w'), circle(82, 82, 2.5, 'w'),
+            star(88, 8, 8, 3.5, 'p')
+        ]
+    },
+    FoleyArtist: {
+        theme: 6, shapes: [
+            poly('20,18 14,30 20,42 16,42 10,30 16,18', 'p'), poly('80,18 86,30 80,42 84,42 90,30 84,18', 'p'),
+            poly('10,10 4,30 10,50 6,50 0,30 6,10', 'p'), poly('90,10 96,30 90,50 94,50 100,30 94,10', 'p'),
+            rect(24, 28, 30, 60, 'c'), rect(70, 28, 76, 60, 'c'), rect(24, 56, 76, 62, 'c'),
+            circle(50, 30, 20, 'd'),
+            ...[40, 50, 60].flatMap(x => [22, 32, 42].map(y => circle(x, y, 2.5, 'b'))),
+            rect(47, 62, 53, 84, 'c'), poly('28,84 72,84 78,94 22,94', 'c')
+        ]
+    },
+    Symbology: {
+        theme: 1, shapes: [
+            rect(2, 2, 98, 98, 'd'),
+            rect(8, 8, 46, 46, 'w'), rect(54, 8, 92, 46, 'w'), rect(8, 54, 46, 92, 'w'), rect(54, 54, 92, 92, 'w'),
+            circle(27, 27, 9, 'p'), poly('27,12 30,16 24,16', 'p'), poly('27,42 30,38 24,38', 'p'),
+            poly('12,27 16,24 16,30', 'p'), poly('42,27 38,24 38,30', 'p'),
+            poly('58,40 70,18 78,32 82,26 88,40', 'c'),
+            circle(21, 67, 7, 'p'), circle(33, 67, 7, 'p'), poly('14,70 40,70 27,86', 'p'),
+            circle(73, 68, 10, 'b'), rect(68, 76, 78, 86, 'n')
+        ]
+    },
+    Spectrum: {
+        theme: 3, shapes: [
+            wedge(50, 74, 46, 180, 216, 'b'), wedge(50, 74, 46, 216, 252, 'w'), wedge(50, 74, 46, 252, 288, 'd'),
+            wedge(50, 74, 46, 288, 324, 'p'), wedge(50, 74, 46, 324, 360, 'b'),
+            poly('47,72 53,76 82,40', 'n'), circle(50, 74, 7, 'n'),
+            rect(2, 78, 98, 88, 'c'), poly('8,92 20,88 20,96', 'd'), poly('92,92 80,88 80,96', 'd')
+        ]
+    },
+
+    // Team, strategy and hidden-role games
+    CodeBreaker: {
+        theme: 5, shapes: [
+            circle(14, 9, 5, 'c'), circle(38, 9, 5, 'b'), circle(62, 9, 5, 'w'), circle(86, 9, 5, 'n'),
+            circle(50, 44, 20, 'none', 'c'),
+            rect(22, 46, 78, 96, 'd'),
+            circle(50, 64, 6, 'w'), poly('46,66 54,66 50,82', 'w')
+        ]
+    },
+    GreatMinds: {
+        theme: 4, shapes: [
+            star(22, 22, 16, 7, 'b'),
+            rect(6, 56, 34, 96, 'd'), text(20, 70, '1', 'w'),
+            rect(36, 42, 64, 96, 'c'), text(50, 56, '2', 'w'),
+            rect(66, 28, 94, 96, 'n'), text(80, 42, '3', 'w')
+        ]
+    },
+    SilentHeist: {
+        theme: 5, shapes: [
+            poly('0,14 4,10 100,58 96,62', 'c'), poly('100,14 96,10 0,58 4,62', 'c'),
+            poly('32,24 68,24 82,40 18,40', 'b'), poly('18,40 50,40 50,80', 'w'), poly('50,40 82,40 50,80', 'd'),
+            poly('40,24 50,40 60,24', 'w'),
+            rect(26, 84, 74, 96, 'n')
+        ]
+    },
+    Terminal: {
+        theme: 4, shapes: [
+            rect(6, 8, 94, 72, 'd'), rect(12, 14, 88, 64, 'n'),
+            text(23, 27, '>', 'c'), rect(30, 32, 40, 35, 'c'),
+            rect(20, 42, 70, 45, 'w'), rect(20, 51, 56, 54, 'w'),
+            circle(80, 22, 4, 'b'),
+            poly('42,72 58,72 62,84 38,84', 'd'), rect(24, 84, 76, 92, 'd')
+        ]
+    },
+    UniversalTranslator: {
+        theme: 3, shapes: [
+            poly('34,18 36,20 20,4 18,6', 'd'), poly('66,18 64,20 80,4 82,6', 'd'), circle(19, 5, 4, 'p'), circle(81, 5, 4, 'p'),
+            poly('50,12 78,24 84,48 66,80 50,88 34,80 16,48 22,24', 'd'),
+            poly('20,40 32,40 46,50 42,60 30,58', 'n'), poly('80,40 68,40 54,50 58,60 70,58', 'n'),
+            circle(30, 46, 2.5, 'w'), circle(70, 46, 2.5, 'w'), poly('40,68 60,68 56,74 44,74', 'b'),
+            rect(70, 80, 98, 98, 'w'), poly('72,80 80,80 70,72', 'w'), rect(75, 86, 93, 89, 'c'), rect(75, 92, 87, 95, 'c')
+        ]
+    },
+    SushiTrain: {
+        theme: 0, shapes: [
+            poly('8,8 72,24 72,28 8,12', 'd'), poly('14,2 76,16 76,20 14,6', 'd'),
+            circle(28, 50, 15, 'b'), circle(72, 50, 15, 'b'),
+            rect(18, 46, 38, 58, 'w'), poly('16,42 40,40 40,48 16,48', 'c'),
+            circle(72, 50, 10, 'n'), circle(72, 50, 6.5, 'w'), circle(72, 50, 3, 'c'),
+            rect(4, 66, 96, 80, 'd'), circle(14, 73, 4, 'w'), circle(50, 73, 4, 'w'), circle(86, 73, 4, 'w'),
+            poly('36,84 46,90 36,96', 'b'), poly('52,84 62,90 52,96', 'b')
         ]
     }
 };

@@ -1,0 +1,9 @@
+# Cloudflare Pages response headers.
+# The service worker must always see the newest manifest and worker script,
+# or browsers that already have the app installed keep running an old build.
+/ngsw.json
+  Cache-Control: no-cache
+/ngsw-worker.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
