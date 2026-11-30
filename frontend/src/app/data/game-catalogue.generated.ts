@@ -2,7 +2,7 @@
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
   "version": "152b0b4fc9b34afb154dd0118d22da24d46c9de40464459173aa822d737b7256",
-  "generatedAt": "2026-11-30T00:41:10.2027749+00:00",
+  "generatedAt": "2026-11-30T00:42:05.3832040+00:00",
   "games": [
     {
       "id": "AnimalSounds",
