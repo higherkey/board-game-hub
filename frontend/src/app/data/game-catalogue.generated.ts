@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "7bffc5d62b0e2bf305365e8824b22f55dbfb1c3c6d7831b254e57dae7cd5aa1e",
-  "generatedAt": "2026-11-30T02:51:33.1883765+00:00",
+  "version": "2af84cd925176ffe2ebde2e23282619cc5588c33ce87c39da685650af4b576f9",
+  "generatedAt": "2026-11-30T10:41:08.5090002+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -248,9 +248,9 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "Pictophone",
       "name": "Pictophone",
       "icon": "\uD83C\uDFA8",
-      "description": "Telephone with drawings.",
-      "status": "InDevelopment",
-      "minPlayers": 4,
+      "description": "Telephone with drawings: write it, draw it, guess it, then laugh at how far it drifted.",
+      "status": "Testing",
+      "minPlayers": 3,
       "maxPlayers": 12,
       "complexity": 1,
       "averagePlayTime": 30,

@@ -152,8 +152,8 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.Optional, DefaultRoundLengthSeconds = 0
             },
             new GameDefinition { 
-                Id = "Pictophone", Name = "Pictophone", Icon = "🎨", Description = "Telephone with drawings.", Status = GameStatus.InDevelopment,
-                MinPlayers = 4, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor",
+                Id = "Pictophone", Name = "Pictophone", Icon = "🎨", Description = "Telephone with drawings: write it, draw it, guess it, then laugh at how far it drifted.", Status = GameStatus.Testing,
+                MinPlayers = 3, MaxPlayers = 12, Complexity = 1, AveragePlayTime = 30, Tags = "Drawing,Party,Humor",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 60
             },
             new GameDefinition { 

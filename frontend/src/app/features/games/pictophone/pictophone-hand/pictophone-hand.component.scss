@@ -1,5 +1,25 @@
-.pictophone-hand-container {
-    max-width: 768px;
-    margin: 0 auto;
-    width: 100%;
+:host {
+    display: block;
+    height: 100%;
+}
+
+.pictophone-hand {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem;
+    overflow: auto;
+}
+
+.hand-note {
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 2rem 1rem;
+    text-align: center;
+
+    h3 { margin: 0; font-weight: 800; }
+    p { margin: 0; color: var(--bs-secondary-color, #6c757d); }
 }

@@ -2,7 +2,7 @@
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
  * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
- * GreatMindsGameService, HotPotatoGameService, BreakingNewsGameService). Keep them in step when rules change.
+ * GreatMindsGameService, HotPotatoGameService, BreakingNewsGameService, PictophoneService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -48,6 +48,18 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             ],
             note: 'Score 63 or more in Ones to Sixes for a 35-point bonus. Every Yacht after your first adds 100.'
         }
+    },
+    Pictophone: {
+        stepsTitle: 'How a game works',
+        steps: [
+            { title: 'Write a prompt', body: 'Everyone writes something fun to draw on their phone. That starts their book.' },
+            { title: 'Draw, then guess', body: 'Books go round the table. Draw the sentence you get, or write what you think the drawing shows. With an even number of players you draw your own prompt first, so every book ends on a guess.' },
+            { title: 'Show the books', body: 'The host shows each book page by page on the TV. See how far "a cat in a hat" drifted.' }
+        ],
+        scoring: { title: 'Scoring', rows: [['Star on one of your pages', '1']], note: 'Star the pages you love. You cannot star your own. Most stars wins.' },
+        notes: [
+            { title: 'The timer', body: 'Each page has a timer. When it runs out, whatever you have so far is handed in, so nobody holds up the table.' }
+        ]
     },
     PictureBingo: {
         stepsTitle: 'How a round works',
