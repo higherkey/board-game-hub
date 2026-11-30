@@ -89,6 +89,13 @@
 
 .farkle-table-tray { display: block; inline-size: 100%; }
 
+.farkle-banked-dice {
+  inline-size: 100%;
+  text-align: center;
+
+  p { margin: 0 0 var(--space-xs); }
+}
+
 .farkle-announce {
   position: absolute;
   inset: 0;

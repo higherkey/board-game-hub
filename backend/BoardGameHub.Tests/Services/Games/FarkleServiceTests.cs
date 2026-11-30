@@ -262,6 +262,51 @@ public class FarkleServiceTests
     }
 
     [Fact]
+    public async Task HandleAction_RejectsATapForThePreviousRoll()
+    {
+        var state = new FarkleState
+        {
+            ActivePlayerId = "p1", Phase = FarklePhase.Picking, RollId = 8,
+            Dice = [new FarkleDie { Value = 1 }]
+        };
+        var room = new Room { GameData = state };
+        var stale = new GameAction("TOGGLE_DIE", JsonSerializer.SerializeToElement(new { index = 0, rollId = 7 }));
+        var current = new GameAction("TOGGLE_DIE", JsonSerializer.SerializeToElement(new { index = 0, rollId = 8 }));
+
+        Assert.False(await _service.HandleAction(room, stale, "p1"));
+        Assert.False(state.Dice[0].IsReserved);
+        Assert.True(await _service.HandleAction(room, current, "p1"));
+        Assert.True(state.Dice[0].IsReserved);
+    }
+
+    [Fact]
+    public async Task HandleAction_CanSkipAnOfflineSeatWithoutOvertakingAReconnectedSeat()
+    {
+        var state = new FarkleState { Phase = FarklePhase.Picking, ActivePlayerId = "p1", RollId = 2, CurrentTurnScore = 500 };
+        state.PlayerStates["p1"] = new FarklePlayerState { PlayerId = "p1" };
+        state.PlayerStates["p2"] = new FarklePlayerState { PlayerId = "p2" };
+        state.PlayerStates["p3"] = new FarklePlayerState { PlayerId = "p3" };
+        var room = new Room
+        {
+            State = GameState.Playing, GameData = state,
+            Players = [
+                new Player { ConnectionId = "p1" },
+                new Player { ConnectionId = "p2", IsConnected = false },
+                new Player { ConnectionId = "p3" },
+                new Player { ConnectionId = "table", IsScreen = true }
+            ]
+        };
+        var skip = new GameAction("SKIP_DISCONNECTED", JsonSerializer.SerializeToElement(new { rollId = 2 }));
+
+        Assert.False(await _service.HandleAction(room, skip, "table"));
+        room.Players[0].IsConnected = false;
+        Assert.True(await _service.HandleAction(room, skip, "table"));
+        Assert.Equal("p3", state.ActivePlayerId);
+        Assert.Equal(0, state.CurrentTurnScore);
+        Assert.False(await _service.HandleAction(room, skip, "table"));
+    }
+
+    [Fact]
     public async Task HandleAction_Bank_WorksWhenMeetingOpeningThreshold()
     {
         // Arrange (Three 5s = 500 pts, meeting the 500-pt opening threshold)

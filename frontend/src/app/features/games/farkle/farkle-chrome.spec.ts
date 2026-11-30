@@ -32,4 +32,12 @@ describe('farkle chrome', () => {
         expect(farkleStatus(null, 'a')).toBe('');
         expect(farkleEntries(null, 'a')).toEqual([]);
     });
+
+    it('keeps the score list usable after a reconnect removes the old connection key', () => {
+        const before = state();
+        expect(farkleEntries({
+            ...before, activePlayerId: 'new-b',
+            playerStates: { a: before.playerStates.a, b: null, 'new-b': { ...before.playerStates.b, playerId: 'new-b' } }
+        }, 'new-b').map(entry => [entry.id, entry.active])).toEqual([['new-b', true], ['a', false]]);
+    });
 });
