@@ -14,6 +14,7 @@ namespace BoardGameHub.Tests.Services;
 public class GameStateManagerDeliveryTests
 {
     private readonly Mock<IClientProxy> _proxy = new();
+    private readonly Mock<IHubClients> _clients = new();
     private readonly Mock<IRoomPersistenceService> _persistence = new();
     private readonly Mock<IRoomStateSerializer> _serializer = new();
     private readonly GameStateManager _manager;
@@ -22,10 +23,9 @@ public class GameStateManagerDeliveryTests
     public GameStateManagerDeliveryTests(ITestOutputHelper output)
     {
         _output = output;
-        var clients = new Mock<IHubClients>();
-        clients.Setup(c => c.Group(It.IsAny<string>())).Returns(_proxy.Object);
+        _clients.Setup(c => c.Group(It.IsAny<string>())).Returns(_proxy.Object);
         var hub = new Mock<IHubContext<GameHub>>();
-        hub.Setup(h => h.Clients).Returns(clients.Object);
+        hub.Setup(h => h.Clients).Returns(_clients.Object);
         _serializer.Setup(s => s.Serialize(It.IsAny<Room>())).Returns("{}");
         _manager = new GameStateManager(hub.Object, new StateDiffService(),
             NullLogger<GameStateManager>.Instance, _persistence.Object, _serializer.Object);
@@ -44,6 +44,59 @@ public class GameStateManagerDeliveryTests
     {
         [JsonIgnore] public int Reads { get; set; }
         public int Value { get { Reads++; return 1; } }
+    }
+
+    [Fact]
+    public async Task PrivateRoomUpdates_ReplaceEachConnectedPlayersViewAndPreserveServerState()
+    {
+        var ai = new Mock<ISingleClientProxy>();
+        var artist = new Mock<ISingleClientProxy>();
+        var table = new Mock<ISingleClientProxy>();
+        var clients = _clients.As<IHubClients<IClientProxy>>();
+        clients.Setup(client => client.Client("ai")).Returns(ai.Object);
+        clients.Setup(client => client.Client("artist")).Returns(artist.Object);
+        clients.Setup(client => client.Client("table")).Returns(table.Object);
+        var state = new DeepfakeState
+        {
+            Prompt = "secret", AiConnectionId = "ai", PlayerOrder = ["ai", "artist"]
+        };
+        var room = new Room
+        {
+            Code = "PRIVATE", State = GameState.Playing, GameType = GameType.Deepfake, GameData = state,
+            Players = [
+                new Player { ConnectionId = "ai" },
+                new Player { ConnectionId = "artist" },
+                new Player { ConnectionId = "table", IsScreen = true },
+                new Player { ConnectionId = "previous", IsConnected = false }
+            ]
+        };
+
+        _manager.TrackRoom(room);
+        Assert.True(await _manager.ProcessRoomUpdateAsync(room.Code));
+
+        Assert.Empty(_proxy.Invocations);
+        clients.Verify(client => client.Client("previous"), Times.Never);
+        Assert.Equal("", DeliveredData(ai)["prompt"]!.GetValue<string>());
+        Assert.Equal("secret", DeliveredData(artist)["prompt"]!.GetValue<string>());
+        Assert.Equal("", DeliveredData(artist)["aiConnectionId"]!.GetValue<string>());
+        Assert.Equal("", DeliveredData(table)["prompt"]!.GetValue<string>());
+        _serializer.Verify(serializer => serializer.Serialize(It.Is<Room>(r =>
+            ((DeepfakeState)r.GameData!).Prompt == "secret")), Times.Once);
+
+        state.Phase = DeepfakePhase.Results;
+        _manager.MarkDirty(room.Code, nameof(Room.GameData));
+        Assert.True(await _manager.ProcessRoomUpdateAsync(room.Code));
+
+        Assert.Empty(_proxy.Invocations);
+        Assert.Equal("secret", DeliveredData(ai)["prompt"]!.GetValue<string>());
+        Assert.Equal("ai", DeliveredData(table)["aiConnectionId"]!.GetValue<string>());
+    }
+
+    private static JsonNode DeliveredData(Mock<ISingleClientProxy> client)
+    {
+        var delivery = client.Invocations.Last();
+        Assert.Equal("RoomUpdated", delivery.Arguments[0]);
+        return ((JsonObject)((object[])delivery.Arguments[1])[0])["gameData"]!;
     }
 
     [Theory]

@@ -91,10 +91,10 @@ public class GameHub : Hub
         // Public Lobby Update
         if (room.IsPublic)
         {
-            await Clients.Group("LobbyGroup").SendAsync("PublicRoomCreated", room);
+            await Clients.Group("LobbyGroup").SendAsync("PublicRoomCreated", await RoomClientState.ForLobbyAsync(room));
         }
 
-        return room;
+        return await RoomClientState.ForCallerAsync(room, Context.ConnectionId);
     }
 
     public async Task StartGame(string roomCode, GameSettings settings)
@@ -113,7 +113,7 @@ public class GameHub : Hub
         var room = await _roomService.StartGame(roomCode, settings);
         if (room != null)
         {
-            await Clients.Group(NormalizeCode(roomCode)).SendAsync("GameStarted", room);
+            await RoomClientState.BroadcastAsync(Clients, room, "GameStarted");
             // If game starts, does it vanish from public lobby? Usually "Lobby" state rooms are shown.
             // When State becomes "Playing", it disappears from GetPublicRooms().
             // So we should broadcast this as a deletion (or update that implies removal).
@@ -163,7 +163,7 @@ public class GameHub : Hub
         await Clients.Group(NormalizeCode(roomCode)).SendAsync("GameTypeChanged", room.GameType.ToString());
         if (room.IsPublic)
         {
-            await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+            await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
         }
     }
 
@@ -181,7 +181,7 @@ public class GameHub : Hub
             }
             EnsureHost(existingRoom);
 
-            var room = _roomService.SetGameType(roomCode, type);
+            var room = await _roomService.SetGameType(roomCode, type);
             if (room != null)
             {
                 _logger.LogInformation("[GameHub] SetGameType Success: Room={Room}, Enum={Enum}", roomCode, type);
@@ -195,7 +195,7 @@ public class GameHub : Hub
                     // If switching back to Lobby state (SetGameType logic does this), it reappears!
                     if (room.State == GameState.Lobby)
                     {
-                         await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+                         await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
                          // Or "PublicRoomCreated" if it wasn't there? "Updated" is safer if upsert logic used.
                     }
                 }
@@ -221,7 +221,7 @@ public class GameHub : Hub
         var room = _roomService.SetHostPlayer(roomCode, targetConnectionId);
         if (room != null && room.IsPublic && room.State == GameState.Lobby)
         {
-            await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+            await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
         }
     }
 
@@ -231,7 +231,7 @@ public class GameHub : Hub
         var room = _roomService.RemoveHostPlayer(roomCode, Context.ConnectionId, targetConnectionId);
         if (room != null)
         {
-            await Clients.Group(NormalizeCode(roomCode)).SendAsync("RoomUpdated", room);
+            await RoomClientState.BroadcastAsync(Clients, room, "RoomUpdated");
         }
     }
 
@@ -259,7 +259,7 @@ public class GameHub : Hub
             if (room.IsPublic && room.State == GameState.Lobby)
             {
                  // Settings (like timer) don't show on card usually, but good to keep sync.
-                 await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+                 await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
             }
         }
     }
@@ -316,7 +316,8 @@ public class GameHub : Hub
 
     public async Task<List<Room>> GetPublicRooms()
     {
-        return await Task.FromResult(_roomService.GetPublicRooms());
+        var rooms = await Task.WhenAll(_roomService.GetPublicRooms().Select(RoomClientState.ForLobbyAsync));
+        return rooms.Where(room => room.State == GameState.Lobby).ToList();
     }
 
     public async Task<Room?> JoinRoom(string roomCode, string playerName, string? guestId = null, bool isScreen = false, string? sessionId = null)
@@ -346,10 +347,10 @@ public class GameHub : Hub
         // Public Lobby Update
         if (room.IsPublic && room.State == GameState.Lobby)
         {
-            await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+            await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
         }
 
-        return room;
+        return await RoomClientState.ForCallerAsync(room, Context.ConnectionId);
     }
 
     public async Task ToggleReady(string roomCode, bool? forcedState = null)
@@ -362,7 +363,7 @@ public class GameHub : Hub
         var room = _roomService.ToggleReady(roomCode, Context.ConnectionId, forcedState);
         if (room != null)
         {
-            await Clients.Group(NormalizeCode(roomCode)).SendAsync("RoomUpdated", room);
+            await RoomClientState.BroadcastAsync(Clients, room, "RoomUpdated");
         }
     }
 
@@ -377,18 +378,14 @@ public class GameHub : Hub
             
             if (room.IsPublic && room.State == GameState.Lobby)
             {
-                await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+                await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
             }
         }
     }
 
     public Task ChangeRole(bool isScreen)
     {
-        var room = _roomService.ChangeRole(Context.ConnectionId, isScreen);
-        if (room != null)
-        {
-            // await Clients.Group(room.Code).SendAsync("RoomUpdated", room);
-        }
+        _roomService.ChangeRole(Context.ConnectionId, isScreen);
         return Task.CompletedTask;
     }
 
@@ -547,7 +544,7 @@ public class GameHub : Hub
             if (room != null)
             {
                 // History is recorded once, when the game ends, by RoomService (#238).
-                await Clients.Group(NormalizeCode(roomCode)).SendAsync("RoundEnded", room);
+                await RoomClientState.BroadcastAsync(Clients, room, "RoundEnded");
             }
         }
         catch (HubException)
@@ -574,7 +571,7 @@ public class GameHub : Hub
         var room = await _roomService.NextRound(roomCode);
         if (room != null)
         {
-           await Clients.Group(NormalizeCode(roomCode)).SendAsync("GameStarted", room);
+           await RoomClientState.BroadcastAsync(Clients, room, "GameStarted");
            
            if (room.IsPublic && room.State == GameState.Playing)
            {
@@ -597,7 +594,7 @@ public class GameHub : Hub
 
         var room = await _roomService.PlayAgain(roomCode);
         if (room != null)
-            await Clients.Group(room.Code).SendAsync("GameStarted", room);
+            await RoomClientState.BroadcastAsync(Clients, room, "GameStarted");
     }
 
     public async Task SendMessage(string roomCode, string message)
@@ -639,7 +636,7 @@ public class GameHub : Hub
             
             if (room.IsPublic && room.State == GameState.Lobby)
             {
-                 await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+                 await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
             }
         }
     }
@@ -753,7 +750,7 @@ public class GameHub : Hub
              
              if (room.IsPublic && room.State == GameState.Lobby)
              {
-                 await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", room);
+                 await Clients.Group("LobbyGroup").SendAsync("PublicRoomUpdated", await RoomClientState.ForLobbyAsync(room));
              }
         }
         

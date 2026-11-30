@@ -25,6 +25,7 @@ export interface GreatMindsState {
     playerOrder: string[];
     names: Record<string, string>;
     playerHands: Record<string, number[]>;
+    playerHandCounts?: Record<string, number>;
     readyIds: string[];
     topCard: number;
     playedCards: number[];
@@ -54,7 +55,7 @@ export function seatsFor(state: GreatMindsState, myId: string): MindSeat[] {
     return state.playerOrder.map(id => ({
         id,
         name: state.names[id] ?? 'Player',
-        cardsLeft: state.playerHands[id]?.length ?? 0,
+        cardsLeft: state.playerHandCounts?.[id] ?? state.playerHands[id]?.length ?? 0,
         ready: state.readyIds.includes(id),
         agreed: !!state.syncProposal?.agreed.includes(id),
         isMe: id === myId

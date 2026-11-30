@@ -26,6 +26,7 @@ export interface DeepfakeState {
     currentDrawerId: string;
     phase: DeepfakePhase;
     votes: Record<string, string>;
+    votedIds?: string[];
     accusedId: string;
     aiCaught: boolean;
     aiWon: boolean;

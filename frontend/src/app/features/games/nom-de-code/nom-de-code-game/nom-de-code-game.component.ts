@@ -165,7 +165,9 @@ export class NomDeCodeGameComponent implements OnInit, OnChanges {
 
   cardLabel(card: NomDeCodeCard): string {
     const parts = [card.word];
-    if (card.isRevealed || this.showKey) parts.push(card.type === 'Neutral' ? 'bystander' : card.type === 'Assassin' ? 'assassin' : `${card.type} agent`);
+    if (card.type && (card.isRevealed || this.showKey)) {
+      parts.push(card.type === 'Neutral' ? 'bystander' : card.type === 'Assassin' ? 'assassin' : `${card.type} agent`);
+    }
     if (card.isRevealed && card.revealedBy) parts.push('found');
     const pointing = this.pointersOn(card).length;
     if (pointing) parts.push(`${pointing} pointing`);
