@@ -2,7 +2,8 @@
  * Short guides for the playable games, written from the backend game services
  * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
  * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
- * GreatMindsGameService, HotPotatoGameService, BreakingNewsGameService, PictophoneService). Keep them in step when rules change.
+ * GreatMindsGameService, HotPotatoGameService, BreakingNewsGameService, PictophoneService,
+ * OneAndOnlyService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -111,6 +112,20 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             rows: [['Start', 'One life per player, one Sync'], ['Clear level 3, 6 or 9', '+1 life, +1 Sync'], ['Lose every life', 'Game over']],
             note: 'Ask for a Sync when the team is stuck. If everyone agrees, each player lays their lowest card face up. Clear all 12 levels to win together.'
         }
+    },
+    OneAndOnly: {
+        stepsTitle: 'How a card works',
+        steps: [
+            { title: 'Write', body: 'One player guesses. Everyone else sees the mystery word on their phone and writes one word as a clue. The TV never shows the word.' },
+            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can cross out any others that are too alike, then show the guesser.' },
+            { title: 'Guess', body: 'The guesser sees the clues that are left and makes one guess, or passes.' }
+        ],
+        scoring: {
+            title: 'The stack',
+            rows: [['Right guess', '+1 for the team'], ['Pass', 'Lose this card'], ['Wrong guess', 'Lose this card and the next']],
+            note: 'Everyone wins or loses together. The host\'s Rounds setting is how many cards are in the stack.'
+        },
+        notes: [{ title: 'Fair clues', body: 'A clue can\'t be the mystery word or a piece of it. Your phone tells you before you send it.' }]
     },
     HotPotato: {
         stepsTitle: 'How a potato works',

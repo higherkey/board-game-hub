@@ -238,7 +238,7 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 7,
                             MinPlayers = 3,
                             Name = "One & Only",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Cooperative,Word,Social",
                             TimerType = 0
                         },

@@ -310,7 +310,8 @@ public class PlayerSessionRebindTests
         var oaoState = new OneAndOnlyState
         {
             GuesserId = "conn-guesser-old",
-            Clues = new Dictionary<string, string> { ["conn-guesser-old"] = "Clue" }
+            PlayerOrder = new List<string> { "conn-guesser-old" },
+            Clues = new List<OneAndOnlyClue> { new() { PlayerId = "conn-guesser-old", Text = "Clue" } }
         };
         oaoRoom.GameData = oaoState;
 
@@ -319,7 +320,8 @@ public class PlayerSessionRebindTests
 
         // Assert OneAndOnly
         Assert.Equal("conn-guesser-new", oaoState.GuesserId);
-        Assert.Equal("Clue", oaoState.Clues["conn-guesser-new"]);
+        Assert.Equal("conn-guesser-new", oaoState.Clues.Single(c => c.Text == "Clue").PlayerId);
+        Assert.Equal(new[] { "conn-guesser-new" }, oaoState.PlayerOrder);
     }
 
     [Fact]

@@ -184,7 +184,6 @@ public class RoomLifecycleTests
         { GameType.Poppycock, new PoppycockState { Phase = PoppycockPhase.Result } },
         { GameType.Deepfake, new DeepfakeState { Phase = DeepfakePhase.Results } },
         { GameType.Scatterbrain, new ScatterbrainState { Phase = ScatterbrainPhase.Result } },
-        { GameType.OneAndOnly, new OneAndOnlyState { Phase = OneAndOnlyPhase.Result } },
         { GameType.UniversalTranslator, new UniversalTranslatorState { Phase = UniversalTranslatorPhase.Result } }
     };
 
@@ -210,7 +209,8 @@ public class RoomLifecycleTests
         { GameType.FourInARow, new FourInARowState { Phase = FourInARowPhase.GameOver } },
         { GameType.CloverMinded, new CloverMindedState { Phase = "GameOver" } },
         { GameType.SushiTrain, new SushiTrainState { IsGameOver = true } },
-        { GameType.GreatMinds, new GreatMindsGameState { Phase = GreatMindsPhase.GameOver } }
+        { GameType.GreatMinds, new GreatMindsGameState { Phase = GreatMindsPhase.GameOver } },
+        { GameType.OneAndOnly, new OneAndOnlyState { Phase = OneAndOnlyPhase.GameOver } }
     };
 
     [Theory]
@@ -233,6 +233,7 @@ public class RoomLifecycleTests
     [InlineData(GameType.FourInARow)]
     [InlineData(GameType.CloverMinded)]
     [InlineData(GameType.SushiTrain)]
+    [InlineData(GameType.OneAndOnly)]
     public void LegacyForcedFinish_SelfManagedGameIsOver(GameType type)
     {
         _room.GameType = type;
@@ -251,7 +252,8 @@ public class RoomLifecycleTests
             new SymbologyState { IsRoundActive = false },
             new CloverMindedState { Phase = "BetweenRounds" },
             new SushiTrainState { IsRoundOver = true },
-            new WisecrackState { Phase = WisecrackPhase.Battling }
+            new WisecrackState { Phase = WisecrackPhase.Battling },
+            new OneAndOnlyState { Phase = OneAndOnlyPhase.Reveal }
         })
         {
             _room.State = GameState.Playing;

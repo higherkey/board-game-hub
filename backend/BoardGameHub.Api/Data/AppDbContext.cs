@@ -123,7 +123,7 @@ public class AppDbContext : IdentityDbContext<User>
                 Name = "One & Only", 
                 Icon = "🃏", 
                 Description = "Work together to guess the mystery word by writing unique one-word clues.", 
-                Status = GameStatus.InDevelopment,
+                Status = GameStatus.Testing,
                 MinPlayers = 3, MaxPlayers = 7, Complexity = 1, AveragePlayTime = 20, Tags = "Cooperative,Word,Social",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
             },
