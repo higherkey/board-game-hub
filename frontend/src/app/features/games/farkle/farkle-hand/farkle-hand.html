@@ -1,9 +1,18 @@
 <!-- Farkle's Hand: my dice up top, the turn's tension in the middle, Roll and Bank in thumb reach. -->
 <div class="farkle-hand" *ngIf="state">
+  @let connection = signalRService.connectionStatus$ | async;
   <div class="dice-tray-area">
     <app-dice-tray [dice]="trayDice(state.dice)" [rollId]="state.rollId ?? null" motion="short" [aspect]="4 / 3"
-      [selectable]="myConnectionId === state.activePlayerId" (dieToggle)="toggleDie($event)"
+      [selectable]="canPick" [gather]="true" (dieToggle)="toggleDie($event)"
       (settled)="landing.land(state.rollId)" label="Your dice. Tap one to keep it."></app-dice-tray>
+    @if (bankedDice(state.dice); as dice) {
+      @if (dice.length) {
+        <div class="farkle-banked-dice">
+          <p>Banked dice</p>
+          <app-dice-tray [dice]="dice" motion="none" label="Banked dice"></app-dice-tray>
+        </div>
+      }
+    }
   </div>
 
   <section class="farkle-hand-scores" aria-label="Scores">
@@ -25,12 +34,24 @@
     <p *ngSwitchCase="'Banked'" class="phase-msg banked">Banked</p>
   </ng-container>
 
-  <app-action-dock *ngIf="myConnectionId === state.activePlayerId && landing.phase(state) === 'Picking'">
+  @if (connection === 'Disconnected' || connection === 'Error') {
+    <app-action-dock>
+      <button type="button" class="farkle-btn roll" (click)="signalRService.reconnectRoom()">Reconnect to game</button>
+    </app-action-dock>
+  } @else if (connection === 'Reconnecting' || connection === 'Connecting') {
+    <p class="phase-msg" role="status">Reconnecting…</p>
+  } @else if (canSkip) {
+    <app-action-dock>
+      <button type="button" class="farkle-btn roll" (click)="signalRService.sendGameAction('SKIP_DISCONNECTED', { rollId: state.rollId })">Skip disconnected player</button>
+    </app-action-dock>
+  }
+
+  <app-action-dock *ngIf="canPick">
     <button type="button" class="farkle-btn roll" (click)="roll()">
       {{ getRollCount() > 0 ? 'Roll ' + getRollCount() + ' dice' : 'Roll all six' }}
     </button>
-    <button type="button" class="farkle-btn bank" [disabled]="state.currentTurnScore === 0" (click)="bank()">
-      Bank {{ state.currentTurnScore | number }}
+    <button type="button" class="farkle-btn bank" [disabled]="bankableScore === null" (click)="bank()">
+      Bank {{ (bankableScore ?? state.currentTurnScore) | number }}
     </button>
   </app-action-dock>
 </div>

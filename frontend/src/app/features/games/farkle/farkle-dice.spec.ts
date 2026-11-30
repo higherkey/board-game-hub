@@ -18,7 +18,8 @@ describe('farkleTrayDice', () => {
         const dice = [{ value: 2, isHeld: false, isReserved: false }];
         const first = toTray(dice);
         expect(toTray(dice)).toBe(first);
-        expect(toTray([...dice])).not.toBe(first);
+        expect(toTray([...dice])).toBe(first);
+        expect(toTray([{ ...dice[0], isReserved: true }])).not.toBe(first);
         expect(toTray(undefined)).toEqual([]);
     });
 });

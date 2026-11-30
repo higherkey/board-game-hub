@@ -13,6 +13,7 @@
         display: block;
         inline-size: 100%;
         block-size: 100%;
+        pointer-events: none;
     }
 }
 
@@ -22,6 +23,7 @@
 /* Real buttons over each die, so tapping, clicking and the keyboard all work the same. */
 .dt-hotspot {
     position: absolute;
+    z-index: 1;
     aspect-ratio: 1;
     min-block-size: 44px;
     translate: -50% -50%;
