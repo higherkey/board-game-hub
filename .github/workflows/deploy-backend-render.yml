@@ -55,6 +55,8 @@ jobs:
         run: dotnet build backend/BoardGameHub.sln --no-restore -c Release
 
       - name: Run Backend Tests
+        # SonarQube runs the full backend suite on pull requests.
+        if: github.event_name != 'pull_request'
         run: dotnet test backend/BoardGameHub.Tests/BoardGameHub.Tests.csproj --no-build -c Release
 
       - name: Setup Node

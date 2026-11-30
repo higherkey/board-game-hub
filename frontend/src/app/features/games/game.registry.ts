@@ -87,7 +87,8 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
         handComponent: PictophoneHandComponent
     },
     'Deepfake': {
-        tableComponent: DeepfakeGameComponent
+        tableComponent: DeepfakeGameComponent,
+        handComponent: DeepfakeGameComponent
     },
     'HotPotato': {
         tableComponent: HotPotatoComponent,
