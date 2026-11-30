@@ -373,7 +373,7 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 10,
                             MinPlayers = 3,
                             Name = "Breaking News",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Humor,Social,Party,Timed",
                             TimerType = 2
                         },

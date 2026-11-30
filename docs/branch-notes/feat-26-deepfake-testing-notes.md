@@ -8,10 +8,10 @@
 - Rule choices: two laps of one line each; the AI never draws first and the start seat rotates; nobody is the AI twice running; a tied vote lets the AI escape; a caught AI gets one forgiving guess (case, accents, punctuation, a/an/the, simple plurals). Scoring: AI +2 if it escapes or guesses, each artist +1 if the AI is caught and misses.
 - Minimum players drops from 4 to 3 and the timer is NotApplicable; the host's Rounds setting is the number of rounds.
 - One component serves both Table and Hand, chosen by `isScreen`; the rules move into the shared rules drawer.
+- Merge the Breaking News catalogue and migration metadata from `dev`. On pull requests, SonarQube runs the full backend test suite and Render CI runs its deployment guardrails.
 
 ## 2. Blockers & Risks (4a)
 - The platform sends the whole game state to every client, so the secret word is in the AI's browser data. Fixing that needs per-player state redaction, which no game has yet.
-- The migration and model snapshot will conflict with other new-game PRs that touch the seed; regenerate the snapshot and catalogue when that happens.
 
 ## 3. Quick Wins (4b)
 - The host or the Table can skip an artist who dropped out, count the votes when only missing players are left, or end a guess the AI left. If the AI leaves, the round is called off with no points.

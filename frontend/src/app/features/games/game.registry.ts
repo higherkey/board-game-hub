@@ -65,7 +65,8 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
         handComponent: GreatMindsComponent
     },
     'BreakingNews': {
-        tableComponent: BreakingNewsComponent
+        tableComponent: BreakingNewsComponent,
+        handComponent: BreakingNewsComponent
     },
     'UniversalTranslator': {
         tableComponent: UniversalTranslatorComponent
