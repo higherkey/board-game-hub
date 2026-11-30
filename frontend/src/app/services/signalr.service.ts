@@ -28,6 +28,7 @@ export interface Player {
   isHost: boolean;
   isReady: boolean;
   isScreen: boolean;
+  isConnected?: boolean;
   avatarUrl?: string;
   isRegistered?: boolean;
 }
