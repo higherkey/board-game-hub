@@ -80,12 +80,20 @@
                 <span class="shelf-section-note">{{ allGames().length }} games</span>
                 <label class="shelf-sort">Sort
                     <select class="shelf-select" [value]="sortBy()" (change)="setSort($event)">
-                        <option value="status">Playable first</option>
+                        <option value="status">Ready to play first</option>
                         <option value="name">A to Z</option>
                         <option value="time">Shortest first</option>
                     </select>
                 </label>
             </div>
+            <ul class="shelf-legend" aria-label="What the labels mean">
+                @for (row of legend(); track row.status) {
+                    <li class="shelf-legend-item">
+                        <app-status-badge [status]="row.status"></app-status-badge>
+                        <span class="shelf-legend-text">{{ row.blurb }} <span class="shelf-legend-count">{{ row.count }} {{ row.count === 1 ? 'game' : 'games' }}</span></span>
+                    </li>
+                }
+            </ul>
             <ul class="shelf-grid">
                 @for (game of allGames(); track game.id) {
                     <li class="game-card">
@@ -93,7 +101,7 @@
                             <app-game-box [game]="game"></app-game-box>
                         </a>
                         <span class="shelf-fit">{{ fit(game) }}</span>
-                        <span class="shelf-status" [class.is-playable]="isPlayable(game)">{{ isPlayable(game) ? 'Playable now' : 'Coming soon' }}</span>
+                        <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
                         @if (isKids(game)) {
                             <span class="shelf-kids">For little kids</span>
                         }
@@ -114,7 +122,7 @@
                 <button type="button" class="shelf-clear" (click)="clearAll()">Clear all</button>
                 <label class="shelf-sort">Sort
                     <select class="shelf-select" [value]="sortBy()" (change)="setSort($event)">
-                        <option value="status">Playable first</option>
+                        <option value="status">Ready to play first</option>
                         <option value="name">A to Z</option>
                         <option value="time">Shortest first</option>
                     </select>
@@ -128,15 +136,18 @@
                             <app-game-box [game]="game"></app-game-box>
                         </a>
                         <div class="shelf-result-text">
+                            <app-status-badge class="shelf-status" [status]="game.status"></app-status-badge>
                             <p class="shelf-fit">{{ fit(game) }}</p>
                             @if (isKids(game)) {
                                 <span class="shelf-kids">For little kids</span>
                             }
                             <p class="shelf-desc">{{ game.description }}</p>
                             <div class="shelf-result-actions">
-                                <a class="btn btn-primary shelf-host" [routerLink]="['/game/create']" [queryParams]="{ gameType: game.id }">
-                                    {{ isPlayable(game) ? 'Host' : 'Try it early' }}
-                                </a>
+                                @if (canHost(game)) {
+                                    <a class="btn btn-primary shelf-host" [routerLink]="['/game/create']" [queryParams]="{ gameType: game.id }">
+                                        {{ isPlayable(game) ? 'Host' : 'Try it early' }}
+                                    </a>
+                                }
                                 <a class="shelf-rules" [routerLink]="['/shelf', slug(game.id)]">Rules</a>
                             </div>
                         </div>

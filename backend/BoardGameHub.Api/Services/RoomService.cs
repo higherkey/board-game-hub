@@ -110,6 +110,10 @@ public class RoomService : IRoomService, IDisposable
         return _gameServices.FirstOrDefault(s => s.GameType == type) as T;
     }
 
+    /// <summary>The game service for a type, checking the room's StateLock on each state-changing call (#115).</summary>
+    private IGameService? GuardedGameService(GameType type) =>
+        _gameServices.FirstOrDefault(s => s.GameType == type) is { } service ? new LockGuardedGameService(service, _logger) : null;
+
 
 
     public bool IsAuthorizedHost(Room room, string connectionId, string? userId = null)
@@ -788,7 +792,7 @@ public class RoomService : IRoomService, IDisposable
             room.PlayerAnswers.Clear();
             room.RoundScores.Clear();
 
-            var service = _gameServices.FirstOrDefault(s => s.GameType == room.GameType);
+            var service = GuardedGameService(room.GameType);
             if (service != null)
             {
                 await service.StartRound(room, room.Settings);
@@ -982,7 +986,7 @@ public class RoomService : IRoomService, IDisposable
         try
         {
             if (!IsRoomMember(room, connectionId)) return null;
-            var service = _gameServices.FirstOrDefault(s => s.GameType == room.GameType);
+            var service = GuardedGameService(room.GameType);
             if (service == null) return null;
             if (RoomLifecyclePolicy.Normalize(room)) _gameStateManager.MarkDirty(room.Code);
             var resultReview = room.GameType == GameType.Babble && actionType == "VALIDATE_WORD"
@@ -1014,7 +1018,7 @@ public class RoomService : IRoomService, IDisposable
     {
         if (!_rooms.TryGetValue(NormalizeCode(code), out var room)) return null;
 
-        var service = _gameServices.FirstOrDefault(s => s.GameType == room.GameType);
+        var service = GuardedGameService(room.GameType);
         if (service == null) return null;
         Room? historySnapshot = null;
         await room.StateLock.WaitAsync();

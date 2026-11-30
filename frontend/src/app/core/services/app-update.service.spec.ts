@@ -62,24 +62,92 @@ describe('AppUpdateService', () => {
         expect(reloadSpy).not.toHaveBeenCalled();
     });
 
-    it('waits for a navigation before applying a ready update', () => {
+    afterEach(() => {
+        sessionStorage.removeItem('bgh_sw_recovered');
+        document.querySelectorAll('[data-test-input]').forEach(el => el.remove());
+    });
+
+    it('checks for a newer build as soon as it starts', () => {
+        setup();
+        expect(TestBed.inject(SwUpdate).checkForUpdate).toHaveBeenCalled();
+    });
+
+    it('applies a ready update straight away outside a game room', () => {
         setup();
         router.url = '/play';
         versionUpdates.next(versionReady());
-        expect(reloadSpy).not.toHaveBeenCalled();
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
 
         navigateTo('/shelf');
         expect(reloadSpy).toHaveBeenCalledTimes(1);
     });
 
+    it('holds a ready update while someone is typing, then applies it on the next navigation', () => {
+        setup();
+        const input = document.createElement('input');
+        input.setAttribute('data-test-input', '');
+        document.body.appendChild(input);
+        input.focus();
+        versionUpdates.next(versionReady());
+        expect(reloadSpy).not.toHaveBeenCalled();
+
+        navigateTo('/game/ABCD');
+        expect(reloadSpy).not.toHaveBeenCalled();
+        navigateTo('/shelf');
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('applies a held update when the tab comes back into view', () => {
+        setup();
+        router.url = '/game/ABCD';
+        versionUpdates.next(versionReady());
+        expect(reloadSpy).not.toHaveBeenCalled();
+
+        router.url = '/';
+        spyOnProperty(document, 'visibilityState').and.returnValue('visible');
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
     it('never reloads inside a live game room', () => {
         setup();
+        router.url = '/game/ABCD';
         versionUpdates.next(versionReady());
         navigateTo('/game/ABCD');
         expect(reloadSpy).not.toHaveBeenCalled();
 
         navigateTo('/play');
         expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    const installFailed = (): VersionEvent => ({
+        type: 'VERSION_INSTALLATION_FAILED', version: { hash: 'new' }, error: 'Hash mismatch'
+    });
+    const settle = () => new Promise(resolve => setTimeout(resolve));
+
+    it('removes a worker whose update failed and reloads, once per tab session', async () => {
+        setup();
+        const unregister = jasmine.createSpy('unregister').and.resolveTo(true);
+        spyOn(navigator.serviceWorker, 'getRegistrations').and.resolveTo([{ unregister } as unknown as ServiceWorkerRegistration]);
+        versionUpdates.next(installFailed());
+        await settle();
+        expect(unregister).toHaveBeenCalledTimes(1);
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+
+        versionUpdates.next(installFailed());
+        await settle();
+        expect(unregister).toHaveBeenCalledTimes(1);
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves a failed update alone during a live game', async () => {
+        setup();
+        router.url = '/game/ABCD';
+        const getRegistrations = spyOn(navigator.serviceWorker, 'getRegistrations').and.resolveTo([]);
+        versionUpdates.next(installFailed());
+        await settle();
+        expect(getRegistrations).not.toHaveBeenCalled();
+        expect(reloadSpy).not.toHaveBeenCalled();
     });
 
     it('does not reload on navigation when no update is pending', () => {
