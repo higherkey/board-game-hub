@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "203b03d50db138242bb6de67a9d0d6e4413791a454d6d7e4aab3716a00b21103",
-  "generatedAt": "2026-11-29T23:01:37.5172924+00:00",
+  "version": "2525f4985dd69c3f61e94bfc9e60675443864540caf52e6850ae462c534d9b71",
+  "generatedAt": "2026-11-29T23:13:27.7624695+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -174,7 +174,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "name": "Great Minds",
       "icon": "\uD83C\uDF1F",
       "description": "Synchronize your minds and play cards in ascending order without speaking!",
-      "status": "InDevelopment",
+      "status": "Testing",
       "minPlayers": 2,
       "maxPlayers": 4,
       "complexity": 2,

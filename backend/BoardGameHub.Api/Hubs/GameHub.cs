@@ -715,18 +715,26 @@ public class GameHub : Hub
     {
         roomCode = NormalizeCode(roomCode);
         var payload = JsonSerializer.SerializeToElement(new { cardValue });
-        var room = await _roomService.SubmitAction(roomCode, Context.ConnectionId, "PLAY_CARD", payload);
-        // Room update is handled by specialized broadcasts in GameService
-        if (room != null)
-        {
-             // Optional: Broadcast generic update if needed
-        }
+        await _roomService.SubmitAction(roomCode, Context.ConnectionId, "PLAY_CARD", payload);
     }
 
     public async Task SubmitGreatMindsSync(string roomCode)
     {
         roomCode = NormalizeCode(roomCode);
-        await _roomService.SubmitAction(roomCode, Context.ConnectionId, "SYNC_TOKEN", null);
+        await _roomService.SubmitAction(roomCode, Context.ConnectionId, "PROPOSE_SYNC", null);
+    }
+
+    /// <summary>
+    /// How far a Great Minds player has lifted their card, from 0 to 1. It is relayed straight to the room and
+    /// never stored, so a slow lift costs no state broadcasts or undo snapshots.
+    /// </summary>
+    public async Task GreatMindsPresence(string roomCode, double value)
+    {
+        var room = _roomService.GetRoom(NormalizeCode(roomCode));
+        if (room == null || room.GameType != GameType.GreatMinds || !_roomService.IsRoomMember(room, Context.ConnectionId)) return;
+        if (double.IsNaN(value)) return;
+        await Clients.OthersInGroup(room.Code).SendAsync("GameEvent", "GM_PRESENCE",
+            new { connectionId = Context.ConnectionId, value = Math.Clamp(value, 0, 1) });
     }
 
     public async Task CloverDragMove(string roomCode, string cardId, double x, double y)
