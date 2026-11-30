@@ -13,16 +13,16 @@
         </div>
 
         <!-- Timer Setting -->
-        <div *ngIf="selectedGame?.timerType !== 0" class="compact-item compact-field">
+        <div *ngIf="usesTimer" class="compact-item compact-field">
             <label for="compact-timer" class="compact-label">Seconds</label>
-            <input id="compact-timer" type="number" min="10" [(ngModel)]="settings.timerDurationSeconds"
+            <input id="compact-timer" type="number" min="0" max="3600" [(ngModel)]="settings.timerDurationSeconds"
                 class="form-control compact-input">
         </div>
 
         <!-- Rounds Setting (Compact); hidden for games that play one match at a time. -->
-        <div *ngIf="usesRounds" class="compact-item compact-field">
-            <label for="compact-rounds" class="compact-label">Rounds</label>
-            <input id="compact-rounds" type="number" [(ngModel)]="settings.totalRounds" min="1" max="50"
+        <div *ngIf="roundsLabel" class="compact-item compact-field">
+            <label for="compact-rounds" class="compact-label">{{ roundsLabel }}</label>
+            <input id="compact-rounds" type="number" [(ngModel)]="settings.totalRounds" min="1" max="20"
                 class="form-control compact-input">
         </div>
 
@@ -120,15 +120,15 @@
                 </div>
 
                 <div class="d-flex gap-3">
-                    <div *ngIf="selectedGame?.timerType !== 0" class="setting-group flex-grow-1">
+                    <div *ngIf="usesTimer" class="setting-group flex-grow-1">
                         <label for="timerDuration" class="x-small fw-bold text-uppercase d-block mb-1">Timer (Sec)</label>
-                        <input id="timerDuration" type="number" min="0" max="600"
+                        <input id="timerDuration" type="number" min="0" max="3600"
                                 class="form-control form-control-sm text-center max-w-80px"
                                 [(ngModel)]="settings.timerDurationSeconds">
                     </div>
-                    <div *ngIf="usesRounds" class="setting-group flex-grow-1">
-                        <label for="totalRounds" class="x-small fw-bold text-uppercase d-block mb-1">Rounds</label>
-                        <input id="totalRounds" type="number" min="1" max="50"
+                    <div *ngIf="roundsLabel" class="setting-group flex-grow-1">
+                        <label for="totalRounds" class="x-small fw-bold text-uppercase d-block mb-1">{{ roundsLabel }}</label>
+                        <input id="totalRounds" type="number" min="1" max="20"
                                 class="form-control form-control-sm text-center max-w-80px" [(ngModel)]="settings.totalRounds">
                     </div>
                 </div>

@@ -40,6 +40,13 @@
   app-tableau-ring { --game-surface: color-mix(in oklch, var(--game-ink) 6%, transparent); }
 }
 
+.farkle-banked-dice {
+  margin-block-start: var(--space-sm);
+  text-align: center;
+
+  p { margin: 0 0 var(--space-xs); }
+}
+
 .phase-msg {
   margin: 0;
   padding: var(--space-sm);

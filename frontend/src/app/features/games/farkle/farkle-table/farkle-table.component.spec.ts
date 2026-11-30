@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FarkleTableComponent } from './farkle-table';
 import { CommonModule } from '@angular/common';
 import { GameChromeService } from '../../../game-room/services/game-chrome.service';
+import { SignalRService } from '../../../../services/signalr.service';
+import { BehaviorSubject } from 'rxjs';
 
 describe('FarkleTableComponent', () => {
   let component: FarkleTableComponent;
@@ -10,7 +12,7 @@ describe('FarkleTableComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [FarkleTableComponent, CommonModule],
-      providers: [GameChromeService]
+      providers: [GameChromeService, { provide: SignalRService, useValue: { connectionStatus$: new BehaviorSubject('Connected') } }]
     }).compileComponents();
 
     fixture = TestBed.createComponent(FarkleTableComponent);
@@ -78,6 +80,7 @@ describe('FarkleTableComponent', () => {
 
   it('hands the dice to the tray, keeping banked dice out of throws', () => {
     const dice = (component as any).trayDice([{ value: 3, isHeld: true, isReserved: false }, { value: 5, isHeld: false, isReserved: true }]);
-    expect(dice).toEqual([{ value: 3, held: true, locked: true, selected: false }, { value: 5, held: false, locked: false, selected: true }]);
+    expect(dice).toEqual([{ value: 5, held: false, locked: false, selected: true }]);
+    expect(fixture.nativeElement.querySelector('.farkle-banked-dice [role=group]').getAttribute('aria-label')).toBe('Banked dice');
   });
 });

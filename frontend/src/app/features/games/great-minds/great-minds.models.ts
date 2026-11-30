@@ -18,6 +18,7 @@ export interface GreatMindsSyncProposal {
 export interface GreatMindsState {
     phase: GreatMindsPhase;
     currentLevel: number;
+    targetLevel?: number;
     lives: number;
     syncTokens: number;
     levelsCleared: number;
@@ -39,7 +40,6 @@ export interface GreatMindsState {
 }
 
 export const FINAL_LEVEL = 12;
-export const REWARD_LEVELS = [3, 6, 9];
 
 /** One seat at the table, as the screens draw it. */
 export interface MindSeat {

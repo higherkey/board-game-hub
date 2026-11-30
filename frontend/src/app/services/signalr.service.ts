@@ -163,19 +163,14 @@ export class SignalRService {
 
     this.hubConnection.onreconnected(async (id) => {
       this.logger.info('SignalR Reconnected', id);
-      this.connectionStatus$.next('Connected');
-      this.connectionId$.next(id || null);
+      this.connectionId$.next(id || this.hubConnection.connectionId);
       void this.syncServerClock();
-
-      // Re-join active room so SignalR group membership and state diffs are restored
-      const activeRoom = this.currentRoomSubject.value;
-      if (activeRoom && this.lastPlayerName) {
-        try {
-          await this.joinRoom(activeRoom.code, this.lastPlayerName, this.lastIsScreen);
-        } catch (err) {
-          this.logger.error('Failed to auto-rejoin room after reconnect', err);
-        }
+      if (this.currentRoomSubject.value && this.lastPlayerName) {
+        await this.reconnectRoom();
+      } else {
+        this.connectionStatus$.next('Connected');
       }
+      void this.validateActiveRooms();
     });
 
     this.hubConnection.on('SessionAssigned', (sessionId: string) => {
@@ -332,12 +327,6 @@ export class SignalRService {
       }
     });
 
-    this.hubConnection.onreconnected(connectionId => {
-      console.info('SignalR Reconnected', connectionId);
-      this.connectionId$.next(connectionId || this.hubConnection.connectionId);
-      void this.validateActiveRooms();
-    });
-
     // Public Lobby Events
     this.hubConnection.on('PublicRoomCreated', (room: Room) => {
       const current = this.publicRooms$.value;
@@ -476,7 +465,7 @@ export class SignalRService {
         await this.hubConnection.start();
         const connectionId = this.hubConnection.connectionId;
         this.connectionId$.next(connectionId);
-        this.connectionStatus$.next('Connected');
+        if (!this.roomReconnect) this.connectionStatus$.next('Connected');
         console.info('SignalR Connection started', connectionId);
         void this.syncServerClock();
 
@@ -559,6 +548,8 @@ export class SignalRService {
     return this.hubConnection.invoke('CreateRoom', playerName, isPublic, gameType, guestId, isScreen)
       .then((room: Room) => {
         this.logger.info(`[SignalR] Room created: ${room.code}, Game: ${room.gameType}`);
+        this.lastPlayerName = playerName;
+        this.lastIsScreen = isScreen;
         this.currentRoomSubject.next(room);
         this.players$.next(room.players);
         // Ensure we are host
@@ -630,22 +621,49 @@ export class SignalRService {
 
   private lastPlayerName: string | null = null;
   private lastIsScreen = false;
+  private roomReconnect: Promise<void> | null = null;
 
   public get isScreenMode(): boolean {
     return this.lastIsScreen;
+  }
+
+  /** Restore the seat and room snapshot before letting controls send game actions again. */
+  public async reconnectRoom(): Promise<void> {
+    if (this.roomReconnect) return this.roomReconnect;
+    const room = this.currentRoomSubject.value;
+    const name = this.lastPlayerName;
+    if (!room || !name) return;
+
+    this.connectionStatus$.next('Reconnecting');
+    this.roomReconnect = Promise.resolve().then(async () => {
+      try {
+        if (!await this.joinRoom(room.code, name, this.lastIsScreen)) {
+          this.connectionStatus$.next('Disconnected');
+          return;
+        }
+        this.connectionStatus$.next('Connected');
+      } catch (err) {
+        this.logger.error('Failed to reconnect to the room', err);
+        this.connectionStatus$.next('Disconnected');
+      }
+    });
+    try {
+      await this.roomReconnect;
+    } finally {
+      this.roomReconnect = null;
+    }
   }
 
   public async joinRoom(roomCode: string, playerName: string, isScreen = false): Promise<boolean> {
     if (this.hubConnection.state !== HubConnectionState.Connected) {
       await this.startConnection();
     }
-    this.lastPlayerName = playerName;
-    this.lastIsScreen = isScreen;
-
     const guestId = this.authService.getGuestId();
     const sessionId = localStorage.getItem('bgh_session_id') || null;
     const room = await this.hubConnection.invoke('JoinRoom', roomCode, playerName, guestId, isScreen, sessionId);
     if (room) {
+      this.lastPlayerName = playerName;
+      this.lastIsScreen = isScreen;
       this.currentRoomSubject.next(room);
       this.players$.next(room.players); // Sync players immediately
       this.saveActiveRoom(roomCode, room.gameType); // Persist
@@ -687,6 +705,7 @@ export class SignalRService {
 
   public async changeRole(isScreen: boolean): Promise<void> {
     await this.hubConnection.invoke('ChangeRole', isScreen);
+    this.lastIsScreen = isScreen;
   }
 
   public async cloverDragMove(cardId: string, x: number, y: number): Promise<void> {
