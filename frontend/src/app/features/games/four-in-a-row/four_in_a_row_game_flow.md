@@ -1,6 +1,6 @@
 # Four in a Row
 
-Two Hand players play an untimed match on a 7 × 6 board. Any shared Table is a read-only display and does not take a player slot. The first Hand is Red (1), the second Yellow (2).
+Two Hand players play an untimed match on a 7 × 6 board. Any shared Table is a read-only display and does not take a player slot. The first Hand is Red (1), the second Yellow (2). Red opens the first match; each Play Again between the same two seats swaps who opens, keeps the colours and adds up wins (Player.Score). Either seated player can start the rematch. A player who has been gone 30 seconds can lose by the other player's CLAIM_WIN.
 
 ## Flow
 

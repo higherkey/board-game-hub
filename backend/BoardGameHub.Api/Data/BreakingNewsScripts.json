@@ -1,0 +1,425 @@
+[
+  {
+    "title": "Tonight's Weather",
+    "icon": "🌦️",
+    "lines": [
+      "Good evening, I'm {anchor}, and tonight's forecast is looking {0}.",
+      "A huge cloud of {1} is drifting in from {2}, so grab your {3} before you leave the house.",
+      "Tomorrow we expect a high of {4} degrees, with a strong chance of {5} by lunchtime.",
+      "Back to you in the studio. Stay {0}, everybody!"
+    ],
+    "blanks": [
+      {
+        "prompt": "A describing word",
+        "fallback": "soggy"
+      },
+      {
+        "prompt": "Something from the kitchen (more than one)",
+        "fallback": "meatballs"
+      },
+      {
+        "prompt": "A place",
+        "fallback": "the bowling alley"
+      },
+      {
+        "prompt": "Something you can wear",
+        "fallback": "rubber boots"
+      },
+      {
+        "prompt": "A big number",
+        "fallback": "4,000"
+      },
+      {
+        "prompt": "An animal (more than one)",
+        "fallback": "flying hamsters"
+      }
+    ]
+  },
+  {
+    "title": "The Sports Desk",
+    "icon": "🏟️",
+    "lines": [
+      "This is {anchor} with sports, where tonight's big game ended in total {0}.",
+      "The {1} beat the {2} by a score of {3} to nothing.",
+      "The star player celebrated by {4} all the way to the parking lot.",
+      "The coach says the secret is eating {5} before every game."
+    ],
+    "blanks": [
+      {
+        "prompt": "Something messy",
+        "fallback": "spaghetti"
+      },
+      {
+        "prompt": "An animal (more than one)",
+        "fallback": "Penguins"
+      },
+      {
+        "prompt": "Something in your fridge (more than one)",
+        "fallback": "Pickles"
+      },
+      {
+        "prompt": "A number",
+        "fallback": "47"
+      },
+      {
+        "prompt": "A verb ending in -ing",
+        "fallback": "moonwalking"
+      },
+      {
+        "prompt": "A food",
+        "fallback": "cold soup"
+      }
+    ]
+  },
+  {
+    "title": "Live From the Zoo",
+    "icon": "🦁",
+    "lines": [
+      "{anchor} here, reporting live from the zoo, where a {0} has escaped from its enclosure.",
+      "Witnesses say it was last seen {1} near the {2}.",
+      "Zookeepers are trying to lure it back with a giant bowl of {3}.",
+      "If you spot it, do NOT {4}. Just slowly back away and shout \"{5}!\""
+    ],
+    "blanks": [
+      {
+        "prompt": "An animal",
+        "fallback": "llama"
+      },
+      {
+        "prompt": "A verb ending in -ing",
+        "fallback": "tap dancing"
+      },
+      {
+        "prompt": "A place in town",
+        "fallback": "ice cream shop"
+      },
+      {
+        "prompt": "A food",
+        "fallback": "mashed potatoes"
+      },
+      {
+        "prompt": "Something you do every morning",
+        "fallback": "brush your teeth"
+      },
+      {
+        "prompt": "A silly word or sound",
+        "fallback": "Bazinga"
+      }
+    ]
+  },
+  {
+    "title": "Mystery at City Hall",
+    "icon": "🏛️",
+    "lines": [
+      "Breaking news! I'm {anchor}, and the mayor has just been replaced by a {0}.",
+      "The new mayor's first law: everyone must carry a {1} at all times.",
+      "Citizens reacted by {2} in the streets and shouting \"{3}!\"",
+      "City Hall will now be painted {4} and renamed {5} Palace."
+    ],
+    "blanks": [
+      {
+        "prompt": "An animal or an object",
+        "fallback": "talking toaster"
+      },
+      {
+        "prompt": "Something small",
+        "fallback": "rubber duck"
+      },
+      {
+        "prompt": "A verb ending in -ing",
+        "fallback": "skipping"
+      },
+      {
+        "prompt": "A catchphrase",
+        "fallback": "Not today"
+      },
+      {
+        "prompt": "A color",
+        "fallback": "neon green"
+      },
+      {
+        "prompt": "A silly name",
+        "fallback": "Sir Wigglesworth"
+      }
+    ]
+  },
+  {
+    "title": "Cooking Corner",
+    "icon": "🍳",
+    "lines": [
+      "Welcome to Cooking Corner with {anchor}. Tonight we're making {0} pie.",
+      "First, take three cups of {1} and stir them with a {2}.",
+      "Bake it for {3} minutes, or until it starts {4}.",
+      "Serve it to your {5}, and watch their face!"
+    ],
+    "blanks": [
+      {
+        "prompt": "Something you'd never eat",
+        "fallback": "sock"
+      },
+      {
+        "prompt": "Something squishy",
+        "fallback": "jelly"
+      },
+      {
+        "prompt": "A tool",
+        "fallback": "garden hose"
+      },
+      {
+        "prompt": "A number",
+        "fallback": "900"
+      },
+      {
+        "prompt": "A verb ending in -ing",
+        "fallback": "singing"
+      },
+      {
+        "prompt": "A family member or a friend",
+        "fallback": "best friend"
+      }
+    ]
+  },
+  {
+    "title": "News From Space",
+    "icon": "🚀",
+    "lines": [
+      "{anchor} here with news from space, where astronauts found a {0} floating near the moon.",
+      "Scientists believe it was left behind by aliens who love {1}.",
+      "The aliens have sent one message to Earth: \"{2}.\"",
+      "Mission control answered by launching a rocket full of {3} and {4}."
+    ],
+    "blanks": [
+      {
+        "prompt": "An object",
+        "fallback": "giant spoon"
+      },
+      {
+        "prompt": "A hobby",
+        "fallback": "karaoke"
+      },
+      {
+        "prompt": "A short sentence",
+        "fallback": "We want more snacks"
+      },
+      {
+        "prompt": "Something you can count (more than one)",
+        "fallback": "kittens"
+      },
+      {
+        "prompt": "A food",
+        "fallback": "nachos"
+      }
+    ]
+  },
+  {
+    "title": "The Traffic Report",
+    "icon": "🚗",
+    "lines": [
+      "Good morning, it's {anchor} with your traffic. The highway is backed up because of a {0}.",
+      "Drivers are passing the time by {1} and eating {2}.",
+      "A police officer on a {3} is directing traffic with a {4}.",
+      "Expect delays of about {5} hours. Maybe just stay in bed."
+    ],
+    "blanks": [
+      {
+        "prompt": "Something huge",
+        "fallback": "runaway parade float"
+      },
+      {
+        "prompt": "A verb ending in -ing",
+        "fallback": "juggling"
+      },
+      {
+        "prompt": "A snack",
+        "fallback": "popcorn"
+      },
+      {
+        "prompt": "Something you can ride",
+        "fallback": "unicycle"
+      },
+      {
+        "prompt": "Something long",
+        "fallback": "baguette"
+      },
+      {
+        "prompt": "A number",
+        "fallback": "12"
+      }
+    ]
+  },
+  {
+    "title": "Celebrity Buzz",
+    "icon": "🌟",
+    "lines": [
+      "This is {anchor} with celebrity news. Superstar {0} was spotted at the {1} today.",
+      "Fans went wild when the star started {2} on top of a table.",
+      "The new movie, The {3} Who Loved {4}, opens this Friday.",
+      "Critics are calling it \"{5}.\""
+    ],
+    "blanks": [
+      {
+        "prompt": "A famous person or character",
+        "fallback": "Santa Claus"
+      },
+      {
+        "prompt": "A store or a place",
+        "fallback": "car wash"
+      },
+      {
+        "prompt": "A verb ending in -ing",
+        "fallback": "breakdancing"
+      },
+      {
+        "prompt": "An animal",
+        "fallback": "Walrus"
+      },
+      {
+        "prompt": "Something you can count (more than one)",
+        "fallback": "Pancakes"
+      },
+      {
+        "prompt": "A describing word",
+        "fallback": "unforgettable"
+      }
+    ]
+  },
+  {
+    "title": "School News",
+    "icon": "🏫",
+    "lines": [
+      "{anchor} here with news from the local school, where lunch today was {0} on a stick.",
+      "The principal announced that recess will now include {1} lessons.",
+      "Students voted to replace the school mascot with a {2} named {3}.",
+      "Homework this week: write {4} pages about {5}."
+    ],
+    "blanks": [
+      {
+        "prompt": "A food",
+        "fallback": "broccoli"
+      },
+      {
+        "prompt": "A sport or a hobby",
+        "fallback": "yo-yo"
+      },
+      {
+        "prompt": "An animal",
+        "fallback": "hedgehog"
+      },
+      {
+        "prompt": "A name",
+        "fallback": "Captain Fluff"
+      },
+      {
+        "prompt": "A number",
+        "fallback": "300"
+      },
+      {
+        "prompt": "Something you love",
+        "fallback": "dinosaurs"
+      }
+    ]
+  },
+  {
+    "title": "Pets Tonight",
+    "icon": "🐶",
+    "lines": [
+      "Good evening, I'm {anchor}. A local dog has learned to {0}.",
+      "Its owner says it all started when the dog ate a {1}.",
+      "Now the dog only answers to {2} and will only drink {3}.",
+      "Experts warn that cats may start {4} next."
+    ],
+    "blanks": [
+      {
+        "prompt": "Something people do",
+        "fallback": "play the trumpet"
+      },
+      {
+        "prompt": "An object",
+        "fallback": "magic bean"
+      },
+      {
+        "prompt": "A fancy name",
+        "fallback": "Lord Snugglebottom"
+      },
+      {
+        "prompt": "A drink",
+        "fallback": "lemonade"
+      },
+      {
+        "prompt": "A verb ending in -ing",
+        "fallback": "doing taxes"
+      }
+    ]
+  },
+  {
+    "title": "Holiday Special",
+    "icon": "🎉",
+    "lines": [
+      "{anchor} here with a holiday special. This year, the town decorated a giant {0} instead of a tree.",
+      "It's covered in {1} and smells like {2}.",
+      "At midnight, everyone will sing \"{3}\" and eat {4}.",
+      "Remember, the best gift of all is a {5}."
+    ],
+    "blanks": [
+      {
+        "prompt": "Something big",
+        "fallback": "pineapple"
+      },
+      {
+        "prompt": "Something you can count (more than one)",
+        "fallback": "googly eyes"
+      },
+      {
+        "prompt": "Something you can smell",
+        "fallback": "fresh cookies"
+      },
+      {
+        "prompt": "A song",
+        "fallback": "Happy Birthday"
+      },
+      {
+        "prompt": "A food",
+        "fallback": "spicy pickles"
+      },
+      {
+        "prompt": "Anything at all",
+        "fallback": "hug"
+      }
+    ]
+  },
+  {
+    "title": "The Business Report",
+    "icon": "📈",
+    "lines": [
+      "This is {anchor} with business news. Shares of {0} Incorporated went up {1} percent today.",
+      "The company's new product is a {2} that can also {3}.",
+      "The boss celebrated by buying a {4} made entirely of {5}."
+    ],
+    "blanks": [
+      {
+        "prompt": "A silly word",
+        "fallback": "Bloop"
+      },
+      {
+        "prompt": "A number",
+        "fallback": "800"
+      },
+      {
+        "prompt": "An object",
+        "fallback": "toaster"
+      },
+      {
+        "prompt": "Something people do",
+        "fallback": "tell jokes"
+      },
+      {
+        "prompt": "Something big",
+        "fallback": "castle"
+      },
+      {
+        "prompt": "Something you can count (more than one)",
+        "fallback": "gummy bears"
+      }
+    ]
+  }
+]

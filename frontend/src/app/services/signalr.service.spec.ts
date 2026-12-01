@@ -4,6 +4,7 @@ import { HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { AuthService } from './auth.service';
 import { ToastService } from '../shared/services/toast.service';
 import { LoggerService } from '../core/services/logger.service';
+import { resetServerClock, serverClockOffset } from '../shared/server-clock';
 
 describe('SignalRService', () => {
   let service: SignalRService;
@@ -130,6 +131,15 @@ describe('SignalRService', () => {
       mockHubConnection.state = HubConnectionState.Connected;
       await service.startConnection();
       expect(mockHubConnection.start).not.toHaveBeenCalled();
+    });
+
+    it('measures the server clock once connected (#272)', async () => {
+      mockHubConnection.invoke.withArgs('GetServerTime').and.callFake(() => Promise.resolve(Date.now() + 30000));
+      await service.startConnection();
+      await new Promise(resolve => setTimeout(resolve));
+      expect(mockHubConnection.invoke).toHaveBeenCalledWith('GetServerTime');
+      expect(Math.abs(serverClockOffset() - 30000)).toBeLessThan(500);
+      resetServerClock();
     });
 
     it('should update status to Error if start fails', async () => {
@@ -353,6 +363,26 @@ describe('SignalRService', () => {
       
       reconnectedCallback('new-connection-id');
       expect(service.connectionStatus$.value).toBe('Connected');
+    });
+
+    it('restores the room creator’s seat before reporting Connected', async () => {
+      const room = { code: 'FARK', players: [], gameType: 'Farkle' };
+      mockHubConnection.state = HubConnectionState.Connected;
+      mockHubConnection.invoke.withArgs('CreateRoom', 'Host', false, 'Farkle', 'guest-uuid', true).and.resolveTo(room);
+      await service.createRoom('Host', false, 'Farkle', true);
+
+      let finishJoin!: (value: unknown) => void;
+      mockHubConnection.invoke.withArgs('JoinRoom', 'FARK', 'Host', 'guest-uuid', true, localStorage.getItem('bgh_session_id'))
+        .and.returnValue(new Promise(resolve => { finishJoin = resolve; }));
+      service.connectionStatus$.next('Reconnecting');
+      const callback = mockHubConnection.onreconnected.calls.argsFor(0)[0];
+      const reconnected = callback('new-id');
+      expect(service.connectionStatus$.value).toBe('Reconnecting');
+
+      finishJoin({ ...room, gameData: { rollId: 3 } });
+      await reconnected;
+      expect(service.connectionStatus$.value).toBe('Connected');
+      expect(service.currentRoomSubject.value?.gameData.rollId).toBe(3);
     });
 
     it('should set status to Disconnected on onclose event', () => {

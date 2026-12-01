@@ -1,7 +1,40 @@
-.scatterbrain-hand-container {
+@use "../scatterbrain-sheet";
+
+:host {
+    display: block;
+    height: 100%;
+}
+
+.sb-hand {
     max-width: 680px;
 }
 
-.challenge-vote-box {
+.sb-vote {
+    position: sticky;
+    top: 0;
+    z-index: 3;
     background-color: var(--bg-surface);
+}
+
+.sb-me {
+    background: var(--bs-primary-bg-subtle);
+}
+
+.sb-challenged {
+    outline: 2px solid var(--bs-warning);
+    outline-offset: -2px;
+}
+
+.sb-footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--bs-body-bg);
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.fw-black {
+    font-weight: 900;
 }

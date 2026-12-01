@@ -1,0 +1,244 @@
+/* Great Minds: calm, quiet and spacious, so the room's silence carries the game. Flat colour only. */
+:host {
+    --gm-life: oklch(68% 0.19 15);
+    --gm-sync: oklch(82% 0.13 90);
+    --gm-miss: oklch(62% 0.2 25);
+    --gm-calm: oklch(70% 0.12 230);
+    display: block;
+    block-size: 100%;
+    overflow: auto;
+    background: var(--bg-base);
+    color: var(--text-primary);
+}
+
+.minds {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    min-block-size: 100%;
+    padding: var(--space-md);
+}
+
+/* HUD */
+.hud {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: center;
+    gap: var(--space-lg);
+}
+.stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stat-label { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.stat-value { font-size: 1.6rem; font-weight: 700; small { font-size: 0.9rem; color: var(--text-secondary); } }
+.tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-block-size: 1.6rem; align-items: center; font-size: 1.3rem; }
+.token.life { color: var(--gm-life); }
+.token.sync { color: var(--gm-sync); }
+.none { font-size: 0.85rem; color: var(--text-secondary); }
+
+/* The stack */
+.stack { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+.top-card {
+    display: grid;
+    place-items: center;
+    inline-size: clamp(8rem, 28vmin, 16rem);
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-lg);
+    color: #fff;
+    font-size: clamp(3.5rem, 12vmin, 7rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 4px 6px 0 var(--border-color);
+    transition: background-color 0.4s ease, transform 0.3s ease;
+    &.is-empty { color: var(--text-secondary); }
+}
+.stack.is-compact .top-card { inline-size: 5.5rem; font-size: 2.6rem; box-shadow: 3px 4px 0 var(--border-color); }
+.trail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    max-inline-size: 40rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li { min-inline-size: 2.2rem; padding: 2px 6px; border-radius: var(--radius-sm); color: #fff; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+}
+.table-line { margin: 0; font-size: 1.4rem; font-weight: 600; text-align: center; }
+.hint { margin: 0; color: var(--text-secondary); text-align: center; max-inline-size: 28rem; &.big { font-size: 1.2rem; } }
+
+/* Banners for what just happened */
+.banner {
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    border: 2px solid var(--border-color);
+    text-align: center;
+    max-inline-size: 36rem;
+    &.miss { border-color: var(--gm-miss); }
+    &.sync { border-color: var(--gm-sync); }
+    &.reward, &.cleared { border-color: var(--gm-calm); }
+}
+.laid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin: var(--space-xs) 0 0;
+    padding: 0;
+    list-style: none;
+    b { display: inline-block; min-inline-size: 2.2rem; padding: 2px 6px; border-radius: var(--radius-sm); color: #fff; }
+}
+
+/* Seats */
+.seats { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.seat {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto auto;
+    column-gap: var(--space-sm);
+    align-items: center;
+    min-inline-size: 8rem;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    border: 2px solid transparent;
+    &.is-me { border-color: var(--accent); }
+    &.is-empty { opacity: 0.6; }
+}
+.lift-track {
+    grid-row: 1 / span 3;
+    position: relative;
+    inline-size: 8px;
+    block-size: 3rem;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-2);
+    overflow: hidden;
+}
+.lift-fill { position: absolute; inset-block-end: 0; inset-inline: 0; background: var(--accent); transition: height 0.15s linear; }
+.seat-name { font-weight: 700; }
+.seat-cards, .seat-flag { font-size: 0.85rem; color: var(--text-secondary); }
+
+/* Hand */
+.hand {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+        display: grid;
+        place-items: center;
+        inline-size: 3rem;
+        aspect-ratio: 2 / 3;
+        border-radius: var(--radius-sm);
+        color: #fff;
+        font-weight: 800;
+        font-size: 1.1rem;
+        font-variant-numeric: tabular-nums;
+    }
+    &.is-resting li { inline-size: 3.6rem; font-size: 1.3rem; }
+}
+.play-zone { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); padding-block-start: 9rem; }
+.lift-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    inline-size: clamp(9rem, 45vw, 13rem);
+    aspect-ratio: 2 / 3;
+    border: 0;
+    border-radius: var(--radius-lg);
+    color: #fff;
+    font: inherit;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    box-shadow: 4px 8px 0 var(--border-color);
+    transition: transform 0.12s ease-out, box-shadow 0.2s ease;
+    &:active { cursor: grabbing; }
+    &:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    &:disabled { opacity: 0.6; cursor: not-allowed; }
+    &.is-armed { box-shadow: 4px 14px 0 var(--accent); }
+}
+.lift-number { font-size: clamp(4rem, 20vw, 6rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.lift-hint { font-size: 0.9rem; opacity: 0.9; }
+
+/* Buttons */
+.big-btn, .quiet-btn {
+    border-radius: var(--radius-lg);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+.big-btn {
+    min-inline-size: 14rem;
+    padding: var(--space-md) var(--space-lg);
+    border: 0;
+    background: var(--accent);
+    color: var(--text-on-primary);
+    font-size: 1.4rem;
+}
+.quiet-btn {
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+.sync-btn { color: var(--text-primary); }
+.vote { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+.vote-line { margin: 0; font-size: 1.2rem; text-align: center; max-inline-size: 26rem; }
+
+/* Game over */
+.ending {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-lg);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    border: 2px solid var(--gm-miss);
+    text-align: center;
+    h2 { margin: 0; font-size: 1.8rem; }
+    p { margin: 0; }
+    &.is-won { border-color: var(--gm-sync); }
+}
+
+/* Moments */
+.flash-Played .top-card { animation: gm-land 0.5s ease-out; }
+.flash-Miss .top-card, .flash-Lost .top-card { animation: gm-shake 0.5s ease-in-out; }
+.flash-Synced .banner.sync, .flash-LevelCleared .banner { animation: gm-glow 1.2s ease-out; }
+
+@keyframes gm-land {
+    from { transform: translateY(-24px) scale(1.06); }
+    to { transform: none; }
+}
+@keyframes gm-shake {
+    0%, 100% { transform: none; }
+    20% { transform: translateX(-10px) rotate(-2deg); }
+    40% { transform: translateX(10px) rotate(2deg); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+}
+@keyframes gm-glow {
+    from { box-shadow: 0 0 0 6px color-mix(in oklch, var(--gm-sync) 50%, transparent); }
+    to { box-shadow: none; }
+}
+
+/* The Table reads from across the room. */
+.is-table {
+    .stat-value { font-size: 2.4rem; }
+    .tokens { font-size: 2rem; }
+    .seat { min-inline-size: 11rem; font-size: 1.15rem; }
+    .lift-track { block-size: 4.5rem; inline-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .top-card, .lift-card, .lift-fill { transition: none; }
+    .flash-Played .top-card, .flash-Miss .top-card, .flash-Lost .top-card, .flash-Synced .banner.sync, .flash-LevelCleared .banner { animation: none; }
+}

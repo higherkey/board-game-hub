@@ -113,6 +113,46 @@ public class RoomServiceTests
         Assert.Equal(0, room.Players[0].Score);
     }
 
+    [Fact]
+    public async Task FourInARow_PlayAgain_KeepsRunningWinsAndAlternatesOpener()
+    {
+        _gameServices.Add(new FourInARowGameService());
+        var room = _sut.CreateRoom("red", "Red", false, GameType.FourInARow);
+        _sut.JoinRoom(room.Code, "yellow", "Yellow");
+        room.IsHostOverride = true;
+        await _sut.StartGame(room.Code, new GameSettings());
+        foreach (var column in new[] { 0, 6, 1, 6, 2, 5, 3 })
+        {
+            var id = ((FourInARowState)room.GameData!).CurrentPlayerId;
+            await _sut.SubmitAction(room.Code, id, "DROP", System.Text.Json.JsonSerializer.SerializeToElement(new { column }));
+        }
+        Assert.Equal(GameState.Finished, room.State);
+        Assert.Same(room, await _sut.PlayAgain(room.Code));
+        var state = (FourInARowState)room.GameData!;
+        Assert.Equal(GameState.Playing, room.State);
+        Assert.Equal("yellow", state.CurrentPlayerId);
+        Assert.Equal(2, state.MatchNumber);
+        Assert.Equal(0, state.MoveCount);
+        Assert.Equal(1, room.Players.Single(p => p.ConnectionId == "red").Score);
+    }
+
+    [Fact]
+    public void CanPlayAgain_SeatedFourInARowPlayersAndAnyoneOnceTheHostHasLeft()
+    {
+        var room = _sut.CreateRoom("host", "Host", false, GameType.FourInARow);
+        _sut.JoinRoom(room.Code, "guest", "Guest");
+        _sut.JoinRoom(room.Code, "table", "Table", isScreen: true);
+        _sut.CanPlayAgain(room, "host").Should().BeTrue();
+        _sut.CanPlayAgain(room, "guest").Should().BeTrue();
+        _sut.CanPlayAgain(room, "table").Should().BeFalse();
+        _sut.CanPlayAgain(room, "stranger").Should().BeFalse();
+        room.GameType = GameType.Yacht;
+        _sut.CanPlayAgain(room, "guest").Should().BeFalse();
+        room.Players.Single(p => p.ConnectionId == "host").IsConnected = false;
+        _sut.CanPlayAgain(room, "guest").Should().BeTrue();
+        _sut.CanPlayAgain(room, "table").Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
@@ -300,14 +340,14 @@ public class RoomServiceTests
     }
 
     [Fact]
-    public void SetGameType_ShouldChangeGameTypeAndResetState()
+    public async Task SetGameType_ShouldChangeGameTypeAndResetState()
     {
         // Arrange
         var room = _sut.CreateRoom("conn1", "Host", true, GameType.Scatterbrain);
         room.State = GameState.Finished;
 
         // Act
-        _sut.SetGameType(room.Code, GameType.Babble);
+        await _sut.SetGameType(room.Code, GameType.Babble);
 
         // Assert
         room.GameType.Should().Be(GameType.Babble);
@@ -583,20 +623,20 @@ public class RoomServiceTests
     }
 
     [Fact]
-    public void SetGameType_InLobby_ShouldKeepReadiness()
+    public async Task SetGameType_InLobby_ShouldKeepReadiness()
     {
         var room = _sut.CreateRoom("conn1", "Host", true);
         _sut.JoinRoom(room.Code, "conn2", "Player");
         room.Players.First(p => p.ConnectionId == "conn2").IsReady = true;
 
-        var result = _sut.SetGameType(room.Code, GameType.Scatterbrain);
+        var result = await _sut.SetGameType(room.Code, GameType.Scatterbrain);
 
         result!.State.Should().Be(GameState.Lobby);
         result.Players.First(p => p.ConnectionId == "conn2").IsReady.Should().BeTrue();
     }
 
     [Fact]
-    public void SetGameType_FromFinished_ShouldResetRuntimeState()
+    public async Task SetGameType_FromFinished_ShouldResetRuntimeState()
     {
         var room = _sut.CreateRoom("conn1", "Host", true, GameType.Scatterbrain);
         _sut.JoinRoom(room.Code, "conn2", "Player");
@@ -606,7 +646,7 @@ public class RoomServiceTests
         room.IsHostOverride = true;
         room.Players.ForEach(p => p.IsReady = true);
 
-        var result = _sut.SetGameType(room.Code, GameType.None);
+        var result = await _sut.SetGameType(room.Code, GameType.None);
 
         result!.State.Should().Be(GameState.Lobby);
         result.GameData.Should().BeNull();

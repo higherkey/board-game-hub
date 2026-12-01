@@ -1,0 +1,20 @@
+<div class="bingo-rules">
+    <ul class="bingo-rules-steps">
+        <li>The TV calls a picture. It starts blurry and comes into focus.</li>
+        <li>Tap it on your card if you have it. Tap while it's still blurry for a star.</li>
+        <li>Tap a picture that hasn't been called and your card rests for two seconds.</li>
+        <li>A golden picture lets everyone who has it mark one more square of their choice.</li>
+        <li>Little ones can share a card: add a buddy on your phone.</li>
+    </ul>
+    <h3 class="bingo-rules-title">Three rounds</h3>
+    <dl class="bingo-rules-list">
+        @for (shape of shapes; track shape.label) {
+            <div class="bingo-rules-row"><dt>{{ shape.label }}</dt><dd>{{ shape.hint }}</dd></div>
+        }
+    </dl>
+    <h3 class="bingo-rules-title">Scoring</h3>
+    <dl class="bingo-rules-list">
+        <div class="bingo-rules-row"><dt>Bingo</dt><dd>5</dd></div>
+        <div class="bingo-rules-row"><dt>Star</dt><dd>1</dd></div>
+    </dl>
+</div>

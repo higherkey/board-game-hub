@@ -1,111 +1,142 @@
-<div class="h-100 d-flex flex-column text-center p-3">
-    <!-- Host Toolbar -->
-    <section *ngIf="isHost && gameData?.phase !== 2" class="p-2 mb-3 bg-surface-2 rounded-3 d-flex justify-content-between align-items-center" aria-label="Host Tools">
-        <span class="badge bg-secondary">Host Panel</span>
-        <div class="btn-group btn-group-sm">
-            <button class="btn btn-warning" *ngIf="!room?.isPaused" (click)="pauseGame()">
-                <i class="bi bi-pause"></i>
+@if (state; as game) {
+<section class="poppy-hand" [attr.data-phase]="game.phase">
+    <header class="poppy-entry">
+        <p class="poppy-kind"><span aria-hidden="true">{{ kind.emoji }}</span> {{ kind.label }}</p>
+        <h2 class="poppy-word">{{ game.currentPrompt.word }}</h2>
+        <p class="poppy-question">{{ game.currentPrompt.category }}</p>
+    </header>
+
+    @switch (game.phase) {
+    @case ('Faking') {
+        @if (isDasher) {
+            <article class="poppy-secret">
+                <p class="poppy-label">You're the Dasher. Only you can see this:</p>
+                <p class="poppy-secret-text">{{ realAnswer }}</p>
+            </article>
+            @if (incoming.length) {
+                <p class="poppy-label">Fakes so far. Tap "Spot on" if one is really right.</p>
+                <ul class="poppy-incoming">
+                    @for (fake of incoming; track fake.id) {
+                        <li class="poppy-incoming-row" [class.is-spot-on]="fake.spotOn">
+                            <div>
+                                <p class="poppy-incoming-text">{{ fake.text }}</p>
+                                <p class="poppy-note">{{ fake.name }}</p>
+                            </div>
+                            <button type="button" class="poppy-chip" [attr.aria-pressed]="fake.spotOn" [disabled]="busy"
+                                (click)="toggleSpotOn(fake.id, fake.spotOn)">{{ fake.spotOn ? '✓ Spot on' : 'Spot on' }}</button>
+                        </li>
+                    }
+                </ul>
+            } @else {
+                <p class="poppy-note" role="status">Waiting for the first fake…</p>
+            }
+            @if (stillWriting.length) {
+                <p class="poppy-note">Still writing: {{ stillWriting.length }}</p>
+            }
+            <button type="button" class="poppy-btn" [disabled]="busy || !incoming.length" (click)="startVoting()">
+                {{ allWritten ? 'Open the vote' : 'Open the vote now' }}
             </button>
-            <button class="btn btn-success" *ngIf="room?.isPaused" (click)="resumeGame()">
-                <i class="bi bi-play"></i>
-            </button>
-            <button class="btn btn-danger" (click)="endRound()">
-                <i class="bi bi-forward"></i> Next
-            </button>
-        </div>
-    </section>
+        } @else if (mySubmission && !editing) {
+            <article class="poppy-sent" role="status">
+                @if (isSpotOn) {
+                    <p class="poppy-big">Spot on!</p>
+                    <p>{{ dasherName }} says you got it. You score +{{ points.spotOn }} and sit out the vote.</p>
+                } @else {
+                    <p class="poppy-label">Your fake is in</p>
+                    <p class="poppy-sent-text">{{ mySubmission }}</p>
+                    <p class="poppy-note">
+                        {{ allWritten ? 'Everyone is in. ' + dasherName + ' opens the vote.' : 'Waiting for the others…' }}
+                    </p>
+                }
+            </article>
+            @if (!isSpotOn) {
+                <button type="button" class="poppy-btn poppy-btn--quiet" (click)="edit()">Change it</button>
+            }
+        } @else {
+            <form class="poppy-write" (ngSubmit)="submitDefinition()">
+                <label for="poppy-draft" class="poppy-label">Write a fake answer that sounds true</label>
+                <textarea id="poppy-draft" name="draft" rows="4" [(ngModel)]="draft" [maxlength]="maxLength"
+                    autocomplete="off" autocapitalize="sentences" [disabled]="busy"
+                    placeholder="Make it sound like a real dictionary"></textarea>
+                <p class="poppy-count" aria-live="polite">{{ draft.length }} / {{ maxLength }}</p>
+                <button type="submit" class="poppy-btn" [disabled]="!canSend">Send my fake</button>
+                <p class="poppy-note">Know the real answer? Write it. If {{ dasherName }} says it's spot on, you score +{{ points.spotOn }}.</p>
+            </form>
+        }
+        @if (isHost && !isDasher && incoming.length) {
+            <button type="button" class="poppy-link" [disabled]="busy" (click)="startVoting()">Host: open the vote now</button>
+        }
+    }
+    @case ('Voting') {
+        @if (isVoter) {
+            <p class="poppy-label">{{ myVote ? 'Your vote is in. You can still change it.' : 'Which one is true?' }}</p>
+            <ol class="poppy-choices">
+                @for (option of game.options; track option.id; let i = $index) {
+                    <li>
+                        <button type="button" class="poppy-choice" [class.is-picked]="myVote === option.id"
+                            [disabled]="isMine(option) || busy" [attr.aria-pressed]="myVote === option.id"
+                            (click)="vote(option)">
+                            <span class="poppy-letter" aria-hidden="true">{{ letter(i) }}</span>
+                            <span class="poppy-choice-text">{{ option.text }}</span>
+                            @if (isMine(option)) { <span class="poppy-tag">Yours</span> }
+                        </button>
+                    </li>
+                }
+            </ol>
+            @if (myVote && stillVoting.length) {
+                <p class="poppy-note" role="status">Waiting for {{ stillVoting.length }} more…</p>
+            }
+        } @else {
+            <article class="poppy-sent" role="status">
+                @if (isDasher) {
+                    <p class="poppy-big">Watch them squirm</p>
+                    <p>You don't vote as the Dasher. Keep a straight face!</p>
+                } @else if (isSpotOn) {
+                    <p class="poppy-big">You already knew it</p>
+                    <p>Sit back while the others guess.</p>
+                } @else {
+                    <p class="poppy-big">Watch this one</p>
+                    <p>You joined after the fakes went in. You'll play next round.</p>
+                }
+                <p class="poppy-note">Voted: {{ voters.length - stillVoting.length }} of {{ voters.length }}</p>
+            </article>
+        }
+        @if (canRun && (voters.length - stillVoting.length) > 0 && stillVoting.length) {
+            <button type="button" class="poppy-link" [disabled]="busy" (click)="reveal()">Reveal now without {{ stillVoting.length }} more</button>
+        }
+    }
+    @case ('Result') {
+        <article class="poppy-truth">
+            <span class="poppy-stamp poppy-stamp--true">True</span>
+            <p class="poppy-truth-text">{{ realAnswer }}</p>
+        </article>
+        <ul class="poppy-results">
+            @for (line of myResults; track line) { <li>{{ line }}</li> }
+        </ul>
+        <p class="poppy-big">+{{ myRoundPoints }} this round</p>
+        <details class="poppy-details">
+            <summary>Who wrote what</summary>
+            <ul class="poppy-reveal">
+                @for (row of rows; track row.letter) {
+                    @if (!row.isReal) {
+                        <li><strong>{{ row.authors.join(' and ') }}:</strong> {{ row.text }}</li>
+                    }
+                }
+            </ul>
+        </details>
+        @if (isHost) {
+            <button type="button" class="poppy-btn" (click)="nextRound()">{{ isGameOver ? 'Play again' : 'Next round' }}</button>
+        } @else {
+            <p class="poppy-note">{{ isGameOver ? 'Game over! ' : '' }}Waiting for {{ hostName }} to carry on.</p>
+        }
+    }
+    }
 
-    <!-- Phase: Faking -->
-    <div *ngIf="gameData?.phase === 0" class="flex-grow-1 d-flex flex-column justify-content-center">
-        <h4 class="text-secondary text-uppercase mb-2">{{ gameData?.currentPrompt?.category }}</h4>
-        <h2 class="display-3 fw-bold text-accent mb-4">{{ gameData?.currentPrompt?.word }}</h2>
-
-        <div *ngIf="!hasSubmitted; else submittedState">
-            <!-- Normal Player -->
-            <div *ngIf="gameData?.dasherId !== myConnectionId; else dasherFaking">
-                <p class="lead mb-3">Write a fake definition that sounds real!</p>
-                <div class="form-group mb-4">
-                    <textarea class="form-control form-control-lg bg-surface border-0 shadow-inner text-white no-resize" rows="4"
-                        [(ngModel)]="definition" placeholder="e.g. A type of small crustacean found in..."
-                        [disabled]="isSubmitting" aria-label="Fake definition input">
-                    </textarea>
-                </div>
-
-                <button class="btn btn-primary btn-lg w-100 py-3 fw-bold shadow-sm" (click)="submitDef()"
-                    [disabled]="!definition || definition.length < 2 || isSubmitting">
-                    <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2"></span>
-                    Submit Deception
-                </button>
-            </div>
-
-            <!-- Dasher Faking View -->
-            <ng-template #dasherFaking>
-                <div class="card bg-info bg-opacity-10 border-0 p-4 rounded-4">
-                    <h4 class="text-info fw-bold mb-3">You are the Dasher!</h4>
-                    <p class="mb-4">You can see the truth. Wait for others to submit their lies.</p>
-                    <div class="alert bg-surface border-0 text-white shadow-sm p-3">
-                        <small class="text-secondary d-block mb-1">REAL DEFINITION</small>
-                        <span class="fs-5">{{ gameData?.currentPrompt?.realDefinition }}</span>
-                    </div>
-                </div>
-            </ng-template>
-        </div>
-
-        <ng-template #submittedState>
-            <div class="alert alert-success bg-opacity-25 bg-success border-0 text-white animate-pulse">
-                <i class="bi bi-check-circle-fill fs-1 d-block mb-3"></i>
-                <h4 class="fw-bold">{{ isCorrectSubmission() ? 'You knew it!' : 'Definition Submitted!' }}</h4>
-                <p class="mb-0">Waiting for other players...</p>
-            </div>
-        </ng-template>
-    </div>
-
-    <!-- Phase: Voting -->
-    <div *ngIf="gameData?.phase === 1" class="flex-grow-1 overflow-auto">
-        <h3 class="mb-4 text-primary">Which one is REAL?</h3>
-
-        <div *ngIf="hasVoted || isCorrectSubmission(); else votingState" class="alert alert-info border-0">
-            <h4 class="fw-bold">{{ isCorrectSubmission() ? 'Score!' : 'Vote Cast!' }}</h4>
-            <p>{{ isCorrectSubmission() ? 'You found the truth immediately. Waiting for results...' : 'Waiting for
-                results...'
-                }}</p>
-        </div>
-
-        <ng-template #votingState>
-            <div *ngIf="gameData?.dasherId === myConnectionId" class="alert bg-info bg-opacity-10 border-0 p-4">
-                <h4 class="text-info fw-bold">Watch the votes!</h4>
-                <p>As Dasher, you don't vote this round. See who gets fooled on the big screen.</p>
-            </div>
-
-            <div *ngIf="gameData?.dasherId !== myConnectionId" class="d-grid gap-3">
-                <button *ngFor="let def of getShuffledDefinitions(); let i = index"
-                    class="btn btn-outline-light text-start p-3 border-2 position-relative"
-                    [class.disabled]="def.id === myConnectionId" (click)="submitVote(def.id)"
-                    [disabled]="def.id === myConnectionId">
-
-                    <div class="d-flex align-items-center">
-                        <span class="badge bg-secondary me-3">{{ getLetter(i) }}</span>
-                        <span class="fs-5">{{ def.text }}</span>
-                    </div>
-
-                    <span *ngIf="def.id === myConnectionId"
-                        class="position-absolute top-0 end-0 translate-middle badge bg-danger">
-                        YOURS
-                    </span>
-                </button>
-            </div>
-        </ng-template>
-    </div>
-
-    <!-- Phase: Result -->
-    <div *ngIf="gameData?.phase === 2" class="flex-grow-1 d-flex align-items-center justify-content-center">
-        <div class="text-center">
-            <h3 class="text-secondary mb-4">Round Over</h3>
-            <p class="lead">Look at the board for results!</p>
-            <output class="spinner-border text-primary mt-3">
-                <span class="visually-hidden">Waiting for results...</span>
-            </output>
-        </div>
-    </div>
-
-</div>
+    @if (error) {
+        <p class="poppy-error" role="alert">{{ error }}</p>
+    }
+</section>
+} @else {
+<p class="poppy-hand poppy-note">Shuffling the deck…</p>
+}
+<ng-template #rules><app-poppycock-rules></app-poppycock-rules></ng-template>

@@ -13,6 +13,7 @@ public interface IRoomService
     Room? GetRoom(string code);
     List<Room> GetPublicRooms();
     bool IsAuthorizedHost(Room room, string connectionId, string? userId = null);
+    bool CanPlayAgain(Room room, string connectionId, string? userId = null);
     bool IsRoomMember(Room room, string connectionId);
     bool AreInSameRoom(string connectionIdA, string connectionIdB);
     Room? SetHostPlayer(string code, string connectionId);
@@ -32,9 +33,11 @@ public interface IRoomService
     Task<Room?> EndGame(string code);
     Task<Room?> SubmitAction(string code, string connectionId, string actionType, System.Text.Json.JsonElement? payload);
     Task<Room?> CalculateRoundScores(string code);
+    /// <summary>Saves one finished game to history. Pass a snapshot taken under the room lock; failures are logged, never thrown.</summary>
+    Task RecordGameHistoryAsync(Room finishedGame);
     
     // Settings & Configuration
-    Room? SetGameType(string code, GameType gameType);
+    Task<Room?> SetGameType(string code, GameType gameType);
     Room? UpdateSettings(string code, GameSettings settings);
     Room? UpdateUndoSettings(string code, UndoSettings settings);
     Room? VoteNextGame(string code, string playerId, GameType vote);

@@ -6,15 +6,15 @@ import { GameDataService, GameDefinition } from '../../../services/game-data.ser
 import { GameBoxComponent, playerRange } from '../../../shared/components/game-box/game-box.component';
 import { findGameBySlug, gameSlug } from '../../../shared/game-slug';
 import { GAME_GUIDES, GENERIC_GUIDE } from './game-guides';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { canHost, isPlayable, statusRank } from '../../../shared/game-status';
 
-const SHELF_STATUSES = new Set(['Deployed', 'Testing', 'InDevelopment']);
-const isPlayable = (g: GameDefinition) => g.status === 'Deployed' || g.status === 'Testing';
 
 /** One game's page at /shelf/:slug: its box, how it plays, scoring, and similar games. */
 @Component({
     selector: 'app-game-detail',
     standalone: true,
-    imports: [RouterModule, GameBoxComponent],
+    imports: [RouterModule, GameBoxComponent, StatusBadgeComponent],
     templateUrl: './game-detail.component.html',
     styleUrls: ['./game-detail.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -45,6 +45,12 @@ export class GameDetailComponent {
         return !!game && isPlayable(game);
     });
 
+    /** Under construction games can be tried early; Coming soon games can't be started yet. */
+    protected readonly hostable = computed(() => {
+        const game = this.game();
+        return !!game && canHost(game);
+    });
+
     protected readonly facts = computed(() => {
         const game = this.game();
         if (!game) return [];
@@ -58,15 +64,15 @@ export class GameDetailComponent {
 
     protected readonly tags = computed(() => (this.game()?.tags ?? '').split(',').map(t => t.trim()).filter(Boolean));
 
-    /** Up to four other games on the shelf that share a tag, playable ones first. */
+    /** Up to four other games you can start that share a tag, readiest first. */
     protected readonly similar = computed(() => {
         const game = this.game();
         const games = this.games();
         if (!game || !games) return [];
         const tags = new Set(this.tags());
         return games
-            .filter(g => g.id !== game.id && SHELF_STATUSES.has(g.status) && (g.tags ?? '').split(',').some(t => tags.has(t.trim())))
-            .sort((a, b) => Number(isPlayable(b)) - Number(isPlayable(a)) || a.name.localeCompare(b.name))
+            .filter(g => g.id !== game.id && canHost(g) && (g.tags ?? '').split(',').some(t => tags.has(t.trim())))
+            .sort((a, b) => statusRank(a) - statusRank(b) || a.name.localeCompare(b.name))
             .slice(0, 4);
     });
 

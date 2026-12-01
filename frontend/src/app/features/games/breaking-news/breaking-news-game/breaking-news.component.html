@@ -1,91 +1,168 @@
-<div class="breaking-news-container h-100 w-100 d-flex flex-column">
+<!-- Breaking News. The Table is the studio screen; each Hand is the anchor's teleprompter or a writer's notepad. -->
+<section class="breaking-news" *ngIf="state as game" [class.table-view]="isViewer" [class.hand-view]="!isViewer"
+  [attr.data-phase]="game.phase" aria-label="Breaking News">
 
-    <!-- ANCHOR VIEW (Teleprompter) -->
-    <div *ngIf="isAnchor"
-        class="teleprompter-view flex-grow-1 bg-black text-white position-relative overflow-hidden d-flex justify-content-center">
-        <!-- Overlay -->
-        <div
-            class="position-absolute top-0 start-0 w-100 p-3 d-flex justify-content-between z-index-top pointer-events-none">
-            <span class="badge bg-danger fs-4 animate-pulse">LIVE</span>
-            <span class="fs-4 fw-bold">Breaking News</span>
+  <header class="desk">
+    <span class="icon" aria-hidden="true">{{ game.scriptIcon || '📰' }}</span>
+    <h2 class="title">{{ game.scriptTitle || 'Breaking News' }}</h2>
+    @if (game.phase === 'Broadcast') { <span class="live-bug">LIVE</span> }
+    <span class="anchor-tag">Anchor: <b>{{ amAnchor ? 'you' : anchorName }}</b></span>
+  </header>
+
+  @if (room.isPaused) {
+    <p class="paused" role="status"><span aria-hidden="true">⏸️</span> Paused</p>
+  }
+
+  @switch (game.phase) {
+    @case ('Writing') {
+      @if (amWriter) {
+        <form class="notepad" (ngSubmit)="toggleDone()" aria-label="Your blanks">
+          <p class="lede">Fill in your blanks. {{ anchorName }} reads them out without seeing them first.</p>
+          @for (slot of mySlots; track slot.id) {
+            <label class="blank">
+              <span class="prompt">{{ slot.type }}</span>
+              <input type="text" [name]="'slot' + slot.id" [ngModel]="draftFor(slot)" (ngModelChange)="setDraft(slot, $event)"
+                (blur)="saveSlot(slot)" (keydown.enter)="$event.preventDefault(); saveSlot(slot)"
+                [maxlength]="maxWord" [disabled]="amDone" autocomplete="off" autocapitalize="off" />
+            </label>
+          } @empty {
+            <p class="lede">No blanks for you this time. Write a surprise bulletin instead!</p>
+          }
+          <label class="blank bulletin">
+            <span class="prompt"><span aria-hidden="true">🚨</span> Surprise bulletin <small>(optional)</small></span>
+            <textarea name="bulletin" rows="2" [(ngModel)]="bulletinDraft" (blur)="saveBulletin()"
+              [maxlength]="maxBulletin" [disabled]="amDone"
+              placeholder="This just in: a goat has been elected mayor"></textarea>
+            <small class="help">Interrupt the broadcast with it once, whenever you like.</small>
+          </label>
+          <button type="submit" class="big" [class.secondary]="amDone">{{ amDone ? 'Wait, I\'m still writing' : 'I\'m done' }}</button>
+        </form>
+      } @else {
+        <div class="newsroom">
+          @if (amAnchor) {
+            <span class="face" aria-hidden="true">🎙️</span>
+            <p class="shout">You're the anchor!</p>
+            <p class="lede">Your writers are sabotaging your script. No peeking at their phones. When it goes live, read every line out loud and try to keep a straight face.</p>
+          } @else if (isViewer) {
+            <span class="face" aria-hidden="true">📝</span>
+            <p class="shout">{{ anchorName }} is tonight's anchor</p>
+            <p class="lede">Writers, fill in the blanks on your phones.</p>
+          } @else {
+            <span class="face" aria-hidden="true">☕</span>
+            <p class="shout">Grab a coffee</p>
+            <p class="lede">You'll join the newsroom from the next story.</p>
+          }
+          <ul class="writers" aria-label="Writers">
+            @for (id of game.writers; track id) {
+              <li [class.done]="game.doneWriters.includes(id)">
+                <span aria-hidden="true">{{ game.doneWriters.includes(id) ? '✅' : '✍️' }}</span> {{ nameOf(id) }}
+                <span class="visually-hidden">{{ game.doneWriters.includes(id) ? 'is done' : 'is writing' }}</span>
+              </li>
+            }
+          </ul>
+          <p class="count">{{ doneCount }} of {{ game.writers.length }} writers done</p>
+          @if (canDirect) {
+            <button type="button" class="secondary" (click)="goLive()" [disabled]="busy">Go live now</button>
+          }
         </div>
+      }
+    }
 
-        <!-- Scrolling Content -->
-        <div class="prompter-content text-center py-5" [style.transform]="'translateY(-' + scrollPosition + 'px)'"
-            style="transition: transform 0.3s ease-out;">
-            <!-- Massive Padding to start -->
-            <div style="height: 40vh;"></div>
+    @case ('Broadcast') {
+      <div class="teleprompter" aria-live="polite">
+        @for (line of game.broadcast.slice(0, linesOnAir); track $index; let i = $index) {
+          <p class="line" [class.current]="i === game.currentLine" [class.past]="i < game.currentLine" [class.is-bulletin]="!!line.bulletinBy">
+            @if (line.bulletinBy) { <span class="bulletin-tag">🚨 BREAKING:</span> }
+            @for (seg of line.segments; track $index) {
+              @if (seg.isBlank) { <mark [class.mine]="isMine(seg.authorId)">{{ seg.text }}</mark> } @else { <span>{{ seg.text }}</span> }
+            }
+          </p>
+        }
+      </div>
+      <div class="controls">
+        @if (canInterrupt) {
+          <button type="button" class="big alarm" (click)="interrupt()" [disabled]="busy">🚨 Interrupt!</button>
+        }
+        @if (canDirect) {
+          <button type="button" class="big" (click)="nextLine()" [disabled]="busy">{{ isLastLine ? 'Finish the broadcast' : 'Next line' }}</button>
+        } @else if (!canInterrupt) {
+          <p class="lede">{{ anchorName }} is reading. Try not to laugh!</p>
+        }
+      </div>
+    }
 
-            <h1 class="display-3 fw-bold mb-5">{{ state?.scriptTitle }}</h1>
+    @case ('Voting') {
+      <div class="vote">
+        @if (canVote && !myVote) {
+          @if (amWriter) {
+            <fieldset class="straight-face">
+              <legend>Did {{ anchorName }} keep a straight face?</legend>
+              <button type="button" [class.picked]="straightFaceChoice === true" (click)="straightFaceChoice = true" [attr.aria-pressed]="straightFaceChoice === true">😐 Yes</button>
+              <button type="button" [class.picked]="straightFaceChoice === false" (click)="straightFaceChoice = false" [attr.aria-pressed]="straightFaceChoice === false">😂 No</button>
+            </fieldset>
+          }
+          <p class="lede">{{ amWriter && straightFaceChoice === null ? 'Then tap' : 'Tap' }} the writer who made it funniest.</p>
+        } @else {
+          <p class="lede">{{ votedCount }} {{ votedCount === 1 ? 'vote' : 'votes' }} in.{{ myVote ? ' You voted for ' + nameOf(myVote) + '.' : '' }}</p>
+        }
+        <ul class="cards">
+          @for (card of cards; track card.id) {
+            <li>
+              <button type="button" class="card" (click)="vote(card.id)" [class.picked]="myVote === card.id"
+                [disabled]="!canVote || !!myVote || card.id === myConnectionId || (amWriter && straightFaceChoice === null)">
+                <span class="name">{{ card.id === myConnectionId ? 'You' : card.name }}</span>
+                <span class="words">{{ card.words.length ? card.words.join(' · ') : 'Only spare words' }}</span>
+                @if (card.bulletin) { <span class="words">🚨 {{ card.bulletin }}</span> }
+              </button>
+            </li>
+          }
+        </ul>
+        @if (canDirect) {
+          <button type="button" class="secondary" (click)="closeVoting()" [disabled]="busy">Count the votes now</button>
+        }
+      </div>
+    }
 
-            <div class="script-body display-2 fw-bold px-5" style="line-height: 1.5;">
-                <ng-container *ngFor="let token of scriptTokens; let i = index">
-                    <span [id]="'token-' + i" class="mx-1 d-inline-block transition-colors"
-                        [class.text-muted]="token.isSpoken" [class.text-white]="!token.isSpoken"
-                        [class.current-word]="!token.isSpoken && i === currentWordIndex"
-                        [class.text-warning]="token.isSlot && !token.isSpoken"
-                        [class.text-decoration-underline]="token.isSlot">
-                        {{ token.text }}
-                    </span>
-                </ng-container>
-            </div>
+    @case ('Results') {
+      <div class="results">
+        <p class="shout">That's the news!</p>
+        <ol class="board">
+          @for (row of board; track row.id) {
+            <li [class.me]="row.id === myConnectionId">
+              <span class="name">{{ row.id === myConnectionId ? 'You' : row.name }}{{ row.id === game.anchorConnectionId ? ' 🎙️' : '' }}</span>
+              <span class="gain">{{ row.story > 0 ? '+' + row.story : '' }}</span>
+              <span class="points">{{ row.points }}</span>
+            </li>
+          }
+        </ol>
+        @if (canDirect) {
+          <button type="button" class="big" (click)="nextStory()" [disabled]="busy">Next story</button>
+        } @else {
+          <p class="lede">Next up: a new story with a new anchor.</p>
+        }
+      </div>
+    }
 
-            <!-- Massive Padding to end -->
-            <div style="height: 100vh;"></div>
-        </div>
+    @case ('GameOver') {
+      <div class="results">
+        <span class="face" aria-hidden="true">🏆</span>
+        <p class="shout">{{ status }}</p>
+        <ol class="board">
+          @for (row of board; track row.id) {
+            <li [class.me]="row.id === myConnectionId" [class.winner]="game.winnerIds.includes(row.id)">
+              <span class="name">{{ row.id === myConnectionId ? 'You' : row.name }}</span>
+              <span class="points">{{ row.points }}</span>
+            </li>
+          }
+        </ol>
+      </div>
+    }
+  }
+</section>
 
-        <!-- Controls -->
-        <div class="position-absolute bottom-0 end-0 p-3 bg-dark opacity-75 rounded d-flex gap-2 z-index-top">
-            <button class="btn btn-sm" [class.btn-light]="!isPlaying" [class.btn-warning]="isPlaying"
-                (click)="togglePlay()">
-                {{ isPlaying ? 'Pause Scroll' : 'Auto Scroll' }}
-            </button>
-
-            <button class="btn btn-sm" [class.btn-outline-light]="!isListening" [class.btn-danger]="isListening"
-                (click)="toggleVoice()">
-                <i class="bi bi-mic-fill me-1"></i>
-                {{ isListening ? 'Listening...' : 'Voice Mode' }}
-            </button>
-        </div>
-
-        <!-- Debug/Feedback for Voice -->
-        <div *ngIf="isListening" class="position-absolute bottom-0 start-0 p-3 text-white opacity-50">
-            <small>Listening... (Say the words to advance)</small>
-        </div>
-    </div>
-
-
-    <!-- WRITER VIEW (Input List) -->
-    <div *ngIf="!isAnchor" class="writer-view h-100 d-flex flex-column bg-light p-3 overflow-auto">
-        <div class="text-center mb-4">
-            <h3 class="fw-bold">You are a WRITER</h3>
-            <p class="text-muted">Sabotage the anchor by filling in the blanks!</p>
-        </div>
-
-        <div class="row g-3 justify-content-center">
-            <ng-container *ngFor="let slot of mySlots">
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="card shadow-sm border-primary">
-                        <div class="card-header bg-primary text-white d-flex justify-content-between">
-                            <span class="fw-bold">Slot #{{slot.id + 1}}</span>
-                            <span class="badge bg-white text-primary">{{ slot.type }}</span>
-                        </div>
-                        <div class="card-body">
-                            <!-- Binding to local variable, on change send update -->
-                            <input type="text" class="form-control form-control-lg fw-bold text-center"
-                                [value]="slot.currentValue === '______' ? '' : slot.currentValue" placeholder="..."
-                                (input)="onSlotChange(slot.id, $any($event.target).value)">
-                        </div>
-                    </div>
-                </div>
-            </ng-container>
-
-            <div *ngIf="mySlots.length === 0" class="col-12 text-center mt-5">
-                <div class="alert alert-warning">
-                    No slots assigned to you for this script! Just watch the chaos!
-                </div>
-            </div>
-        </div>
-    </div>
-
-</div>
+<ng-template #rules>
+  <p>Each story, one player is the news anchor and everyone else is a writer. Writers secretly fill in the blanks of the anchor's script on their phones, and can add one surprise bulletin.</p>
+  <p>Then the story goes live. The anchor reads it out line by line, seeing each line for the first time, and taps Next line. Writers can interrupt once with their bulletin, and the anchor has to read that too.</p>
+  <p>Everyone votes for the writer who made it funniest: 100 points a vote. Writers also say whether the anchor kept a straight face: 50 points to the anchor for each yes.</p>
+  <p>The anchor's seat moves on each story. The host's Rounds setting is how many stories you play, and the timer is how long writers get.</p>
+</ng-template>

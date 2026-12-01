@@ -187,7 +187,8 @@ public class GameHubIdentityTests
         _groups.Verify(g => g.RemoveFromGroupAsync("conn1", "OTHER", default), Times.Never);
         _clients.Verify(c => c.Group("OTHER"), Times.Never);
         _clients.Verify(c => c.Group("ACTUAL"), Times.Once);
-        _group.Verify(c => c.SendCoreAsync("PublicRoomUpdated", It.Is<object[]>(args => args[0] == room), default), Times.Once);
+        _group.Verify(c => c.SendCoreAsync("PublicRoomUpdated",
+            It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
     }
 
     [Fact]

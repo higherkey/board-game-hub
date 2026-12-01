@@ -1,214 +1,395 @@
-using BoardGameHub.Api.Models;
-using Microsoft.Extensions.Logging;
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
+using BoardGameHub.Api.Models;
+using BoardGameHub.Api.Services.Games;
+using Microsoft.Extensions.Logging;
 
 namespace BoardGameHub.Api.Services;
 
+/// <summary>
+/// One &amp; Only, server-authoritative. Each card: the guesser waits while everyone else writes one clue,
+/// matching clues cross each other out, the clue givers check the rest, and the guesser gets one guess.
+/// A right guess scores a card for the team. A wrong guess loses the card and the next one; a pass loses only this one.
+/// The whole stack is one platform round. RoomService owns the state lock.
+/// </summary>
 public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
 {
-    private readonly ILogger<OneAndOnlyService> _logger;
-    public override GameType GameType => GameType.OneAndOnly;
+    public const int MaxClueLength = 24;
+    public const int MaxGuessLength = 40;
+    /// <summary>A clue this long or longer that sits inside the mystery word is a piece of it, so it is not allowed.</summary>
+    public const int MinPartLength = 3;
 
-    public OneAndOnlyService(ILogger<OneAndOnlyService> logger)
+    private readonly ILogger<OneAndOnlyService> _logger;
+    private readonly Random _random;
+
+    public OneAndOnlyService(ILogger<OneAndOnlyService> logger) : this(logger, Random.Shared) { }
+
+    internal OneAndOnlyService(ILogger<OneAndOnlyService> logger, Random random)
     {
         _logger = logger;
+        _random = random;
     }
+
+    public override GameType GameType => GameType.OneAndOnly;
 
     public override Task StartRound(Room room, GameSettings settings)
     {
-        _logger.LogInformation("Starting One and Only round in room {Code}", room.Code);
-        // Initialize OneAndOnly State if needed
+        _logger.LogInformation("Starting One & Only in room {Code}", room.Code);
         var state = new OneAndOnlyState
         {
-            Phase = OneAndOnlyPhase.ClueGiving,
-            TargetWord = GetRandomWord(), // In real app, might come from a DB or list
-            GuesserId = SelectGuesser(room)
+            // The room's Rounds setting is how many cards are in the stack.
+            TotalCards = Math.Clamp(settings.TotalRounds, GameSettings.MinTotalRounds, GameSettings.MaxTotalRounds)
         };
+        foreach (var player in room.Players.Where(p => !p.IsScreen))
+        {
+            state.PlayerOrder.Add(player.ConnectionId);
+            state.Names[player.ConnectionId] = player.Name;
+            player.Score = 0;
+        }
         room.GameData = state;
+        room.RoundScores.Clear();
+        // Start with a random guesser, then go round the table.
+        var first = state.PlayerOrder.Count == 0 ? null : state.PlayerOrder[_random.Next(state.PlayerOrder.Count)];
+        DealCard(state, first);
+        SyncScores(room, state);
+        // Nobody races a clock: the team talks it through.
+        settings.TimerDurationSeconds = 0;
         return Task.CompletedTask;
-    }
-
-    public override Task CalculateScores(Room room)
-    {
-        if (room == null || room.GameData is not OneAndOnlyState state) return Task.CompletedTask;
-
-        try
-        {
-            // Ensure RoundScores is initialized for all players (Reset to 0)
-            if (room.RoundScores == null) room.RoundScores = new Dictionary<string, int>();
-            foreach (var p in room.Players) room.RoundScores[p.ConnectionId] = 0;
-
-            // One and Only implemention of scoring is currently minimal for cooperative rounds.
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error in OneAndOnly CalculateScores");
-        }
-        return Task.CompletedTask;
-    }
-
-    // Additional methods specific to One & Only that will be called by GameHub/RoomService (genericized or casted)
-    public void SubmitClue(Room room, string playerId, string clue)
-    {
-        if (room.GameData is not OneAndOnlyState state) return;
-        if (state.Phase != OneAndOnlyPhase.ClueGiving) return;
-        if (playerId == state.GuesserId) return; // Guesser can't give clues
-
-        state.Clues[playerId] = clue.Trim().ToUpper();
-
-        // Check if all (non-guesser) players have submitted
-        var nonGuesserCount = room.Players.Count(p => p.ConnectionId != state.GuesserId);
-        if (state.Clues.Count >= nonGuesserCount)
-        {
-             EliminateClues(state);
-             state.Phase = OneAndOnlyPhase.Guessing;
-        }
-    }
-
-    public void SubmitGuess(Room room, string? guess, bool isPass = false)
-    {
-        if (room.GameData is not OneAndOnlyState state) return;
-        if (state.Phase != OneAndOnlyPhase.Guessing) return;
-
-        if (isPass)
-        {
-            state.GuesserResponse = "[PASSED]";
-            state.Result = "Passed";
-            state.Phase = OneAndOnlyPhase.Result;
-            state.TotalRoundsPlayed++;
-            return;
-        }
-
-        state.GuesserResponse = guess;
-        bool isCorrect = string.Equals(guess?.Trim() ?? "", state.TargetWord.Trim(), StringComparison.OrdinalIgnoreCase);
-        
-        state.Result = isCorrect ? "Success" : "Failure";
-        state.Phase = OneAndOnlyPhase.Result;
-
-        // Session Scoring
-        if (isCorrect) state.CorrectRounds++;
-        else state.FailedRounds++;
-        
-        state.TotalRoundsPlayed++;
-    }
-
-    private void EliminateClues(OneAndOnlyState state)
-    {
-        // 1. Image clues are never eliminated by text-logic (unless we had AI vision, but for now they are unique by nature usually or not handled)
-        // Actually, we should probably only compare text clues.
-        
-        var textClues = state.Clues.Where(c => !c.Value.StartsWith("data:image")).ToList();
-        
-        // Group by Normalized Clue (Robust logic: trim, lowercase, plurals-ish)
-        // Simple plural logic: if both "Apple" and "Apples" exist, eliminate both.
-        
-        var normalizedClues = textClues.Select(c => new { 
-            Original = c.Value, 
-            Normalized = NormalizeClue(c.Value),
-            Key = c.Key
-        }).ToList();
-
-        var groups = normalizedClues.GroupBy(c => c.Normalized).ToList();
-        
-        foreach(var group in groups)
-        {
-            if (group.Count() > 1)
-            {
-                foreach(var item in group)
-                {
-                    state.InvalidClues.Add(item.Original);
-                }
-            }
-        }
-    }
-
-    private string NormalizeClue(string clue)
-    {
-        var normalized = clue.Trim().ToLowerInvariant();
-        // Very basic plural handling: remove trailing 's'
-        if (normalized.Length > 3 && normalized.EndsWith("s"))
-        {
-            normalized = normalized.Substring(0, normalized.Length - 1);
-        }
-        return normalized;
-    }
-
-    private string SelectGuesser(Room room)
-    {
-        // Simple rotation or random
-        // For simplicity: Random or Round robin based on RoundNumber
-        if (room.Players.Count == 0) return "";
-        int index = room.RoundNumber % room.Players.Count;
-        return room.Players[index].ConnectionId; 
-    }
-
-    private string GetRandomWord()
-    {
-        var words = new[] { "Apple", "Beach", "Computer", "Doctor", "Elephant", "Football", "Guitar", "House", "Igloo", "Jungle" };
-        return words[Random.Shared.Next(words.Length)];
     }
 
     public override Task<bool> HandleAction(Room room, GameAction action, string connectionId)
     {
-        if (room == null || action == null) return Task.FromResult(false);
+        var state = GetState(room);
+        if (state == null || action == null || room.State != GameState.Playing || room.IsPaused || state.Phase == OneAndOnlyPhase.GameOver)
+            return Task.FromResult(false);
 
-        if (action.Type == "SUBMIT_CLUE" && action.Payload.HasValue)
+        var player = room.Players.FirstOrDefault(p => p.ConnectionId == connectionId);
+        if (player == null) return Task.FromResult(false);
+
+        var changed = Reconcile(room, state);
+        var hand = !player.IsScreen && state.PlayerOrder.Contains(connectionId);
+        var payload = action.Payload;
+        changed |= action.Type switch
         {
-            if (action.Payload.Value.TryGetProperty("clue", out var prop))
-            {
-                SubmitClue(room, connectionId, prop.GetString() ?? "");
-                return Task.FromResult(true);
-            }
-        }
-        else if (action.Type == "SUBMIT_GUESS" && action.Payload.HasValue)
-        {
-            if (action.Payload.Value.TryGetProperty("guess", out var prop))
-            {
-                if (room.GameData is OneAndOnlyState state && state.GuesserId != connectionId) return Task.FromResult(false);
-                
-                bool isPass = action.Payload.Value.TryGetProperty("isPass", out var passProp) && passProp.GetBoolean();
-                SubmitGuess(room, prop.GetString(), isPass);
-                return Task.FromResult(true);
-            }
-        }
-        return Task.FromResult(false);
+            "SUBMIT_CLUE" => hand && SubmitClue(state, connectionId, ReadString(payload, "clue")),
+            "STRIKE_CLUE" => hand && StrikeClue(state, connectionId, ReadString(payload, "playerId")),
+            "SHOW_CLUES" => hand && ShowClues(state, connectionId),
+            "SUBMIT_GUESS" => hand && SubmitGuess(state, connectionId, ReadString(payload, "guess"), ReadBool(payload, "isPass")),
+            "SKIP_WORD" => SkipWord(room, state, ReadInt(payload, "turn")),
+            "NEXT_WORD" => NextWord(room, state, ReadInt(payload, "turn")),
+            // SYNC only lets the server catch up, for example when a clue giver drops out mid-card.
+            _ => false
+        };
+        changed |= Advance(room, state);
+        if (changed) SyncScores(room, state);
+        return Task.FromResult(changed);
     }
 
-    public override async Task EndRound(Room room)
+    // ---- Actions ----
+
+    private bool SubmitClue(OneAndOnlyState state, string connectionId, string? raw)
     {
-        room.State = GameState.Finished;
-        await CalculateScores(room);
+        if (state.Phase != OneAndOnlyPhase.Writing || connectionId == state.GuesserId) return false;
+        var clue = (raw ?? string.Empty).Trim();
+        if (ClueProblem(clue, state.Word) != null) return false;
+
+        var existing = state.Clues.FirstOrDefault(c => c.PlayerId == connectionId);
+        if (existing != null)
+        {
+            // A clue can be changed until the last one is in.
+            if (existing.Text == clue) return false;
+            existing.Text = clue;
+        }
+        else
+        {
+            state.Clues.Add(new OneAndOnlyClue { PlayerId = connectionId, Text = clue });
+        }
+        // The list is replaced whole in patches, so a fresh copy keeps every screen in step.
+        state.Clues = state.Clues.ToList();
+        return true;
     }
+
+    private static bool StrikeClue(OneAndOnlyState state, string connectionId, string? playerId)
+    {
+        if (state.Phase != OneAndOnlyPhase.Checking || connectionId == state.GuesserId) return false;
+        var clue = state.Clues.FirstOrDefault(c => c.PlayerId == playerId);
+        // Matching clues are crossed out by the rules, not by a vote.
+        if (clue == null || clue.Duplicate) return false;
+        clue.StruckBy = string.IsNullOrEmpty(clue.StruckBy) ? connectionId : string.Empty;
+        state.Clues = state.Clues.ToList();
+        return true;
+    }
+
+    private static bool ShowClues(OneAndOnlyState state, string connectionId)
+    {
+        if (state.Phase != OneAndOnlyPhase.Checking || connectionId == state.GuesserId) return false;
+        state.Phase = OneAndOnlyPhase.Guessing;
+        return true;
+    }
+
+    private bool SubmitGuess(OneAndOnlyState state, string connectionId, string? raw, bool isPass)
+    {
+        if (state.Phase != OneAndOnlyPhase.Guessing || connectionId != state.GuesserId) return false;
+        var guess = (raw ?? string.Empty).Trim();
+        if (guess.Length > MaxGuessLength) guess = guess[..MaxGuessLength];
+        if (!isPass && Key(guess).Length == 0) return false;
+
+        if (isPass)
+        {
+            Resolve(state, string.Empty, OneAndOnlyResult.Passed);
+        }
+        else
+        {
+            Resolve(state, guess, SameWord(guess, state.Word) ? OneAndOnlyResult.Correct : OneAndOnlyResult.Wrong);
+        }
+        return true;
+    }
+
+    /// <summary>When the guesser has dropped out, anyone can pass the card for them so the game goes on.</summary>
+    private static bool SkipWord(Room room, OneAndOnlyState state, int? turn)
+    {
+        if (state.Phase != OneAndOnlyPhase.Guessing || turn != state.Turn || IsConnectedHand(room, state.GuesserId)) return false;
+        Resolve(state, string.Empty, OneAndOnlyResult.Passed);
+        return true;
+    }
+
+    private bool NextWord(Room room, OneAndOnlyState state, int? turn)
+    {
+        if (state.Phase != OneAndOnlyPhase.Reveal || turn != state.Turn) return false;
+        if (state.CardsUsed >= state.TotalCards)
+        {
+            state.Phase = OneAndOnlyPhase.GameOver;
+            // The stack, not the room's round count, decides when the game is over.
+            room.State = GameState.Finished;
+            room.ResultPhase = ResultPhase.GameOver;
+            room.RoundEndTime = null;
+            return true;
+        }
+        state.CardNumber = state.CardsUsed + 1;
+        DealCard(state, NextGuesser(room, state));
+        return true;
+    }
+
+    private static void Resolve(OneAndOnlyState state, string guess, string result)
+    {
+        state.Guess = guess;
+        state.Result = result;
+        state.CardsUsed++;
+        state.BurnedCard = false;
+        switch (result)
+        {
+            case OneAndOnlyResult.Correct:
+                state.Correct++;
+                break;
+            case OneAndOnlyResult.Passed:
+                state.Passed++;
+                break;
+            default:
+                state.Missed++;
+                // A wrong guess costs the next card too, so passing is a real choice.
+                if (state.CardsUsed < state.TotalCards)
+                {
+                    state.CardsUsed++;
+                    state.Missed++;
+                    state.BurnedCard = true;
+                }
+                break;
+        }
+        state.History.Add(new OneAndOnlyCardResult
+        {
+            Word = state.Word,
+            GuesserId = state.GuesserId,
+            Guess = guess,
+            Result = result,
+            CluesShown = state.Clues.Count(IsShown)
+        });
+        state.History = state.History.ToList();
+        state.Phase = OneAndOnlyPhase.Reveal;
+    }
+
+    // ---- Flow ----
+
+    /// <summary>Move on from writing once every clue giver who is still here has a clue in.</summary>
+    private static bool Advance(Room room, OneAndOnlyState state)
+    {
+        if (state.Phase != OneAndOnlyPhase.Writing || state.Clues.Count == 0) return false;
+        var waiting = state.PlayerOrder.Any(id => id != state.GuesserId && IsConnectedHand(room, id) && state.Clues.All(c => c.PlayerId != id));
+        if (waiting) return false;
+        CrossOutMatches(state);
+        state.Phase = OneAndOnlyPhase.Checking;
+        return true;
+    }
+
+    /// <summary>Clues that are the same word, ignoring case, accents, spaces and plurals, all cross each other out.</summary>
+    internal static void CrossOutMatches(OneAndOnlyState state)
+    {
+        foreach (var clue in state.Clues) clue.Duplicate = false;
+        foreach (var group in state.Clues.GroupBy(c => Stem(Key(c.Text))).Where(g => g.Count() > 1))
+            foreach (var clue in group) clue.Duplicate = true;
+        state.Clues = state.Clues.ToList();
+    }
+
+    private void DealCard(OneAndOnlyState state, string? guesserId)
+    {
+        state.Turn++;
+        state.Phase = OneAndOnlyPhase.Writing;
+        state.GuesserId = guesserId ?? string.Empty;
+        state.Word = PickWord(state);
+        state.Clues = new List<OneAndOnlyClue>();
+        state.Guess = string.Empty;
+        state.Result = string.Empty;
+        state.BurnedCard = false;
+    }
+
+    private string PickWord(OneAndOnlyState state)
+    {
+        var used = state.History.Select(h => h.Word).Append(state.Word).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var fresh = OneAndOnlyWords.All.Where(w => !used.Contains(w)).ToList();
+        var pool = fresh.Count > 0 ? fresh : OneAndOnlyWords.All.ToList();
+        return pool[_random.Next(pool.Count)];
+    }
+
+    /// <summary>The next connected player after the current guesser, round the table.</summary>
+    private static string? NextGuesser(Room room, OneAndOnlyState state)
+    {
+        var order = state.PlayerOrder;
+        if (order.Count == 0) return null;
+        var start = order.IndexOf(state.GuesserId);
+        for (var step = 1; step <= order.Count; step++)
+        {
+            var id = order[((start < 0 ? -1 : start) + step + order.Count) % order.Count];
+            if (IsConnectedHand(room, id)) return id;
+        }
+        return order[(Math.Max(start, 0) + 1) % order.Count];
+    }
+
+    /// <summary>Seat Hands that joined mid-game, drop ones that left, and keep names current.</summary>
+    private static bool Reconcile(Room room, OneAndOnlyState state)
+    {
+        var changed = false;
+        var hands = room.Players.Where(p => !p.IsScreen).ToList();
+        foreach (var player in hands)
+        {
+            if (!state.PlayerOrder.Contains(player.ConnectionId))
+            {
+                state.PlayerOrder.Add(player.ConnectionId);
+                changed = true;
+            }
+            if (state.Names.GetValueOrDefault(player.ConnectionId) != player.Name)
+            {
+                state.Names[player.ConnectionId] = player.Name;
+                changed = true;
+            }
+        }
+        changed |= state.PlayerOrder.RemoveAll(id => hands.All(p => p.ConnectionId != id)) > 0;
+        return changed;
+    }
+
+    // ---- Words ----
+
+    /// <summary>Why a clue can't be used, or null when it is fine. The Hand shows the same reasons before sending.</summary>
+    public static string? ClueProblem(string clue, string word)
+    {
+        if (string.IsNullOrWhiteSpace(clue)) return "Write a clue first.";
+        if (clue.Length > MaxClueLength) return "Keep it short: one word.";
+        if (clue.Any(char.IsWhiteSpace)) return "Just one word, no spaces.";
+        var key = Key(clue);
+        if (key.Length == 0) return "Use letters or numbers.";
+        var wordKey = Key(word);
+        if (Stem(key) == Stem(wordKey)) return "That's the mystery word!";
+        if (key.Contains(wordKey) || (key.Length >= MinPartLength && wordKey.Contains(key)))
+            return "No pieces of the mystery word.";
+        return null;
+    }
+
+    public static bool SameWord(string a, string b)
+    {
+        var ka = Key(a);
+        return ka.Length > 0 && Stem(ka) == Stem(Key(b));
+    }
+
+    /// <summary>Lower case letters and digits only, with accents removed.</summary>
+    internal static string Key(string text)
+    {
+        var decomposed = (text ?? string.Empty).Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(decomposed.Length);
+        foreach (var ch in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
+            if (char.IsLetterOrDigit(ch)) sb.Append(char.ToLowerInvariant(ch));
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>A light English plural strip, so "box" and "boxes" or "berry" and "berries" count as the same word.</summary>
+    internal static string Stem(string key)
+    {
+        if (key.Length > 4 && key.EndsWith("ies")) return key[..^3] + "y";
+        if (key.Length > 3 && key.EndsWith("es"))
+        {
+            var root = key[..^2];
+            if (root.EndsWith('s') || root.EndsWith('x') || root.EndsWith('z') || root.EndsWith("ch") || root.EndsWith("sh"))
+                return root;
+        }
+        if (key.Length > 3 && key.EndsWith('s') && !key.EndsWith("ss")) return key[..^1];
+        return key;
+    }
+
+    internal static bool IsShown(OneAndOnlyClue clue) => !clue.Duplicate && string.IsNullOrEmpty(clue.StruckBy);
+
+    // ---- Plumbing ----
+
+    private static bool IsConnectedHand(Room room, string connectionId) =>
+        !string.IsNullOrEmpty(connectionId) &&
+        room.Players.Any(p => p.ConnectionId == connectionId && !p.IsScreen && p.IsConnected);
+
+    /// <summary>It's a team game: everyone's score is the number of cards the team got.</summary>
+    private static void SyncScores(Room room, OneAndOnlyState state)
+    {
+        foreach (var id in state.PlayerOrder)
+        {
+            room.RoundScores[id] = state.Correct;
+            var player = room.Players.FirstOrDefault(p => p.ConnectionId == id);
+            if (player != null) player.Score = state.Correct;
+        }
+    }
+
+    private static string? ReadString(JsonElement? payload, string name) =>
+        payload is { ValueKind: JsonValueKind.Object } p && p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString() : null;
+
+    private static bool ReadBool(JsonElement? payload, string name) =>
+        payload is { ValueKind: JsonValueKind.Object } p && p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
+
+    private static int? ReadInt(JsonElement? payload, string name) =>
+        payload is { ValueKind: JsonValueKind.Object } p && p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i)
+            ? i : null;
+
+    public override Task CalculateScores(Room room)
+    {
+        var state = GetState(room);
+        if (state != null) SyncScores(room, state);
+        return Task.CompletedTask;
+    }
+
+    // The stack, not a timer or a generic end-round request, decides when the game is over.
+    public override Task EndRound(Room room) => CalculateScores(room);
 
     public override void RebindPlayer(Room room, string oldConnectionId, string newConnectionId)
     {
         var state = GetState(room);
         if (state == null) return;
-
+        state.PlayerOrder.RebindItems(oldConnectionId, newConnectionId);
+        state.Names.RebindKey(oldConnectionId, newConnectionId);
         if (state.GuesserId == oldConnectionId) state.GuesserId = newConnectionId;
-        state.Clues.RebindKey(oldConnectionId, newConnectionId);
+        foreach (var clue in state.Clues)
+        {
+            if (clue.PlayerId == oldConnectionId) clue.PlayerId = newConnectionId;
+            if (clue.StruckBy == oldConnectionId) clue.StruckBy = newConnectionId;
+        }
+        foreach (var card in state.History.Where(h => h.GuesserId == oldConnectionId))
+            card.GuesserId = newConnectionId;
+        room.RoundScores.RebindKey(oldConnectionId, newConnectionId);
     }
-}
-
-public class OneAndOnlyState
-{
-    public OneAndOnlyPhase Phase { get; set; }
-    public string TargetWord { get; set; } = string.Empty;
-    public string GuesserId { get; set; } = string.Empty;
-    public Dictionary<string, string> Clues { get; set; } = new(); // PlayerId -> Clue
-    public List<string> InvalidClues { get; set; } = new(); // Clues that were duplicates
-    public string? GuesserResponse { get; set; }
-    public string? Result { get; set; }
-
-    // Session Stats
-    public int CorrectRounds { get; set; }
-    public int FailedRounds { get; set; }
-    public int TotalRoundsPlayed { get; set; }
-}
-
-public enum OneAndOnlyPhase
-{
-    ClueGiving,
-    Guessing,
-    Result
 }

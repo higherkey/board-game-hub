@@ -13,6 +13,8 @@ import { CanvasDrawComponent } from '../../../../shared/components/canvas-draw/c
 export class PictophoneDrawingComponent implements OnChanges {
     @Input() prompt: string = '';
     @Input() timeLeft: number | null = null;
+    /** This phase's page is already in, for example after the page reloads. */
+    @Input() set alreadySubmitted(value: boolean) { if (value) this.submitted = true; }
     @Output() imageSubmitted = new EventEmitter<string>();
     @Output() draftChanged = new EventEmitter<string>();
 

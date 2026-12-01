@@ -50,6 +50,7 @@ public class PersistedPlayer
     public int Score { get; set; }
     public bool IsHost { get; set; }
     public bool IsConnected { get; set; } = true;
+    public DateTime? DisconnectedAt { get; set; }
     public bool IsReady { get; set; }
     public bool IsScreen { get; set; }
     public string? UserId { get; set; }

@@ -1,42 +1,39 @@
-.rules-container {
-    background: var(--bg-surface);
-    color: var(--text-secondary);
-    border: 2px solid var(--primary);
-    border-radius: var(--radius-sm);
-    box-shadow: 4px 4px 0 var(--primary);
-    max-inline-size: 600px;
-    margin: 0 auto;
+.poppy-rules {
+  display: grid;
+  gap: var(--space-md, 1rem);
+  line-height: 1.5;
 }
 
-.text-accent {
-    color: var(--primary);
-    font-family: 'Outfit', sans-serif;
-    font-weight: 700;
+.poppy-rules-steps {
+  display: grid;
+  gap: var(--space-sm, 0.5rem);
+  margin: 0;
+  padding-inline-start: 1.25rem;
 }
 
-.btn-accent {
-    background: var(--accent);
-    color: var(--primary-dark);
-    border: 2px solid var(--primary);
-    border-radius: var(--radius-sm);
-    min-block-size: 44px;
-    font-family: 'Outfit', sans-serif;
-    font-weight: 700;
-    box-shadow: 3px 3px 0 var(--primary);
+.poppy-rules-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
-.btn-accent:active {
-    transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0 var(--primary);
+.poppy-rules-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
 }
 
-.btn-accent:focus-visible,
-.btn-close:focus-visible {
-    outline: 3px solid var(--accent-dark);
-    outline-offset: 2px;
+.poppy-rules-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md, 1rem);
+
+  dt { font-weight: 400; }
+  dd { margin: 0; font-weight: 700; }
 }
 
-.badge {
-    inline-size: 60px;
-    border-radius: var(--radius-sm);
+.poppy-rules-note {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
 }

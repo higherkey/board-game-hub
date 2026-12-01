@@ -1,63 +1,42 @@
-<div class="pictophone-hand-container h-100 d-flex flex-column p-3 overflow-auto">
-    <!-- Header & Host Controls -->
-    <div class="card shadow-sm mb-3 border-0 bg-surface-3">
-        <div class="card-body d-flex justify-content-between align-items-center p-2 px-3">
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-primary">Round {{ (room?.gameData?.roundIndex || 0) + 1 }}</span>
-                <span class="badge bg-info text-dark">{{ getPhaseLabel(room?.gameData?.phase || 'Lobby') }}</span>
-            </div>
+<ng-template #rules><app-pictophone-rules></app-pictophone-rules></ng-template>
 
-            <div class="d-flex align-items-center gap-2">
-                <div *ngIf="room?.roundEndTime && room?.gameData?.phase !== 'Reveal'"
-                    class="d-flex align-items-center gap-1 px-2 py-1 rounded bg-surface-2"
-                    [class.text-danger]="(timeLeft$ | async)! < 10">
-                    <i class="bi bi-clock-fill"></i>
-                    <span class="fw-bold">{{ timeLeft$ | async }}s</span>
-                </div>
-
-                <div *ngIf="isHost && room?.gameData?.phase !== 'Reveal'" class="btn-group btn-group-sm">
-                    <button class="btn btn-warning" (click)="pauseGame()" *ngIf="!room?.isPaused" title="Pause">
-                        <i class="bi bi-pause-fill"></i>
-                    </button>
-                    <button class="btn btn-success" (click)="resumeGame()" *ngIf="room?.isPaused" title="Resume">
-                        <i class="bi bi-play-fill"></i>
-                    </button>
-                    <button class="btn btn-danger" (click)="forceNext()" title="Skip Phase">
-                        <i class="bi bi-fast-forward-fill"></i>
-                    </button>
-                </div>
+<div class="pictophone-hand" *ngIf="state as game">
+    <ng-container *ngIf="makingPages">
+        <ng-container *ngIf="seated; else watching">
+            <ng-container *ngFor="let key of [pageKey]">
+                <app-pictophone-input *ngIf="game.phase !== 'Drawing'" [phase]="game.phase" [previousPage]="previous"
+                    [timeLeft]="timeLeft$ | async" [alreadySubmitted]="handedIn"
+                    (submitted)="onSubmit($event)" (draftChanged)="onDraftChanged($event)">
+                </app-pictophone-input>
+                <app-pictophone-drawing *ngIf="game.phase === 'Drawing'" [prompt]="previous?.content ?? ''"
+                    [timeLeft]="timeLeft$ | async" [alreadySubmitted]="handedIn"
+                    (imageSubmitted)="onSubmit($event)" (draftChanged)="onDraftChanged($event)">
+                </app-pictophone-drawing>
+            </ng-container>
+        </ng-container>
+        <ng-template #watching>
+            <div class="hand-note">
+                <h3>This game started without you</h3>
+                <p>Watch the books when they're shown. You'll be in the next game.</p>
             </div>
-        </div>
+        </ng-template>
+        <!-- Without a Table, the host's phone moves the game on. -->
+        <button *ngIf="isHost && !hasTable" type="button" class="btn btn-outline-secondary mt-3 align-self-center" (click)="moveOn()">
+            <i class="bi bi-fast-forward-fill" aria-hidden="true"></i> Move on without the rest
+        </button>
+    </ng-container>
+
+    <app-pictophone-results *ngIf="game.phase === 'Reveal'" [state]="game" [room]="room ?? null"
+        [isHost]="isHost" [myConnectionId]="myConnectionId" [compact]="hasTable" [canStar]="seated"
+        (starPage)="onStarPage($event)" (revealNext)="revealNext()" (revealPrevious)="revealPrevious()" (finish)="finish()">
+    </app-pictophone-results>
+
+    <div *ngIf="game.phase === 'GameOver'" class="hand-note">
+        <h3>That's every book!</h3>
+        <app-tableau-ring [entries]="entries" label="Stars"></app-tableau-ring>
     </div>
 
-    <!-- GAME CONTENT -->
-    <div class="flex-grow-1 overflow-auto d-flex flex-column" *ngIf="room?.gameData as state">
-        <!-- PROMPTING / GUESSING PHASE -->
-        <ng-container *ngIf="state.phase === 'Prompting' || state.phase === 'Guessing'">
-            <app-pictophone-input [phase]="state.phase" [previousPage]="getPreviousPage(state)"
-                [timeLeft]="timeLeft$ | async" (submitted)="onSubmit($event)" (draftChanged)="onDraftChanged($event)">
-            </app-pictophone-input>
-        </ng-container>
-
-        <!-- DRAWING PHASE -->
-        <ng-container *ngIf="state.phase === 'Drawing'">
-            <app-pictophone-drawing [prompt]="$safeNavigationMigration(getPreviousPage(state)?.content)" [timeLeft]="timeLeft$ | async"
-                (imageSubmitted)="onSubmit($event)" (draftChanged)="onDraftChanged($event)">
-            </app-pictophone-drawing>
-        </ng-container>
-
-        <!-- REVEAL PHASE -->
-        <ng-container *ngIf="state.phase === 'Reveal'">
-            <app-pictophone-results [books]="state.books" [isHost]="isHost" [myConnectionId]="myConnectionId"
-                [showcaseBookIndex]="state.showcaseBookIndex" [showcasePageIndex]="state.showcasePageIndex"
-                (starPage)="onStarPage($event)" (revealNext)="onRevealNext()">
-            </app-pictophone-results>
-        </ng-container>
-
-        <!-- WAITING / LOBBY -->
-        <div *ngIf="state.phase === 'Lobby'" class="alert alert-info py-4 text-center">
-            <h4 class="fw-bold">Waiting for host to start...</h4>
-            <p class="text-muted m-0">Prepare your drawing fingers!</p>
-        </div>
+    <div *ngIf="game.phase === 'Lobby'" class="hand-note">
+        <h3>Get your drawing finger ready</h3>
     </div>
 </div>

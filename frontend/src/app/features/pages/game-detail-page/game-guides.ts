@@ -1,7 +1,9 @@
 /**
  * Short guides for the playable games, written from the backend game services
- * (FarkleService, YachtGameService, BabbleService/BabbleGameService,
- * CloverMindedGameService, FourInARowGameService). Keep them in step when rules change.
+ * (FarkleService, YachtGameService, PictureBingoGameService, BabbleService/BabbleGameService,
+ * CloverMindedGameService, FourInARowGameService, AnimalSoundsGameService, CauldronChaosGameService,
+ * GreatMindsGameService, HotPotatoGameService, BreakingNewsGameService, PictophoneService,
+ * OneAndOnlyService). Keep them in step when rules change.
  */
 export interface GameGuide {
     stepsTitle: string;
@@ -48,6 +50,31 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             note: 'Score 63 or more in Ones to Sixes for a 35-point bonus. Every Yacht after your first adds 100.'
         }
     },
+    Pictophone: {
+        stepsTitle: 'How a game works',
+        steps: [
+            { title: 'Write a prompt', body: 'Everyone writes something fun to draw on their phone. That starts their book.' },
+            { title: 'Draw, then guess', body: 'Books go round the table. Draw the sentence you get, or write what you think the drawing shows. With an even number of players you draw your own prompt first, so every book ends on a guess.' },
+            { title: 'Show the books', body: 'The host shows each book page by page on the TV. See how far "a cat in a hat" drifted.' }
+        ],
+        scoring: { title: 'Scoring', rows: [['Star on one of your pages', '1']], note: 'Star the pages you love. You cannot star your own. Most stars wins.' },
+        notes: [
+            { title: 'The timer', body: 'Each page has a timer. When it runs out, whatever you have so far is handed in, so nobody holds up the table.' }
+        ]
+    },
+    PictureBingo: {
+        stepsTitle: 'How a round works',
+        steps: [
+            { title: 'Watch the TV', body: 'The TV calls animals and foods one at a time. Each picture starts blurry and comes into focus.' },
+            { title: 'Tap your card', body: 'Have it? Tap it on your phone. Tap while it is still blurry for a star. Tap one that has not been called and your card rests for two seconds.' },
+            { title: 'Make the shape', body: 'Round 1 wants a line, round 2 the four corners, round 3 a big X. The first to finish gets bingo, and anyone who finishes on the same picture shares it.' }
+        ],
+        scoring: { title: 'Scoring', rows: [['Bingo', '5'], ['Star', '1']], note: 'Most points after three rounds wins.' },
+        notes: [
+            { title: 'Golden pictures', body: 'Now and then a picture is golden. Everyone who has it can also mark any one square they like.' },
+            { title: 'Buddies', body: 'A little one can share a phone with a grown-up. Add a buddy on the phone and the card shows bigger pictures with both names.' }
+        ]
+    },
     Babble: {
         stepsTitle: 'How a round works',
         steps: [
@@ -73,6 +100,59 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             note: 'After a wrong first try, the wrong cards come off and the group gets one more go.'
         }
     },
+    GreatMinds: {
+        stepsTitle: 'How a level works',
+        steps: [
+            { title: 'Focus', body: 'Everyone gets cards from 1 to 100: one each on level 1, two on level 2, up to 12. Tap Ready when you are focused.' },
+            { title: 'Play in silence', body: 'No turns and no talking. When you think your lowest card is next, lift it up on your phone and let go.' },
+            { title: 'Miss', body: 'Play while someone holds a lower card and the team loses a life. Every lower card is thrown away, then everyone refocuses.' }
+        ],
+        scoring: {
+            title: 'Lives and Syncs',
+            rows: [['Start', 'One life per player, one Sync'], ['Clear level 3, 6 or 9', '+1 life, +1 Sync'], ['Lose every life', 'Game over']],
+            note: 'Ask for a Sync when the team is stuck. If everyone agrees, each player lays their lowest card face up. Clear all 12 levels to win together.'
+        }
+    },
+    OneAndOnly: {
+        stepsTitle: 'How a card works',
+        steps: [
+            { title: 'Write', body: 'One player guesses. Everyone else sees the mystery word on their phone and writes one word as a clue. The TV never shows the word.' },
+            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can cross out any others that are too alike, then show the guesser.' },
+            { title: 'Guess', body: 'The guesser sees the clues that are left and makes one guess, or passes.' }
+        ],
+        scoring: {
+            title: 'The stack',
+            rows: [['Right guess', '+1 for the team'], ['Pass', 'Lose this card'], ['Wrong guess', 'Lose this card and the next']],
+            note: 'Everyone wins or loses together. The host\'s Rounds setting is how many cards are in the stack.'
+        },
+        notes: [{ title: 'Fair clues', body: 'A clue can\'t be the mystery word or a piece of it. Your phone tells you before you send it.' }]
+    },
+    HotPotato: {
+        stepsTitle: 'How a potato works',
+        steps: [
+            { title: 'Catch', body: 'The potato lands on someone\'s phone. Their whole screen turns into a big potato.' },
+            { title: 'Toss', body: 'Tap anywhere to toss it. It flies to a surprise player, and the table shows it flying.' },
+            { title: 'Pop', body: 'It pops at a secret time. Faster wobbles and ticks mean it\'s close. Whoever holds it gets splatted.' }
+        ],
+        scoring: {
+            title: 'Stars',
+            rows: [['Not holding it at the pop', '1 star'], ['Holding it at the pop', 'Splat, no star']],
+            note: 'Nobody is ever out, so little ones play to the end. The host\'s Rounds setting is how many potatoes you play.'
+        }
+    },
+    BreakingNews: {
+        stepsTitle: 'How a story works',
+        steps: [
+            { title: 'Write', body: 'One player is the news anchor. Everyone else secretly fills in the blanks of the anchor\'s script, and can write one surprise bulletin.' },
+            { title: 'Go live', body: 'The anchor reads the script out loud, one line at a time, seeing each line for the first time. Writers can interrupt once with their bulletin.' },
+            { title: 'Vote', body: 'Everyone votes for the writer who made it funniest, and writers say whether the anchor kept a straight face. Then the next player anchors.' }
+        ],
+        scoring: {
+            title: 'Points',
+            rows: [['Each vote for a writer', '100'], ['Each writer who says the anchor kept a straight face', '50 to the anchor']],
+            note: 'Blanks nobody filled get a spare word, which scores for nobody. The host\'s Rounds setting is how many stories you play, and the timer is how long writers get.'
+        }
+    },
     FourInARow: {
         stepsTitle: 'How a game works',
         steps: [
@@ -80,6 +160,27 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             { title: 'Connect', body: 'Get four of your discs in a line, across, down or diagonally, and you win.' },
             { title: 'Draw', body: 'If all 42 spaces fill with no line of four, the game is a draw.' }
         ]
+    },
+    AnimalSounds: {
+        stepsTitle: 'How a turn works',
+        steps: [
+            { title: 'Make the noise', body: 'The noisemaker sees a secret animal on their phone and makes its noise out loud. Sometimes there is a twist, like whispering or acting it out with no sound.' },
+            { title: 'Tap the picture', body: 'Everyone else taps the matching animal. Little shows 4 big, easy pictures; Big shows 9 with tricky look-alikes.' },
+            { title: 'Fill the barn', body: 'Every right tap puts an animal in the shared barn. Fill it together and everyone wins.' }
+        ],
+        scoring: {
+            title: 'Scoring',
+            rows: [['Right tap', '1'], ['Noisemaker, per right tap', '1'], ['Noisemaker with a twist, per right tap', '2']]
+        }
+    },
+    CauldronChaos: {
+        stepsTitle: 'How a game works',
+        steps: [
+            { title: 'Pick', body: 'Each player taps I read or Pictures. Picture players get big picture buttons and picture orders with extra time.' },
+            { title: 'Shout', body: 'Your phone shows an order for a control on someone else\u2019s panel. Call it out so they do it before the timer runs out.' },
+            { title: 'Brew', body: 'Finished orders fill the cauldron and move you up a level. Missed orders shake the stability meter.' }
+        ],
+        notes: [{ title: 'Who can lose', body: 'With everyone reading, the cauldron boils over when stability runs out. Mixed and picture games end with a celebration after three levels.' }]
     }
 };
 
