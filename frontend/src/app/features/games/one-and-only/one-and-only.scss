@@ -1,14 +1,25 @@
-/* One & Only's own look: an ink-blue stage with cream clue cards, like notes held up around a table. */
+/*
+ * One & Only's own look: an ink-blue stage with cream clue cards, like notes held up around a table.
+ * Every text pair meets Bitwright Webcore's APCA floors (Lc 75 body, 60 large display, 45 borders/rings)
+ * and WCAG 2.2 AA. Re-check the pairs before changing a token.
+ */
 :host {
-  --oao-stage: oklch(27% 0.06 265);
-  --oao-stage-soft: oklch(34% 0.07 265);
-  --oao-ink: oklch(96% 0.02 90);
-  --oao-muted: oklch(80% 0.03 265);
-  --oao-card: oklch(96% 0.035 90);
-  --oao-card-ink: oklch(28% 0.05 265);
-  --oao-accent: oklch(78% 0.15 75);
-  --oao-good: oklch(75% 0.16 150);
-  --oao-bad: oklch(70% 0.17 25);
+  --oao-stage: oklch(21% 0.05 265);
+  --oao-stage-soft: oklch(29% 0.06 265);
+  --oao-ink: oklch(97% 0.015 90);
+  --oao-muted: oklch(89% 0.03 265);
+  --oao-card: oklch(97% 0.03 90);
+  --oao-card-ink: oklch(24% 0.05 265);
+  --oao-card-muted: oklch(36% 0.04 265);
+  --oao-card-struck: oklch(42% 0.03 265);
+  --oao-card-kicker: oklch(42% 0.12 50);
+  --oao-accent: oklch(88% 0.13 82);
+  --oao-btn: oklch(86% 0.14 80);
+  --oao-good: oklch(87% 0.15 150);
+  --oao-bad: oklch(82% 0.12 25);
+  --oao-bad-text: oklch(89% 0.08 25);
+  --oao-bad-line: oklch(55% 0.19 25);
+  --oao-radius: 8px;
   --oao-gap: var(--space-md, 1rem);
   display: block;
   block-size: 100%;
@@ -79,6 +90,7 @@
 
 .oao-big {
   margin: 0;
+  color: var(--oao-ink);
   font-size: clamp(2rem, 7vw, 4.5rem);
   font-weight: 800;
   line-height: 1.05;
@@ -102,18 +114,20 @@
 .oao-word-card {
   inline-size: 100%;
   padding: var(--oao-gap);
-  border-radius: 1.25rem;
+  border-radius: var(--oao-radius);
   background: var(--oao-card);
   color: var(--oao-card-ink);
   box-shadow: 0 0.5rem 1.5rem oklch(10% 0.05 265 / 0.4);
 
-  .oao-kicker { color: oklch(50% 0.12 50); }
+  .oao-kicker { color: var(--oao-card-kicker); }
+  .oao-big, .oao-word { color: var(--oao-card-ink); }
 }
 
 .oao-word-card-small .oao-word { margin: 0; font-size: 2rem; font-weight: 800; }
 
 .oao-word { color: inherit; }
 .oao-hero .oao-word { color: var(--oao-accent); }
+.oao-word-card .oao-word { color: var(--oao-card-ink); }
 
 .oao-form {
   display: flex;
@@ -129,7 +143,7 @@
   min-block-size: 3.25rem;
   padding: 0.5rem 1rem;
   border: 3px solid var(--oao-stage-soft);
-  border-radius: 0.9rem;
+  border-radius: var(--oao-radius);
   background: var(--oao-card);
   color: var(--oao-card-ink);
   font: inherit;
@@ -138,7 +152,7 @@
   text-align: center;
 
   &:focus-visible { outline: 3px solid var(--oao-accent); outline-offset: 2px; }
-  &[aria-invalid='true'] { border-color: var(--oao-bad); }
+  &[aria-invalid='true'] { border-color: var(--oao-bad-line); }
 }
 
 .oao-help {
@@ -147,24 +161,26 @@
   color: var(--oao-muted);
   font-size: 0.95rem;
 
-  &.is-problem { color: var(--oao-bad); font-weight: 600; }
+  &.is-problem { color: var(--oao-bad-text); font-weight: 600; }
 }
 
 .oao-btn {
   inline-size: 100%;
   max-inline-size: 24rem;
-  min-block-size: 3.25rem;
-  padding: 0.5rem 1.25rem;
+  min-block-size: 3.5rem;
+  min-inline-size: 3rem;
+  padding: 0.5rem 1.5rem;
   border: none;
-  border-radius: 999px;
-  background: var(--oao-accent);
+  border-radius: var(--oao-radius);
+  background: var(--oao-btn);
   color: var(--oao-card-ink);
   font: inherit;
   font-size: 1.2rem;
   font-weight: 800;
   cursor: pointer;
 
-  &:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* A solid disabled state instead of a fade, so the label stays legible. */
+  &:disabled { background: var(--oao-stage-soft); color: var(--oao-muted); cursor: not-allowed; }
   &:focus-visible { outline: 3px solid var(--oao-ink); outline-offset: 3px; }
 }
 
@@ -195,15 +211,21 @@
   list-style: none;
 
   li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     padding: 0.5rem 1rem;
-    border-radius: 999px;
+    border: 2px solid transparent;
+    border-radius: var(--oao-radius);
     background: var(--oao-stage-soft);
-    font-size: clamp(1rem, 2vw, 1.4rem);
+    color: var(--oao-ink);
+    font-size: clamp(1rem, 2vw, 1.5rem);
     font-weight: 600;
   }
 
   .is-done { background: var(--oao-good); color: var(--oao-card-ink); }
-  .is-away { opacity: 0.5; }
+  /* Away players read as absent through the dashed outline, not a fade. */
+  .is-away { background: transparent; border: 2px dashed var(--oao-muted); color: var(--oao-muted); }
 }
 
 .oao-clues {
@@ -219,17 +241,17 @@
 .oao-clue {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.25rem;
   min-inline-size: 8rem;
-  padding: 0.9rem 1.4rem;
-  border-radius: 1rem;
+  padding: 1rem 1.5rem;
+  border-radius: var(--oao-radius);
   background: var(--oao-card);
   color: var(--oao-card-ink);
   box-shadow: 0 0.35rem 1rem oklch(10% 0.05 265 / 0.35);
   transform: rotate(-1.5deg);
 
   &:nth-child(even) { transform: rotate(1.5deg); }
-  &.is-out .oao-clue-text { text-decoration: line-through; text-decoration-thickness: 3px; opacity: 0.45; }
+  &.is-out .oao-clue-text { color: var(--oao-card-struck); text-decoration: line-through; text-decoration-thickness: 3px; }
 }
 
 .oao-clue-text {
@@ -241,7 +263,7 @@
 .oao-table .oao-clue-text { font-size: clamp(1.8rem, 4.5vw, 3.5rem); }
 .oao-clues-small .oao-clue-text, .oao-table .oao-clues-small .oao-clue-text { font-size: 1.3rem; }
 
-.oao-clue-by { font-size: 0.85rem; opacity: 0.7; }
+.oao-clue-by { color: var(--oao-card-muted); font-size: 0.9rem; font-weight: 600; }
 
 .oao-check {
   display: flex;
@@ -258,18 +280,18 @@
   justify-content: space-between;
   align-items: center;
   inline-size: 100%;
-  min-block-size: 3.25rem;
+  min-block-size: 3.5rem;
   padding: 0.5rem 1rem;
   border: none;
-  border-radius: 0.9rem;
+  border-radius: var(--oao-radius);
   background: var(--oao-card);
   color: var(--oao-card-ink);
   font: inherit;
   cursor: pointer;
 
   .oao-clue-text { font-size: 1.4rem; }
-  &.is-out .oao-clue-text { text-decoration: line-through; text-decoration-thickness: 3px; opacity: 0.5; }
-  &:disabled { cursor: default; opacity: 0.75; }
+  &.is-out .oao-clue-text { color: var(--oao-card-struck); text-decoration: line-through; text-decoration-thickness: 3px; }
+  &:disabled { cursor: default; }
   &:focus-visible { outline: 3px solid var(--oao-accent); outline-offset: 2px; }
 }
 
@@ -286,7 +308,7 @@
 .oao-history {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.5rem;
   inline-size: 100%;
   max-inline-size: 32rem;
   margin: 0;
@@ -297,9 +319,9 @@
     display: flex;
     justify-content: space-between;
     gap: var(--space-sm, 0.75rem);
-    padding: 0.5rem 0.9rem;
+    padding: 0.5rem 1rem;
     border-inline-start: 6px solid var(--oao-muted);
-    border-radius: 0.5rem;
+    border-radius: var(--oao-radius);
     background: var(--oao-stage-soft);
     text-align: start;
   }
@@ -308,7 +330,7 @@
   [data-result='Wrong'] { border-color: var(--oao-bad); }
 }
 
-.oao-history-word { font-weight: 700; }
+.oao-history-word { color: var(--oao-ink); font-weight: 700; }
 .oao-history-who { color: var(--oao-muted); }
 
 .sr-only {
@@ -322,4 +344,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .oao-clue, .oao-clue:nth-child(even) { transform: none; }
+  * { transition-duration: 0.01ms; animation-duration: 0.01ms; }
 }

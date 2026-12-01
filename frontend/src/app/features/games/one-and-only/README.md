@@ -12,7 +12,7 @@ A team word game. Each card, one player guesses a mystery word. Everyone else wr
 2. **Checking:** clues that are the same word, ignoring case, accents, spaces and simple plurals, are crossed out automatically. Clue givers can tap to cross out (or keep) any other clue that is too alike, then show the guesser.
 3. **Guessing:** the guesser sees the clues that are left, on the TV and on their phone, and makes one guess or passes.
 4. **Reveal:** right scores a card for the team. A pass loses this card. A wrong guess loses this card and the next one.
-5. **Stack:** the host's Rounds setting is how many cards are played (default 5). The guesser moves one seat along each card.
+5. **Stack:** the host's Cards setting is how many cards are played (default 12). The guesser moves one seat along each card.
 
 ## Components & architecture
 * `OneAndOnlyService` (`GameType.OneAndOnly`, 3): deals words from `OneAndOnlyWords`, checks clues and guesses, crosses out matches, scores the team and ends the game. The whole stack is one platform round.

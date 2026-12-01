@@ -22,7 +22,7 @@ describe('RoomQrComponent', () => {
   it('sizes itself from the size input', () => {
     fixture.componentRef.setInput('size', 200);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).style.width).toBe('200px');
+    expect(getComputedStyle(fixture.nativeElement as HTMLElement).inlineSize).toBe('200px');
   });
 
   it('opens full screen on click and closes on overlay click', () => {

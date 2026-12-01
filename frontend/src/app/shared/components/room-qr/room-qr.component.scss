@@ -1,6 +1,7 @@
 :host {
   display: inline-block;
-  max-width: 100%;
+  inline-size: min(var(--room-qr-size, 160px), var(--room-qr-cap, 100%));
+  max-inline-size: 100%;
 }
 
 .qr-thumb {

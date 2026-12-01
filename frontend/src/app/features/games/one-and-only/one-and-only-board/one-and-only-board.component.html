@@ -22,7 +22,7 @@
       <ul class="oao-writers" aria-label="Clue givers">
         @for (w of writers; track w.id) {
           <li [class.is-done]="w.done" [class.is-away]="w.away">
-            <span aria-hidden="true">{{ w.done ? '✓' : '✎' }}</span> {{ w.name }}
+            <i class="bi" [class.bi-check-lg]="w.done" [class.bi-pencil]="!w.done" aria-hidden="true"></i> {{ w.name }}
             <span class="sr-only">{{ w.done ? 'has written a clue' : (w.away ? 'is away' : 'is writing') }}</span>
           </li>
         }

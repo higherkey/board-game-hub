@@ -13,8 +13,8 @@ import { ChangeDetectionStrategy, Component, HostBinding, HostListener, Input } 
 })
 export class RoomQrComponent {
   @Input({ required: true }) roomCode = '';
-  /** Displayed width and height in px; a parent stylesheet may override the host width. */
-  @HostBinding('style.width.px')
+  /** Displayed width and height in px. A parent stylesheet can cap it with `--room-qr-cap`. */
+  @HostBinding('style.--room-qr-size.px')
   @Input() size = 160;
 
   expanded = false;
