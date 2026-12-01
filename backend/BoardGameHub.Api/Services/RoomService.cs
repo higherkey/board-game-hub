@@ -999,7 +999,7 @@ public class RoomService : IRoomService, IDisposable
             if (room.State != GameState.Playing && !(room.State == GameState.Finished && resultReview)) return null;
 
             // Real-time games skip undo: a snapshot per stroke or control press is noise nobody can vote back.
-            var snapshot = actionType is not ("SUBMIT_STROKE" or "SUBMIT_DRAFT" or "TICK") && room.GameType != GameType.CauldronChaos ? CaptureUndoStateLocked(room) : null;
+            var snapshot = actionType is not ("SUBMIT_STROKE" or "SUBMIT_DRAFT" or "TICK" or "LAUGH" or "EDIT_WORD") && room.GameType != GameType.CauldronChaos ? CaptureUndoStateLocked(room) : null;
             var wasGameOver = GameHistorySnapshot.IsGameOver(room);
             success = await service.HandleAction(room, action, connectionId);
             if (success && snapshot != null) room.StateHistory.Push(snapshot);

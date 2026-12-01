@@ -18,6 +18,10 @@ describe('SignalRService', () => {
   }
 
   beforeEach(() => {
+    // Rooms saved by an earlier test would make the service validate them on reconnect, which starts a connection and
+    // changes the status mid-test. Every test starts with none.
+    localStorage.removeItem('my_active_rooms');
+
     // 1. Create the Mock HubConnection
     mockHubConnection = jasmine.createSpyObj('HubConnection', ['start', 'invoke', 'on', 'stop', 'off', 'onreconnected', 'onreconnecting', 'onclose']);
 
@@ -516,6 +520,8 @@ describe('SignalRService', () => {
   });
 
   describe('staying connected', () => {
+    afterEach(() => localStorage.removeItem('my_active_rooms'));
+
     const room = { code: 'ROOM', players: [], gameType: 'OneAndOnly' };
 
     async function joinRoom() {
