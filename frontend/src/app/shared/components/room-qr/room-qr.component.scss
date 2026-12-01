@@ -30,57 +30,93 @@
 
 .qr-hint {
   position: absolute;
-  right: 0.2rem;
-  bottom: 0.2rem;
+  inset-inline-end: 0.25rem;
+  inset-block-end: 0.25rem;
   display: grid;
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 50%;
+  border-radius: 4px;
   background: var(--primary, #00285c);
   color: #fff;
   font-size: 0.7rem;
 }
 
-.qr-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
+.qr-dialog {
+  inline-size: 100vw;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overscroll-behavior: contain;
+
+  &::backdrop {
+    background: oklch(15% 0.03 265 / 0.85);
+  }
+}
+
+.qr-sheet {
+  position: relative;
   display: grid;
   place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
   padding: 1rem;
-  background: rgb(0 0 0 / 0.8);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   cursor: zoom-out;
+
+  &:focus-visible {
+    outline: none;
+
+    .qr-close {
+      outline: 3px solid var(--accent, #2bb3c0);
+      outline-offset: 2px;
+    }
+  }
 }
 
 .qr-large {
+  display: block;
   padding: 1rem;
-  border-radius: 1rem;
+  border-radius: 8px;
   background: #fff;
   text-align: center;
 
   img {
     display: block;
-    width: min(80vw, 75vh);
-    height: min(80vw, 75vh);
+    inline-size: min(80vw, 75dvh);
+    block-size: min(80vw, 75dvh);
   }
 }
 
 .qr-code-label {
-  margin-top: 0.75rem;
+  display: block;
+  margin-block-start: 1rem;
   font-size: clamp(1.25rem, 4vw, 2rem);
   font-weight: 700;
   color: var(--primary, #00285c);
 }
 
 .qr-close {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  width: 3rem;
-  height: 3rem;
-  border: 0;
-  border-radius: 50%;
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 8px;
   background: #fff;
+  color: var(--primary, #00285c);
   font-size: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-thumb, .qr-sheet { transition-duration: 0.01ms; }
 }

@@ -12,7 +12,9 @@ describe('RoomQrComponent', () => {
     fixture.detectChanges();
   });
 
-  const overlay = () => fixture.nativeElement.querySelector('.qr-overlay');
+  afterEach(() => component.close());
+
+  const dialog = () => fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
 
   it('encodes the room join URL', () => {
     expect(component.qrSrc).toContain('api.qrserver.com');
@@ -25,22 +27,21 @@ describe('RoomQrComponent', () => {
     expect(getComputedStyle(fixture.nativeElement as HTMLElement).inlineSize).toBe('200px');
   });
 
-  it('opens full screen on click and closes on overlay click', () => {
-    expect(overlay()).toBeNull();
+  it('opens as a modal dialog on click and closes on a tap', () => {
+    expect(dialog().open).toBeFalse();
     fixture.nativeElement.querySelector('.qr-thumb').click();
-    fixture.detectChanges();
-    expect(overlay()).not.toBeNull();
+    expect(dialog().open).toBeTrue();
+    expect(dialog().matches(':modal')).toBeTrue();
 
-    overlay().click();
-    fixture.detectChanges();
-    expect(overlay()).toBeNull();
+    fixture.nativeElement.querySelector('.qr-sheet').click();
+    expect(dialog().open).toBeFalse();
+    expect(component.expanded).toBeFalse();
   });
 
-  it('closes on Escape', () => {
+  it('tracks the browser closing it (Escape)', () => {
     component.open();
-    fixture.detectChanges();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    fixture.detectChanges();
-    expect(overlay()).toBeNull();
+    dialog().close();
+    dialog().dispatchEvent(new Event('close'));
+    expect(component.expanded).toBeFalse();
   });
 });

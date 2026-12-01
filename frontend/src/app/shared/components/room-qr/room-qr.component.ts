@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, HostBinding, HostListener, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostBinding, Input, ViewChild } from '@angular/core';
 
 /**
- * Room join QR code. Shows at `size` px and opens full-screen on click,
+ * Room join QR code. Shows at `size` px and opens full screen on click,
  * so players across the room can scan it from the Table.
  */
 @Component({
@@ -17,6 +17,8 @@ export class RoomQrComponent {
   @HostBinding('style.--room-qr-size.px')
   @Input() size = 160;
 
+  @ViewChild('dialog', { static: true }) private readonly dialog!: ElementRef<HTMLDialogElement>;
+
   expanded = false;
 
   get joinUrl(): string {
@@ -29,15 +31,17 @@ export class RoomQrComponent {
   }
 
   open(): void {
+    if (!this.dialog.nativeElement.open) this.dialog.nativeElement.showModal();
     this.expanded = true;
   }
 
   close(): void {
+    if (this.dialog.nativeElement.open) this.dialog.nativeElement.close();
     this.expanded = false;
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.close();
+  /** Also fires when the browser closes the dialog on Escape. */
+  onClosed(): void {
+    this.expanded = false;
   }
 }
