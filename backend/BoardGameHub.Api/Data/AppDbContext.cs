@@ -162,8 +162,8 @@ public class AppDbContext : IdentityDbContext<User>
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 90
             },
             new GameDefinition { 
-                Id = "Poppycock", Name = "Poppycock", Icon = "🤥", Description = "Bluff your friends with fake definitions.", Status = GameStatus.InDevelopment,
-                MinPlayers = 3, MaxPlayers = 8, Complexity = 2, AveragePlayTime = 30, Tags = "Bluffing,Word,Social",
+                Id = "Poppycock", Name = "Poppycock", Icon = "🤥", Description = "Strange words, odd laws, weird films. Write a fake answer that sounds real, then spot the truth.", Status = GameStatus.Testing,
+                MinPlayers = 3, MaxPlayers = 10, Complexity = 2, AveragePlayTime = 30, Tags = "Bluffing,Word,Social,Party",
                 TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0 // Optional but defaults to no timer
             },
             new GameDefinition { 

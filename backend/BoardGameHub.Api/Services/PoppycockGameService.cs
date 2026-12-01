@@ -1,86 +1,222 @@
 using BoardGameHub.Api.Models;
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
 namespace BoardGameHub.Api.Services;
 
+/// <summary>
+/// Poppycock: a bluffing game about obscure words, odd laws, strange films, acronyms and unlikely people.
+/// Each round one Hand is the Dasher, who sees the real answer. Everyone else writes a fake that sounds real.
+/// The server shuffles the real answer in with the fakes, everyone votes for the one they believe, and
+/// points go to anyone who finds the truth and to every bluffer whose fake fools someone.
+/// Screens never play. The room's Rounds setting decides how many rounds a game lasts. RoomService owns the state lock.
+/// </summary>
 public class PoppycockGameService : BaseGameService<PoppycockState>
 {
+    public const string RealId = "REAL";
+    public const int MinBluffLength = 2;
+    public const int MaxBluffLength = 160;
+
+    public const int PointsForFindingTheTruth = 2;
+    public const int PointsPerPlayerFooled = 1;
+    public const int PointsForSpotOn = 3;
+    public const int PointsForStumpingEveryone = 3;
+
     private readonly ILogger<PoppycockGameService> _logger;
+    private readonly Random _random;
+
     public override GameType GameType => GameType.Poppycock;
 
-    public PoppycockGameService(ILogger<PoppycockGameService>? logger = null)
+    public PoppycockGameService(ILogger<PoppycockGameService>? logger = null) : this(logger, Random.Shared) { }
+
+    internal PoppycockGameService(ILogger<PoppycockGameService>? logger, Random random)
     {
         _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<PoppycockGameService>.Instance;
+        _random = random;
     }
 
     public override Task StartRound(Room room, GameSettings settings)
     {
-        // 1. Determine Dasher (rotate based on round number)
-        var dasher = room.Players[room.RoundNumber % room.Players.Count];
-        
-        // 2. Select random category
-        var category = (PoppycockCategory)Random.Shared.Next(Enum.GetValues<PoppycockCategory>().Length);
-        
-        // 3. Select random prompt for that category
-        var prompt = GetRandomPrompt(category);
-        
-        var state = new PoppycockState
+        var hands = Hands(room);
+        var previous = room.RoundNumber > 1 ? GetState(room) : null;
+
+        // The Dasher moves one seat along each round, so everyone gets a turn with the answer.
+        var seat = Math.Max(0, room.RoundNumber - 1);
+        var dasher = hands.Count > 0 ? hands[seat % hands.Count] : null;
+
+        var used = previous?.UsedWords.ToList() ?? new List<string>();
+        var prompt = PickPrompt(used);
+        used.Add(prompt.Word);
+
+        room.GameData = new PoppycockState
         {
             Phase = PoppycockPhase.Faking,
-            DasherId = dasher.ConnectionId,
-            Category = category,
-            CurrentPrompt = prompt
+            DasherId = dasher?.ConnectionId,
+            Category = prompt.Kind,
+            CurrentPrompt = prompt,
+            UsedWords = used
         };
-        
-        room.GameData = state;
+        // Poppycock has no clock: the Dasher calls the vote when the fakes are in.
+        settings.TimerDurationSeconds = 0;
         return Task.CompletedTask;
+    }
+
+    public override async Task<bool> HandleAction(Room room, GameAction action, string connectionId)
+    {
+        var state = GetState(room);
+        if (state == null || room.State != GameState.Playing) return false;
+
+        string? Read(string name) =>
+            action.Payload is { } payload && payload.ValueKind == System.Text.Json.JsonValueKind.Object
+            && payload.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String
+                ? value.GetString()
+                : null;
+
+        return action.Type switch
+        {
+            "SUBMIT_DEFINITION" => SubmitDefinition(room, connectionId, Read("definition") ?? string.Empty),
+            "MARK_SPOT_ON" => MarkSpotOn(room, connectionId, Read("playerId") ?? string.Empty, true),
+            "UNMARK_SPOT_ON" => MarkSpotOn(room, connectionId, Read("playerId") ?? string.Empty, false),
+            "START_VOTING" => await StartVoting(room, connectionId),
+            "SUBMIT_VOTE" => await SubmitVote(room, connectionId, Read("votedId") ?? string.Empty),
+            "REVEAL" => await Reveal(room, connectionId),
+            _ => false
+        };
+    }
+
+    /// <summary>A Hand writes, or rewrites, their fake. One that matches the real answer counts as spot on.</summary>
+    public bool SubmitDefinition(Room room, string playerId, string definition)
+    {
+        var state = GetState(room);
+        if (state == null || state.Phase != PoppycockPhase.Faking) return false;
+        if (!IsHand(room, playerId) || playerId == state.DasherId) return false;
+
+        var text = Tidy(definition);
+        if (text.Length < MinBluffLength) return false;
+        if (text.Length > MaxBluffLength) text = text[..MaxBluffLength].TrimEnd();
+
+        state.PlayerSubmissions[playerId] = text;
+        state.CorrectSubmissions.Remove(playerId);
+        if (Normalize(text) == Normalize(state.CurrentPrompt.RealDefinition))
+            state.CorrectSubmissions.Add(playerId);
+        return true;
+    }
+
+    /// <summary>The Dasher (or the host, if the Dasher has gone) decides a fake is close enough to the truth.</summary>
+    public bool MarkSpotOn(Room room, string callerId, string playerId, bool spotOn)
+    {
+        var state = GetState(room);
+        if (state == null || state.Phase != PoppycockPhase.Faking) return false;
+        if (!CanRun(room, state, callerId) || !state.PlayerSubmissions.ContainsKey(playerId)) return false;
+
+        if (spotOn)
+        {
+            if (state.CorrectSubmissions.Contains(playerId)) return false;
+            state.CorrectSubmissions.Add(playerId);
+            return true;
+        }
+        return state.CorrectSubmissions.Remove(playerId);
+    }
+
+    /// <summary>Shuffles the real answer in with the fakes and opens the vote. Anyone still writing sits this one out.</summary>
+    public async Task<bool> StartVoting(Room room, string callerId)
+    {
+        var state = GetState(room);
+        if (state == null || state.Phase != PoppycockPhase.Faking) return false;
+        if (!CanRun(room, state, callerId)) return false;
+        if (state.PlayerSubmissions.Count == 0) return false;
+
+        // Matching fakes become one choice, and every author shares the credit for it.
+        var options = new List<PoppycockOption>
+        {
+            new() { Id = RealId, Text = state.CurrentPrompt.RealDefinition }
+        };
+        foreach (var (authorId, text) in state.PlayerSubmissions.Where(s => !state.CorrectSubmissions.Contains(s.Key)))
+        {
+            var twin = options.FirstOrDefault(o => o.Id != RealId && Normalize(o.Text) == Normalize(text));
+            if (twin != null) twin.AuthorIds.Add(authorId);
+            else options.Add(new PoppycockOption { Id = authorId, Text = text, AuthorIds = { authorId } });
+        }
+        for (var i = options.Count - 1; i > 0; i--)
+        {
+            var j = _random.Next(i + 1);
+            (options[i], options[j]) = (options[j], options[i]);
+        }
+
+        state.Options = options;
+        state.VoterIds = Hands(room)
+            .Where(p => p.ConnectionId != state.DasherId && !state.CorrectSubmissions.Contains(p.ConnectionId))
+            .Select(p => p.ConnectionId)
+            .ToList();
+        state.Votes.Clear();
+        state.Phase = PoppycockPhase.Voting;
+
+        // Everyone was spot on, or nobody is left to vote: go straight to the answer.
+        if (state.VoterIds.Count == 0) await Finish(room, state);
+        return true;
+    }
+
+    public async Task<bool> SubmitVote(Room room, string playerId, string votedId)
+    {
+        var state = GetState(room);
+        if (state == null || state.Phase != PoppycockPhase.Voting) return false;
+        if (!state.VoterIds.Contains(playerId)) return false;
+
+        var option = state.Options.FirstOrDefault(o => o.Id == votedId);
+        if (option == null || option.AuthorIds.Contains(playerId)) return false;
+
+        state.Votes[playerId] = votedId;
+
+        var stillVoting = state.VoterIds.Where(id => IsConnectedHand(room, id)).ToList();
+        if (stillVoting.All(state.Votes.ContainsKey)) await Finish(room, state);
+        return true;
+    }
+
+    /// <summary>The Dasher or host reveals the answer without waiting for a voter who has wandered off.</summary>
+    public async Task<bool> Reveal(Room room, string callerId)
+    {
+        var state = GetState(room);
+        if (state == null || state.Phase != PoppycockPhase.Voting) return false;
+        if (!CanRun(room, state, callerId) || state.Votes.Count == 0) return false;
+        await Finish(room, state);
+        return true;
+    }
+
+    private async Task Finish(Room room, PoppycockState state)
+    {
+        await CalculateScores(room);
+        state.Phase = PoppycockPhase.Result;
     }
 
     public override Task CalculateScores(Room room)
     {
-        if (room == null || room.GameData is not PoppycockState state) return Task.CompletedTask;
+        var state = GetState(room);
+        if (state == null || state.Scored) return Task.CompletedTask;
 
         try
         {
-            // Ensure RoundScores is initialized for all players
-            if (room.RoundScores == null) room.RoundScores = new Dictionary<string, int>();
-            foreach (var p in room.Players) room.RoundScores[p.ConnectionId] = 0;
+            room.RoundScores ??= new Dictionary<string, int>();
+            foreach (var p in Hands(room)) room.RoundScores[p.ConnectionId] = 0;
 
-            var votesForReal = state.Votes.Values.Count(v => v == "REAL");
-
-            // 1. Scoring for Voters
-            foreach (var voteEntry in state.Votes)
+            foreach (var (voterId, votedId) in state.Votes)
             {
-                var voterId = voteEntry.Key;
-                var votedDefinitionId = voteEntry.Value;
-
-                if (votedDefinitionId == "REAL")
+                if (votedId == RealId)
                 {
-                    AddPoints(room, voterId, 3); // +3 for correct answer
+                    AddPoints(room, voterId, PointsForFindingTheTruth);
+                    continue;
                 }
-                else
-                {
-                    // +2 to the author of the lie that fooled you
-                    AddPoints(room, votedDefinitionId, 2);
-                }
+                var option = state.Options.FirstOrDefault(o => o.Id == votedId);
+                foreach (var authorId in option?.AuthorIds ?? new List<string>())
+                    AddPoints(room, authorId, PointsPerPlayerFooled);
             }
 
-            // 1.5 Scoring for "The Natural" (Correct during faking phase)
             foreach (var id in state.CorrectSubmissions)
-            {
-                AddPoints(room, id, 3);
-            }
+                AddPoints(room, id, PointsForSpotOn);
 
-            // 2. Scoring for the Dasher
-            if (state.DasherId != null)
-            {
-                // If NO ONE guessed the real answer, Dasher gets +3
-                if (votesForReal == 0)
-                {
-                    AddPoints(room, state.DasherId, 3);
-                }
-            }
+            var anyoneFoundIt = state.CorrectSubmissions.Count > 0 || state.Votes.Values.Any(v => v == RealId);
+            state.DasherBonus = state.DasherId != null && !anyoneFoundIt;
+            if (state.DasherBonus) AddPoints(room, state.DasherId!, PointsForStumpingEveryone);
+
+            state.Scored = true;
         }
         catch (Exception ex)
         {
@@ -90,152 +226,22 @@ public class PoppycockGameService : BaseGameService<PoppycockState>
         return Task.CompletedTask;
     }
 
-    private void AddPoints(Room room, string playerId, int points)
-    {
-        if (room.RoundScores.ContainsKey(playerId)) 
-            room.RoundScores[playerId] += points;
-        else 
-            room.RoundScores[playerId] = points;
-
-        var player = room.Players.FirstOrDefault(p => p.ConnectionId == playerId);
-        if (player != null)
-        {
-            player.Score += points;
-        }
-    }
-
-    public Task SubmitDefinition(Room room, string playerId, string definition)
-    {
-        if (room == null || room.GameData is not PoppycockState state) return Task.CompletedTask;
-        if (state.Phase != PoppycockPhase.Faking) return Task.CompletedTask;
-        if (playerId == state.DasherId) return Task.CompletedTask; // Dasher doesn't submit
-
-        // Check for "The Natural" (Exact or close match)
-        var realDef = state.CurrentPrompt.RealDefinition?.ToLower().Trim() ?? "";
-        var submittedDef = definition.ToLower().Trim();
-        
-        if (submittedDef == realDef)
-        {
-            state.CorrectSubmissions.Add(playerId);
-            // Score initialization is tricky here because CalculateScores resets it.
-            // But "The Natural" happens in-phase. 
-            // In Balderdash, you get points immediately. 
-            // Let's ensure AddPoints is safe even if RoundScores isn't fully reset yet, 
-            // OR we handle "Natural" points in CalculateScores by tracking them.
-            // Tracking is safer.
-        }
-        else
-        {
-            state.PlayerSubmissions[playerId] = definition;
-        }
-
-        // Everyone except Dasher must submit (or get Natural)
-        var expectedSubmitters = room.Players.Count - 1;
-        var currentSubmissions = state.PlayerSubmissions.Count + state.CorrectSubmissions.Count;
-
-        if (currentSubmissions >= expectedSubmitters)
-        {
-            state.Phase = PoppycockPhase.Voting;
-        }
-        return Task.CompletedTask;
-    }
-
-    public async Task SubmitVote(Room room, string playerId, string votedDefinitionId)
-    {
-        if (room == null || room.GameData is not PoppycockState state) return;
-        if (state.Phase != PoppycockPhase.Voting) return;
-        
-        if (playerId == state.DasherId) return;
-
-        // Prevent voting for self
-        if (votedDefinitionId == playerId) return; 
-
-        // Prevent those who got it right from voting
-        if (state.CorrectSubmissions.Contains(playerId)) return;
-
-        state.Votes[playerId] = votedDefinitionId;
-
-        // Expected voters: All players - Dasher - CorrectSubmitters
-        var expectedVoters = room.Players.Count - 1 - state.CorrectSubmissions.Count;
-        
-        if (state.Votes.Count >= expectedVoters)
-        {
-            await CalculateScores(room);
-            state.Phase = PoppycockPhase.Result;
-        }
-    }
-
-    private PoppycockPrompt GetRandomPrompt(PoppycockCategory category)
-    {
-        var prompts = category switch
-        {
-            PoppycockCategory.Words => new[] {
-                new PoppycockPrompt("Wamble", "To move with a staggering gait.", "Words"),
-                new PoppycockPrompt("Groke", "To stare at somebody eating in hope of food.", "Words"),
-                new PoppycockPrompt("Biblioklept", "One who steals books.", "Words"),
-                new PoppycockPrompt("Acnestis", "The part of the back you cannot scratch.", "Words"),
-                new PoppycockPrompt("Gongoozler", "An idle spectator who stares at something for a long time.", "Words"),
-                new PoppycockPrompt("Jentacular", "Pertaining to breakfast.", "Words"),
-                new PoppycockPrompt("Meldrop", "A drop of mucus at the nose.", "Words")
-            },
-            PoppycockCategory.Movies => new[] {
-                new PoppycockPrompt("Santa Claus Conquers the Martians", "Martians kidnap Santa because their children have no joy.", "Movies"),
-                new PoppycockPrompt("The Roller Blade Seven", "A roller-skating samurai searches for his sister in a wasteland.", "Movies"),
-                new PoppycockPrompt("Plan 9 from Outer Space", "Aliens resurrect the dead to stop humanity from building a doomsday bomb.", "Movies"),
-                new PoppycockPrompt("Birdemic: Shock and Terror", "Global warming causes eagles and vultures to explode and attack a town.", "Movies"),
-                new PoppycockPrompt("The Room", "A successful banker's life is torn apart when his fiancée cheats on him with his best friend.", "Movies")
-            },
-            PoppycockCategory.Laws => new[] {
-                new PoppycockPrompt("Switzerland", "It is illegal to keep just one social animal (like a guinea pig).", "Laws"),
-                new PoppycockPrompt("Samoa", "It is a crime to forget your wife's birthday.", "Laws"),
-                new PoppycockPrompt("Scotland", "You must allow anyone who knocks on your door to use your toilet.", "Laws"),
-                new PoppycockPrompt("Georgia (USA)", "It is illegal to keep an ice cream cone in your back pocket on Sundays.", "Laws"),
-                new PoppycockPrompt("Singapore", "Chewing gum is banned except for therapeutic or dental reasons.", "Laws")
-            },
-            PoppycockCategory.Initials => new[] {
-                new PoppycockPrompt("NASA", "National Aeronautics and Space Administration", "Initials"),
-                new PoppycockPrompt("SCUBA", "Self-Contained Underwater Breathing Apparatus", "Initials"),
-                new PoppycockPrompt("LASER", "Light Amplification by Stimulated Emission of Radiation", "Initials"),
-                new PoppycockPrompt("GIF", "Graphics Interchange Format", "Initials"),
-                new PoppycockPrompt("CAPTCHA", "Completely Automated Public Turing test to tell Computers and Humans Apart", "Initials")
-            },
-            PoppycockCategory.People => new[] {
-                new PoppycockPrompt("Tarrare", "An 18th-century French showman famous for his extreme eating habits.", "People"),
-                new PoppycockPrompt("Joshua Abraham Norton", "A man who declared himself 'Emperor of the United States' in 1859.", "People"),
-                new PoppycockPrompt("Lina Medina", "The youngest confirmed mother in medical history (at age 5).", "People"),
-                new PoppycockPrompt("Victor Lustig", "The con artist who 'sold' the Eiffel Tower twice.", "People")
-            },
-            _ => new[] { new PoppycockPrompt("Unknown", "Nothing", "Misc") }
-        };
-
-        return prompts[Random.Shared.Next(prompts.Length)];
-    }
-
-    public override async Task<bool> HandleAction(Room room, GameAction action, string connectionId)
-    {
-        if (action.Type == "SUBMIT_DEFINITION" && action.Payload.HasValue)
-        {
-             if (action.Payload.Value.TryGetProperty("definition", out var defProp))
-             {
-                 await SubmitDefinition(room, connectionId, defProp.GetString() ?? "");
-                 return true;
-             }
-        }
-        else if (action.Type == "SUBMIT_VOTE" && action.Payload.HasValue)
-        {
-             if (action.Payload.Value.TryGetProperty("votedId", out var voteProp))
-             {
-                 await SubmitVote(room, connectionId, voteProp.GetString() ?? "");
-                 return true;
-             }
-        }
-        return false;
-    }
-
+    /// <summary>The host ended the round early: score what was voted and show the answer.</summary>
     public override async Task EndRound(Room room)
     {
-        room.State = GameState.Finished;
+        var state = GetState(room);
+        if (state == null)
+        {
+            room.State = GameState.Finished;
+            return;
+        }
+        if (state.Phase == PoppycockPhase.Faking && state.Options.Count == 0)
+        {
+            state.Options = new List<PoppycockOption> { new() { Id = RealId, Text = state.CurrentPrompt.RealDefinition } };
+        }
         await CalculateScores(room);
+        state.Phase = PoppycockPhase.Result;
+        room.State = GameState.Finished;
     }
 
     public override void RebindPlayer(Room room, string oldConnectionId, string newConnectionId)
@@ -247,7 +253,48 @@ public class PoppycockGameService : BaseGameService<PoppycockState>
         state.Votes.RebindValues(oldConnectionId, newConnectionId);
         state.PlayerSubmissions.RebindKey(oldConnectionId, newConnectionId);
         state.CorrectSubmissions.RebindItems(oldConnectionId, newConnectionId);
+        state.VoterIds.RebindItems(oldConnectionId, newConnectionId);
+        foreach (var option in state.Options)
+        {
+            if (option.Id == oldConnectionId) option.Id = newConnectionId;
+            option.AuthorIds.RebindItems(oldConnectionId, newConnectionId);
+        }
         if (state.DasherId == oldConnectionId) state.DasherId = newConnectionId;
+    }
+
+    private static List<Player> Hands(Room room) => room.Players.Where(p => !p.IsScreen).ToList();
+
+    private static bool IsHand(Room room, string id) => room.Players.Any(p => p.ConnectionId == id && !p.IsScreen);
+
+    private static bool IsConnectedHand(Room room, string id) =>
+        room.Players.Any(p => p.ConnectionId == id && !p.IsScreen && p.IsConnected);
+
+    /// <summary>The Dasher runs the round. The host can step in, so a lost phone never stalls the table.</summary>
+    private static bool CanRun(Room room, PoppycockState state, string callerId) =>
+        callerId == state.DasherId || room.Players.Any(p => p.ConnectionId == callerId && p.IsHost);
+
+    private void AddPoints(Room room, string playerId, int points)
+    {
+        room.RoundScores[playerId] = room.RoundScores.GetValueOrDefault(playerId) + points;
+        var player = room.Players.FirstOrDefault(p => p.ConnectionId == playerId);
+        if (player != null) player.Score += points;
+    }
+
+    private static string Tidy(string text) =>
+        string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>Compare answers on their letters and digits, so "Pertaining to breakfast!" matches "pertaining to breakfast".</summary>
+    internal static string Normalize(string text) =>
+        string.Join(' ', new string((text ?? string.Empty).ToLowerInvariant()
+                .Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private PoppycockPrompt PickPrompt(IReadOnlyCollection<string> usedWords)
+    {
+        var fresh = PoppycockPrompts.All.Where(p => !usedWords.Contains(p.Word)).ToList();
+        var pool = fresh.Count > 0 ? fresh : PoppycockPrompts.All.ToList();
+        var pick = pool[_random.Next(pool.Count)];
+        return new PoppycockPrompt(pick.Word, pick.RealDefinition, pick.Category) { Kind = pick.Kind };
     }
 }
 
@@ -255,27 +302,50 @@ public class PoppycockState
 {
     public PoppycockPhase Phase { get; set; }
     public PoppycockPrompt CurrentPrompt { get; set; } = new();
-    
-    // The player who sees the real answer and doesn't submit a lie (unless they want to?)
-    // In Balderdash, the Dasher is the one who reads the card.
+
+    /// <summary>The Hand who sees the real answer this round and judges whether a fake is spot on.</summary>
     public string? DasherId { get; set; }
     public PoppycockCategory Category { get; set; }
 
-    // PlayerId -> Fake Definition
+    /// <summary>Author's connection id to their fake.</summary>
     public Dictionary<string, string> PlayerSubmissions { get; set; } = new();
-    
-    // VoterId -> TargetSubmissionId (PlayerId of author, or "REAL")
+
+    /// <summary>Voter's connection id to the option they chose: an author's id, or REAL.</summary>
     public Dictionary<string, string> Votes { get; set; } = new();
 
-    // Players who guessed the real answer during the "Faking" phase
+    /// <summary>Hands whose fake was spot on. They score and skip the vote.</summary>
     public List<string> CorrectSubmissions { get; set; } = new();
+
+    /// <summary>The real answer and the fakes, shuffled once by the server so the Table and every Hand show the same letters.</summary>
+    public List<PoppycockOption> Options { get; set; } = new();
+
+    /// <summary>The Hands who vote this round, fixed when the vote opens.</summary>
+    public List<string> VoterIds { get; set; } = new();
+
+    /// <summary>True when nobody found the answer and the Dasher scored.</summary>
+    public bool DasherBonus { get; set; }
+
+    public bool Scored { get; set; }
+
+    /// <summary>Prompts already played this game, so a game never repeats one until the deck runs out.</summary>
+    public List<string> UsedWords { get; set; } = new();
+}
+
+public class PoppycockOption
+{
+    /// <summary>REAL, or the connection id of the first Hand to write this fake.</summary>
+    public string Id { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+    public List<string> AuthorIds { get; set; } = new();
 }
 
 public class PoppycockPrompt
 {
     public string Word { get; set; } = string.Empty;
     public string RealDefinition { get; set; } = string.Empty;
+    /// <summary>The question every player answers, such as "What does it mean?".</summary>
     public string Category { get; set; } = string.Empty;
+    public PoppycockCategory Kind { get; set; }
 
     public PoppycockPrompt() { }
     public PoppycockPrompt(string w, string d, string c) { Word = w; RealDefinition = d; Category = c; }
@@ -290,9 +360,9 @@ public enum PoppycockPhase
 
 public enum PoppycockCategory
 {
-    Words,    // Dasher's Choice (Obscure Words)
-    Movies,   // Movie Night
-    Laws,     // Legal Eagle
-    Initials, // Inner Circle
-    People    // Life Stories
+    Words,    // Obscure words: what does it mean?
+    Movies,   // Strange films: what is it about?
+    Laws,     // Odd rules: what is the rule here?
+    Initials, // Acronyms: what do the letters stand for?
+    People    // Unlikely people: who were they?
 }

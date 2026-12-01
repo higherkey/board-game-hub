@@ -338,13 +338,13 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 30,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Bluff your friends with fake definitions.",
+                            Description = "Strange words, odd laws, weird films. Write a fake answer that sounds real, then spot the truth.",
                             Icon = "🤥",
-                            MaxPlayers = 8,
+                            MaxPlayers = 10,
                             MinPlayers = 3,
                             Name = "Poppycock",
-                            Status = 2,
-                            Tags = "Bluffing,Word,Social",
+                            Status = 1,
+                            Tags = "Bluffing,Word,Social,Party",
                             TimerType = 0
                         },
                         new

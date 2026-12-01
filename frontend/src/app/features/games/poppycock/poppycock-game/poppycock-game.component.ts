@@ -1,40 +1,41 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Room, SignalRService } from '../../../../services/signalr.service';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
+import { Room } from '../../../../services/signalr.service';
+import { GameChromeService } from '../../../game-room/services/game-chrome.service';
 import { PoppycockBoardComponent } from '../poppycock-board/poppycock-board.component';
-import { PoppycockPlayerComponent } from '../poppycock-player/poppycock-player.component';
 import { PoppycockRulesComponent } from '../poppycock-rules/poppycock-rules.component';
+import { poppycockState, scoreEntries, statusLine } from '../poppycock.models';
 
+/** Poppycock's Table: the board everyone looks up at, with the room chrome filled in. */
 @Component({
     selector: 'app-poppycock-game',
     standalone: true,
-    imports: [CommonModule, PoppycockBoardComponent, PoppycockPlayerComponent, PoppycockRulesComponent],
+    imports: [PoppycockBoardComponent, PoppycockRulesComponent],
     templateUrl: './poppycock-game.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./poppycock-game.component.scss']
+    changeDetection: ChangeDetectionStrategy.Eager
 })
-export class PoppycockGameComponent implements OnInit {
+export class PoppycockGameComponent implements OnInit, OnChanges {
+    private readonly chrome = inject(GameChromeService, { optional: true });
+    @ViewChild('rules', { static: true }) private readonly rules!: TemplateRef<unknown>;
+    /** Platform-standard inputs, passed in through GameRoomComponent's gameInputs. */
     @Input() room!: Room;
-    @Input() myConnectionId: string = '';
-    @Input() isHost: boolean = false;
-    @Input() isHand: boolean = false;
-    @Input() isScreen: boolean = false;
-    @Input() isTable: boolean = false;
-    showRules = false;
-
-    constructor(private readonly signalRService: SignalRService) { }
+    @Input() myConnectionId = '';
+    @Input() isHost = false;
+    @Input() isHand = false;
+    @Input() isScreen = true;
+    @Input() isTable = true;
 
     ngOnInit(): void {
-        if (this.room.roundNumber === 1 && !this.room.gameData) {
-            this.showRules = true;
-        }
+        this.chrome?.rules.set(this.rules);
+        this.ngOnChanges();
     }
 
-    onDefinitionSubmitted(def: string) {
-        this.signalRService.submitPoppycockDefinition(def);
-    }
-
-    onVoteSubmitted(vote: string) {
-        this.signalRService.submitPoppycockVote(vote);
+    ngOnChanges(): void {
+        if (!this.room) return;
+        const total = this.room.settings?.totalRounds ?? this.room.totalRounds;
+        this.chrome?.publish({
+            status: statusLine(this.room, poppycockState(this.room)),
+            progress: total ? `Round ${this.room.roundNumber} of ${total}` : `Round ${this.room.roundNumber}`,
+            scores: scoreEntries(this.room, this.myConnectionId)
+        });
     }
 }
