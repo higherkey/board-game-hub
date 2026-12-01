@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Out
 import { FormsModule } from '@angular/forms';
 import { Room } from '../../../../services/signalr.service';
 import {
-  MAX_CLUE_LENGTH, MAX_GUESS_LENGTH, OneAndOnlyClue, OneAndOnlyState, clueProblem, isConnectedHand, isLastCard, isShown,
-  nameOf, rating, resultHeadline, shownClues, stillWriting, wordKey
+  MAX_CLUE_LENGTH, MAX_GUESS_LENGTH, OPTION_COUNT, OneAndOnlyClue, OneAndOnlyState, canApprove, clueProblem, isConnectedHand,
+  isLastCard, isShown, nameOf, rating, resultHeadline, shownClues, stillWriting, wordKey
 } from '../one-and-only.models';
 
 /**
@@ -85,6 +85,31 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
     return isLastCard(this.state);
   }
 
+  /** The numbers the guesser picks from. */
+  get numbers(): number[] {
+    const count = this.state?.options?.length || OPTION_COUNT;
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }
+
+  /** True when a host has to approve what other clue givers cross out. */
+  get hostApproves(): boolean {
+    return (this.state?.approvers?.length ?? 0) > 0;
+  }
+
+  /** This player crosses out directly and shows the clues. */
+  get iApprove(): boolean {
+    return canApprove(this.state, this.myConnectionId);
+  }
+
+  get approverNames(): string {
+    return (this.state?.approvers ?? []).map(id => this.name(id)).join(' or ');
+  }
+
+  /** Requests waiting for this host's answer. */
+  get pendingForMe(): number {
+    return this.iApprove && this.hostApproves ? (this.state?.clues.filter(c => !!c.proposedBy).length ?? 0) : 0;
+  }
+
   ngOnChanges(): void {
     // A new card clears the boxes.
     const turn = this.state?.turn ?? -1;
@@ -111,9 +136,28 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
     this.editing = true;
   }
 
+  pick(number: number): void {
+    this.action.emit({ type: 'PICK_WORD', payload: { number, turn: this.state?.turn } });
+  }
+
+  /** When the guesser is away, a clue giver lets the server pick at random. */
+  pickForGuesser(): void {
+    this.action.emit({ type: 'PICK_WORD', payload: { turn: this.state?.turn } });
+  }
+
   toggleStrike(clue: OneAndOnlyClue): void {
-    if (clue.duplicate) return;
+    if (clue.duplicate || this.strikeLocked(clue)) return;
     this.action.emit({ type: 'STRIKE_CLUE', payload: { playerId: clue.playerId } });
+  }
+
+  review(clue: OneAndOnlyClue, approve: boolean): void {
+    this.action.emit({ type: 'REVIEW_STRIKE', payload: { playerId: clue.playerId, approve } });
+  }
+
+  /** A clue giver can't touch a clue a host crossed out, or one someone else already asked about. */
+  strikeLocked(clue: OneAndOnlyClue): boolean {
+    if (this.iApprove) return false;
+    return !!clue.struckBy || (!!clue.proposedBy && clue.proposedBy !== this.myConnectionId);
   }
 
   showClues(): void {
@@ -140,6 +184,22 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
 
   strikeLabel(clue: OneAndOnlyClue): string {
     if (clue.duplicate) return `${clue.text}: matches another clue, crossed out`;
-    return clue.struckBy ? `${clue.text}: crossed out by ${this.name(clue.struckBy)}. Tap to keep it` : `${clue.text}: tap to cross it out`;
+    if (clue.struckBy) {
+      return this.iApprove ? `${clue.text}: crossed out by ${this.name(clue.struckBy)}. Tap to keep it` : `${clue.text}: crossed out by ${this.name(clue.struckBy)}`;
+    }
+    if (clue.proposedBy) {
+      return clue.proposedBy === this.myConnectionId
+        ? `${clue.text}: you asked to cross it out. Tap to take that back`
+        : `${clue.text}: ${this.name(clue.proposedBy)} asked to cross it out`;
+    }
+    return this.iApprove ? `${clue.text}: tap to cross it out` : `${clue.text}: tap to ask ${this.approverNames} to cross it out`;
+  }
+
+  /** The short status under a clue in the check list. */
+  strikeNote(clue: OneAndOnlyClue): string {
+    if (clue.duplicate) return 'matched';
+    if (clue.struckBy) return 'crossed out';
+    if (clue.proposedBy) return clue.proposedBy === this.myConnectionId ? 'you asked' : `${this.name(clue.proposedBy)} asked`;
+    return '';
   }
 }

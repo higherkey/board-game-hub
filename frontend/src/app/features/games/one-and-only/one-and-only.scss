@@ -295,6 +295,63 @@
   &:focus-visible { outline: 3px solid var(--oao-accent); outline-offset: 2px; }
 }
 
+/* Picking: five face-down cards, numbered. Uses the card pair (card-ink on card). */
+.oao-picks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(3rem, 1fr));
+  gap: 0.5rem;
+  inline-size: 100%;
+  max-inline-size: 32rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oao-pick {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  min-block-size: 4.5rem;
+  min-inline-size: 3rem;
+  padding: 0.5rem;
+  border: none;
+  border-radius: var(--oao-radius);
+  background: var(--oao-card);
+  color: var(--oao-card-ink);
+  box-shadow: 0 0.25rem 0.75rem oklch(10% 0.05 265 / 0.35);
+  font: inherit;
+  font-size: 2rem;
+  font-weight: 800;
+  cursor: pointer;
+
+  &:focus-visible { outline: 3px solid var(--oao-accent); outline-offset: 3px; }
+}
+
+.oao-picks-facedown {
+  max-inline-size: 48rem;
+
+  .oao-pick { min-block-size: clamp(6rem, 14vw, 10rem); font-size: clamp(2.5rem, 6vw, 4.5rem); cursor: default; }
+}
+
+/* Checking with a host approving: a request is marked with a dashed accent outline and its review buttons. */
+.oao-check-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &.is-asked .oao-check-item { outline: 3px dashed var(--oao-accent); outline-offset: 2px; }
+}
+
+.oao-review {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.oao-btn-small {
+  min-block-size: 3rem;
+  font-size: 1rem;
+}
+
 .oao-result {
   margin: 0;
   font-size: clamp(1.6rem, 5vw, 3rem);

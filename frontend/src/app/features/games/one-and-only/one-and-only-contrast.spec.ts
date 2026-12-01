@@ -57,7 +57,14 @@ const clues: OneAndOnlyClue[] = [
   { playerId: 'p3', text: 'Trunk', duplicate: true, struckBy: '' }
 ];
 
+const asked: OneAndOnlyClue[] = [
+  { playerId: 'p2', text: 'Trunk', duplicate: false, struckBy: '', proposedBy: 'p3' },
+  { playerId: 'p3', text: 'Grey', duplicate: false, struckBy: 'p2', proposedBy: '' }
+];
+
 const phases: [string, Partial<OneAndOnlyState>][] = [
+  ['Picking', { phase: 'Picking', word: '', pickedNumber: 0 }],
+  ['Checking with a host approving', { phase: 'Checking', clues: asked, approvers: ['p2'] }],
   ['Writing', { clues: [clues[0]] }],
   ['Checking', { phase: 'Checking', clues }],
   ['Guessing', { phase: 'Guessing', clues }],

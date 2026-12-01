@@ -116,8 +116,9 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
     OneAndOnly: {
         stepsTitle: 'How a card works',
         steps: [
-            { title: 'Write', body: 'One player guesses. Everyone else sees the mystery word on their phone and writes one word as a clue. The TV never shows the word.' },
-            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can cross out any others that are too alike, then show the guesser.' },
+            { title: 'Pick', body: 'One player guesses. Their card has five secret words, and they pick one by number without looking.' },
+            { title: 'Write', body: 'Everyone else sees the picked word on their phone and writes one word as a clue. The TV never shows the word.' },
+            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can ask to cross out others that are too alike; the host approves, then shows the guesser.' },
             { title: 'Guess', body: 'The guesser sees the clues that are left and makes one guess, or passes.' }
         ],
         scoring: {

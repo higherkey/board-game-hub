@@ -11,15 +11,24 @@ public class OneAndOnlyServiceTests
 {
     private readonly OneAndOnlyService _service = new(NullLogger<OneAndOnlyService>.Instance, new Random(11));
 
-    private async Task<Room> Start(int players = 4, int cards = 5, bool table = true)
+    private async Task<Room> Start(int players = 4, int cards = 5, bool table = true, bool pick = true)
     {
         var room = new Room { Code = "ONLY", State = GameState.Playing, GameType = GameType.OneAndOnly };
         room.Settings.TotalRounds = cards;
         if (table) room.Players.Add(new Player { ConnectionId = "tv", Name = "TV", IsScreen = true });
         for (var i = 1; i <= players; i++)
-            room.Players.Add(new Player { ConnectionId = $"p{i}", Name = $"Player {i}", Score = 7 });
+            room.Players.Add(new Player { ConnectionId = $"p{i}", Name = $"Player {i}", Score = 7, IsConnected = true });
         await _service.StartRound(room, room.Settings);
+        if (pick) await Pick(room);
         return room;
+    }
+
+    /// <summary>The guesser picks a number for the card in play.</summary>
+    private async Task Pick(Room room, int number = 3)
+    {
+        var state = State(room);
+        Assert.Equal(OneAndOnlyPhase.Picking, state.Phase);
+        Assert.True(await Act(room, "PICK_WORD", state.GuesserId, new { number, turn = state.Turn }));
     }
 
     private static OneAndOnlyState State(Room room) => (OneAndOnlyState)room.GameData!;
@@ -184,6 +193,7 @@ public class OneAndOnlyServiceTests
 
         Assert.True(await Act(room, "NEXT_WORD", "tv", new { turn = state.Turn }));
         Assert.Equal(3, state.CardNumber);
+        await Pick(room);
         await ToGuessing(room, "Clue");
         Assert.True(await Act(room, "SUBMIT_GUESS", state.GuesserId, new { guess = "", isPass = true }));
         Assert.Equal(OneAndOnlyResult.Passed, state.Result);
@@ -228,8 +238,9 @@ public class OneAndOnlyServiceTests
 
         var seat = state.PlayerOrder.IndexOf(first);
         Assert.Equal(state.PlayerOrder[(seat + 1) % state.PlayerOrder.Count], state.GuesserId);
-        Assert.NotEqual(firstWord, state.Word);
-        Assert.Equal(OneAndOnlyPhase.Writing, state.Phase);
+        Assert.Equal(OneAndOnlyPhase.Picking, state.Phase);
+        Assert.Equal(string.Empty, state.Word);
+        Assert.DoesNotContain(firstWord, state.Options);
         Assert.Empty(state.Clues);
         Assert.Equal(string.Empty, state.Result);
     }
@@ -321,7 +332,9 @@ public class OneAndOnlyServiceTests
             await ToGuessing(room, "Clue");
             await Act(room, "SUBMIT_GUESS", state.GuesserId, new { guess = "", isPass = true });
             await Act(room, "NEXT_WORD", "tv", new { turn = state.Turn });
-            if (state.Phase == OneAndOnlyPhase.Writing) Assert.True(seen.Add(state.Word));
+            if (state.Phase == OneAndOnlyPhase.GameOver) break;
+            await Pick(room);
+            Assert.True(seen.Add(state.Word));
         }
         Assert.Equal(20, seen.Count);
     }
@@ -367,5 +380,179 @@ public class OneAndOnlyServiceTests
         Assert.Equal(OneAndOnlyPhase.Guessing, back.Phase);
         Assert.Equal(State(room).Word, back.Word);
         Assert.Equal(2, back.Clues.Count);
+    }
+
+    // ---- Picking one of five words ----
+
+    [Fact]
+    public async Task NewCard_DealsFiveWords_AndHidesTheWordUntilTheGuesserPicks()
+    {
+        var room = await Start(players: 4, pick: false);
+        var state = State(room);
+
+        Assert.Equal(OneAndOnlyPhase.Picking, state.Phase);
+        Assert.Equal(5, state.Options.Distinct().Count());
+        Assert.All(state.Options, w => Assert.Contains(w, OneAndOnlyWords.All));
+        Assert.Equal(string.Empty, state.Word);
+        Assert.Equal(0, state.PickedNumber);
+        Assert.False(await Act(room, "SUBMIT_CLUE", ClueGivers(room)[0], new { clue = "Early" }));
+    }
+
+    [Fact]
+    public async Task Pick_OnlyTheGuesser_WithANumberFromOneToFive_ForThisTurn()
+    {
+        var room = await Start(players: 4, pick: false);
+        var state = State(room);
+        var giver = ClueGivers(room)[0];
+
+        Assert.False(await Act(room, "PICK_WORD", giver, new { number = 2, turn = state.Turn }));
+        Assert.False(await Act(room, "PICK_WORD", state.GuesserId, new { number = 0, turn = state.Turn }));
+        Assert.False(await Act(room, "PICK_WORD", state.GuesserId, new { number = 6, turn = state.Turn }));
+        Assert.False(await Act(room, "PICK_WORD", state.GuesserId, new { number = 2, turn = state.Turn - 1 }));
+        Assert.False(await Act(room, "PICK_WORD", "tv", new { number = 2, turn = state.Turn }));
+
+        Assert.True(await Act(room, "PICK_WORD", state.GuesserId, new { number = 4, turn = state.Turn }));
+        Assert.Equal(OneAndOnlyPhase.Writing, state.Phase);
+        Assert.Equal(4, state.PickedNumber);
+        Assert.Equal(state.Options[3], state.Word);
+        Assert.False(await Act(room, "PICK_WORD", state.GuesserId, new { number = 1, turn = state.Turn }));
+    }
+
+    [Fact]
+    public async Task Pick_AClueGiverPicksAtRandom_WhenTheGuesserIsAway()
+    {
+        var room = await Start(players: 4, pick: false);
+        var state = State(room);
+        room.Players.Single(p => p.ConnectionId == state.GuesserId).IsConnected = false;
+
+        Assert.True(await Act(room, "PICK_WORD", ClueGivers(room)[0], new { turn = state.Turn }));
+        Assert.Equal(OneAndOnlyPhase.Writing, state.Phase);
+        Assert.InRange(state.PickedNumber, 1, 5);
+        Assert.Equal(state.Options[state.PickedNumber - 1], state.Word);
+    }
+
+    // ---- Host approval for crossing out clues ----
+
+    /// <summary>Makes a clue giver the host, then has every clue giver write a different clue.</summary>
+    private async Task<(Room room, string host, string other)> ToCheckingWithHost(int players = 4)
+    {
+        var room = await Start(players);
+        var givers = ClueGivers(room);
+        var host = givers[0];
+        room.Players.Single(p => p.ConnectionId == host).IsHost = true;
+        for (var i = 0; i < givers.Count; i++)
+            Assert.True(await Act(room, "SUBMIT_CLUE", givers[i], new { clue = $"Clue{i}" }));
+        Assert.Equal(OneAndOnlyPhase.Checking, State(room).Phase);
+        return (room, host, givers[1]);
+    }
+
+    [Fact]
+    public async Task Check_AHostHandApproves_ButNotWhileTheyAreGuessing()
+    {
+        var (room, host, _) = await ToCheckingWithHost();
+        Assert.Equal(new[] { host }, State(room).Approvers);
+
+        var guessingHost = await Start(players: 4);
+        var guesser = State(guessingHost).GuesserId;
+        guessingHost.Players.Single(p => p.ConnectionId == guesser).IsHost = true;
+        Assert.True(await Act(guessingHost, "SUBMIT_CLUE", ClueGivers(guessingHost)[0], new { clue = "Any" }));
+        Assert.Empty(State(guessingHost).Approvers);
+    }
+
+    [Fact]
+    public async Task Check_AClueGiversCrossOutWaitsForTheHost_WhoCanApproveIt()
+    {
+        var (room, host, other) = await ToCheckingWithHost();
+        var state = State(room);
+        var target = state.Clues.Single(c => c.PlayerId == host).PlayerId;
+
+        Assert.True(await Act(room, "STRIKE_CLUE", other, new { playerId = target }));
+        var clue = state.Clues.Single(c => c.PlayerId == target);
+        Assert.Equal(other, clue.ProposedBy);
+        Assert.Equal(string.Empty, clue.StruckBy);
+        Assert.True(OneAndOnlyService.IsShown(clue));
+
+        Assert.False(await Act(room, "REVIEW_STRIKE", other, new { playerId = target, approve = true }));
+        Assert.True(await Act(room, "REVIEW_STRIKE", host, new { playerId = target, approve = true }));
+        clue = state.Clues.Single(c => c.PlayerId == target);
+        Assert.Equal(other, clue.StruckBy);
+        Assert.Equal(string.Empty, clue.ProposedBy);
+        Assert.False(OneAndOnlyService.IsShown(clue));
+    }
+
+    [Fact]
+    public async Task Check_TheHostCanKeepAClue_AndTheAskerCanTakeTheRequestBack()
+    {
+        var (room, host, other) = await ToCheckingWithHost();
+        var state = State(room);
+        var target = state.Clues.Single(c => c.PlayerId == other).PlayerId;
+
+        Assert.True(await Act(room, "STRIKE_CLUE", other, new { playerId = target }));
+        Assert.True(await Act(room, "REVIEW_STRIKE", host, new { playerId = target, approve = false }));
+        Assert.True(OneAndOnlyService.IsShown(state.Clues.Single(c => c.PlayerId == target)));
+        Assert.Equal(string.Empty, state.Clues.Single(c => c.PlayerId == target).ProposedBy);
+
+        Assert.True(await Act(room, "STRIKE_CLUE", other, new { playerId = target }));
+        Assert.True(await Act(room, "STRIKE_CLUE", other, new { playerId = target }));
+        Assert.Equal(string.Empty, state.Clues.Single(c => c.PlayerId == target).ProposedBy);
+    }
+
+    [Fact]
+    public async Task Check_TheHostCrossesOutDirectly_AndOnlyTheHostShowsTheClues()
+    {
+        var (room, host, other) = await ToCheckingWithHost();
+        var state = State(room);
+        var target = state.Clues.Single(c => c.PlayerId == other).PlayerId;
+        var pending = state.Clues.Single(c => c.PlayerId == host).PlayerId;
+
+        Assert.True(await Act(room, "STRIKE_CLUE", host, new { playerId = target }));
+        Assert.Equal(host, state.Clues.Single(c => c.PlayerId == target).StruckBy);
+
+        Assert.True(await Act(room, "STRIKE_CLUE", other, new { playerId = pending }));
+        Assert.False(await Act(room, "SHOW_CLUES", other));
+        Assert.True(await Act(room, "SHOW_CLUES", host));
+        Assert.Equal(OneAndOnlyPhase.Guessing, state.Phase);
+        // A request the host never answered keeps its clue in.
+        Assert.True(OneAndOnlyService.IsShown(state.Clues.Single(c => c.PlayerId == pending)));
+    }
+
+    [Fact]
+    public async Task Check_WithoutAHostHand_ClueGiversCrossOutDirectly()
+    {
+        var room = await Start(players: 4);
+        var givers = ClueGivers(room);
+        for (var i = 0; i < givers.Count; i++)
+            Assert.True(await Act(room, "SUBMIT_CLUE", givers[i], new { clue = $"Clue{i}" }));
+        var state = State(room);
+        Assert.Empty(state.Approvers);
+
+        Assert.True(await Act(room, "STRIKE_CLUE", givers[1], new { playerId = givers[0] }));
+        Assert.Equal(givers[1], state.Clues.Single(c => c.PlayerId == givers[0]).StruckBy);
+        Assert.True(await Act(room, "SHOW_CLUES", givers[2]));
+    }
+
+    [Fact]
+    public async Task Check_WhenTheHostDropsOut_ClueGiversCanFinishTheCheck()
+    {
+        var (room, host, other) = await ToCheckingWithHost();
+        room.Players.Single(p => p.ConnectionId == host).IsConnected = false;
+
+        Assert.True(await Act(room, "SHOW_CLUES", other));
+        Assert.Equal(OneAndOnlyPhase.Guessing, State(room).Phase);
+    }
+
+    [Fact]
+    public void RebindPlayer_MovesProposalsAndApprovers()
+    {
+        var room = new Room { GameType = GameType.OneAndOnly };
+        var state = new OneAndOnlyState
+        {
+            Approvers = new List<string> { "old" },
+            Clues = new List<OneAndOnlyClue> { new() { PlayerId = "x", Text = "Hi", ProposedBy = "old" } }
+        };
+        room.GameData = state;
+        _service.RebindPlayer(room, "old", "new");
+        Assert.Equal(new[] { "new" }, state.Approvers);
+        Assert.Equal("new", state.Clues[0].ProposedBy);
     }
 }
