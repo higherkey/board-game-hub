@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { RoomEntryComponent } from './room-entry.component';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { FormsModule } from '@angular/forms';
+import { DeviceService } from '../../../../services/device.service';
 
 describe('RoomEntryComponent', () => {
   let component: RoomEntryComponent;
@@ -79,5 +80,48 @@ describe('RoomEntryComponent', () => {
     component.login.subscribe(spy);
     component.goToLogin();
     expect(spy).toHaveBeenCalled();
+  });
+
+  describe('join default', () => {
+    it('joins a phone as a Player', () => {
+      const device = TestBed.inject(DeviceService);
+      spyOnProperty(device, 'isMobileValue').and.returnValue(true);
+      const phone = TestBed.createComponent(RoomEntryComponent);
+      phone.detectChanges();
+      expect(phone.componentInstance.joinType).toBe('player');
+    });
+  });
+
+  describe('table layout', () => {
+    afterEach(() => localStorage.removeItem('bgh_table_layout'));
+
+    it('offers the layout choice only when joining as a Table', () => {
+      component.joinType = 'player';
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#layoutTablet')).toBeNull();
+
+      component.joinType = 'table';
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#layoutTablet')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('#layoutScreen')).not.toBeNull();
+    });
+
+    it('submits the chosen tablet layout with a Table entry', fakeAsync(() => {
+      const spy = jasmine.createSpy('submitEntry');
+      component.submitEntry.subscribe(spy);
+      component.promptPlayerName = 'Sam';
+      component.joinType = 'table';
+      component.tableLayout = 'tablet';
+      component.onSubmit();
+      tick();
+      expect(spy).toHaveBeenCalledWith(jasmine.objectContaining({ joinType: 'table', tableLayout: 'tablet' }));
+    }));
+
+    it('remembers the layout the player last chose', () => {
+      localStorage.setItem('bgh_table_layout', 'tablet');
+      const fresh = TestBed.createComponent(RoomEntryComponent);
+      fresh.detectChanges();
+      expect(fresh.componentInstance.tableLayout).toBe('tablet');
+    });
   });
 });

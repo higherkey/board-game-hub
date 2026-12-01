@@ -216,7 +216,12 @@
         </div>
     </div>
 
-    <!-- 3. MOBILE TAB BAR (Small Screens Only) -->
+    <!-- 3. SEAT RAIL (Tablet Table only): the room code and one seat per phone around the tablet -->
+    @if (isTabletTable) {
+    <app-seat-rail [roomCode]="roomCode" [players]="getPlayers(stateService.players$ | async)"></app-seat-rail>
+    }
+
+    <!-- 4. MOBILE TAB BAR (Small Screens Only) -->
     <app-mobile-tab-bar *ngIf="!stateService.needsName && !inPlay" [activeTab]="mobileView" [isHost]="(stateService.isHost$ | async) || false"
         (tabChange)="setMobileView($event)">
     </app-mobile-tab-bar>

@@ -5,6 +5,8 @@ import { ToastService } from '../../../../shared/services/toast.service';
 import { RouterModule } from '@angular/router';
 
 import { DeviceService } from '../../../../services/device.service';
+import { TableLayout } from '../../../../core/platform/table-hand.types';
+import { defaultTableLayout, isTabletDevice, readTableLayout } from '../../../../core/platform/table-layout';
 
 @Component({
   selector: 'app-room-entry',
@@ -19,7 +21,7 @@ export class RoomEntryComponent implements OnInit {
   @Input() isGuest = true;
   @Input() initialName = '';
   
-  @Output() submitEntry = new EventEmitter<{ name: string, joinType: 'player' | 'table', isPublic: boolean }>();
+  @Output() submitEntry = new EventEmitter<{ name: string, joinType: 'player' | 'table', isPublic: boolean, tableLayout: TableLayout }>();
   @Output() login = new EventEmitter<void>();
 
   @ViewChild('playerNameInput') playerNameInput!: ElementRef<HTMLInputElement>;
@@ -29,14 +31,19 @@ export class RoomEntryComponent implements OnInit {
 
   promptPlayerName = '';
   joinType: 'player' | 'table' | null = null;
+  /** Only used when joining as a Table: a wall screen, or a tablet in the middle of the table. */
+  tableLayout: TableLayout = 'screen';
   isPublic = true;
   showNameError = false;
 
   ngOnInit() {
     this.promptPlayerName = this.initialName;
     if (!this.joinType) {
-      this.joinType = this.deviceService.isMobileValue ? 'player' : 'table';
+      // A phone joins as a Player. A tablet joins as the Table, since it is the one most likely to sit in the middle.
+      const phone = this.deviceService.isMobileValue && !isTabletDevice();
+      this.joinType = phone ? 'player' : 'table';
     }
+    this.tableLayout = readTableLayout() ?? defaultTableLayout();
   }
 
   onSubmit() {
@@ -55,10 +62,11 @@ export class RoomEntryComponent implements OnInit {
     }
 
     this.showNameError = false;
-    this.submitEntry.emit({ 
-      name: this.promptPlayerName.trim(), 
-      joinType: this.joinType, 
-      isPublic: this.isPublic 
+    this.submitEntry.emit({
+      name: this.promptPlayerName.trim(),
+      joinType: this.joinType,
+      isPublic: this.isPublic,
+      tableLayout: this.tableLayout
     });
   }
 

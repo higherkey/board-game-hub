@@ -9,6 +9,8 @@ import { ToastService } from '../../../shared/services/toast.service';
 import { LoggerService } from '../../../core/services/logger.service';
 import { SoundService } from '../../../core/services/sound.service';
 import { GAME_REGISTRY } from '../../games/game.registry';
+import { TableLayout } from '../../../core/platform/table-hand.types';
+import { defaultTableLayout, readTableLayout, writeTableLayout } from '../../../core/platform/table-layout';
 
 @Injectable({
   providedIn: 'root'
@@ -50,8 +52,20 @@ export class GameRoomStateService {
   public readonly gameInputs$ = this._gameInputs.asObservable();
 
   public isScreen = false;
+  /** How this device lays out a Table: a wall screen, or a tablet in the middle of the table. */
+  public tableLayout: TableLayout = readTableLayout() ?? defaultTableLayout();
   public selectedGameType = 'None';
   public needsName = false;
+
+  /** A tablet Table: the play surface fills the screen and each phone shows as a seat around it. */
+  get isTabletTable(): boolean {
+    return this.isScreen && this.tableLayout === 'tablet';
+  }
+
+  setTableLayout(layout: TableLayout) {
+    this.tableLayout = layout;
+    writeTableLayout(layout);
+  }
 
   constructor() {
     this.logger.info('[GameRoomStateService] Initializing');
@@ -194,10 +208,11 @@ export class GameRoomStateService {
     }
   }
 
-  async submitEntry(roomCode: string, isCreating: boolean, entryData: { name: string, joinType: 'player' | 'table', isPublic: boolean }, selectedGameType: string) {
+  async submitEntry(roomCode: string, isCreating: boolean, entryData: { name: string, joinType: 'player' | 'table', isPublic: boolean, tableLayout?: TableLayout }, selectedGameType: string) {
     this.authService.setGuestName(entryData.name);
     const isScreen = entryData.joinType === 'table';
     this.isScreen = isScreen;
+    if (isScreen && entryData.tableLayout) this.setTableLayout(entryData.tableLayout);
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('bgh_preferred_role', entryData.joinType);
     }

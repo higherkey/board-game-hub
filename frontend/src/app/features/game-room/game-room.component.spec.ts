@@ -581,6 +581,32 @@ describe('GameRoomComponent', () => {
       expect(component.isSidebarCollapsed).toBeTrue();
     });
   });
+
+  describe('tablet Table', () => {
+    const lobbyRoom = { code: 'ABCD', gameType: 'None', state: 'Lobby', players: [] };
+
+    it('shuts the players panel when this device becomes a tablet Table', () => {
+      component.isSidebarCollapsed = false;
+      mockStateService.isTabletTable = true;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeTrue();
+    });
+
+    it('leaves a players panel the player opened alone until the mode changes again', () => {
+      mockStateService.isTabletTable = true;
+      roomSubject.next(lobbyRoom);
+      component.isSidebarCollapsed = false;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeFalse();
+    });
+
+    it('does not shut the players panel for a plain screen Table', () => {
+      mockStateService.isTabletTable = false;
+      component.isSidebarCollapsed = false;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeFalse();
+    });
+  });
 });
 
 @Component({ selector: 'app-publishing-game', template: '', standalone: true })

@@ -12,6 +12,7 @@ Board Game Hub exists to **connect people and make them feel as close as possibl
 |------|---------|
 | **Table** | The **shared display** role: a client joined with `Player.isScreen === true`. Optimized for a TV or projector: large typography, read-only or “stage” controls, and anything everyone should see at once. |
 | **Hand** | A **personal device** role: `Player.isScreen === false`. Phones or tablets used for private input, individual actions, or secondary UI. |
+| **Tablet table** | A **Table** laid out for a tablet lying in the middle of the table, with each player's phone as a **Hand** around it. The room shows the room code and one seat per phone along the bottom, and the play surface fills the screen. It is a Table layout choice (`TableLayout` `tablet`), not a separate role: the server still sees `Player.isScreen === true`. A TV or laptop Table is `TableLayout` `screen`. |
 | **Host** | The player (or Table) with room management privileges (`Player.isHost`, `Room.hostPlayerId`, etc.). Host is orthogonal to Table/Hand: a host can join as Table or Hand. |
 | **Spectator** (game-specific) | Some games assign a **Spectator** for a round (for example Clover-Minded). That is **not** the same as “spectating the room”; it is a **rule role** defined in that game’s state machine. |
 
@@ -24,6 +25,7 @@ Board Game Hub exists to **connect people and make them feel as close as possibl
 
 - Games may register a **Table shell** and a **Hand shell** in `frontend/src/app/features/games/game.registry.ts` (`tableComponent` = Table, `handComponent` = Hand when both are set).
 - `GameRoomComponent` chooses the shell from **`isScreen`**, not from host vs non-host. See `docs/platform-table-hand-plan.md`.
+- A **tablet Table** (`TableLayout` `tablet`, stored per device) starts with the players panel shut, because the seat rail already lists the phones. Open the panel from the game menu.
 
 ## Related files
 

@@ -25,7 +25,9 @@ import { serverNow } from '../../shared/server-clock';
 import { GameChromeService } from './services/game-chrome.service';
 import { GameBarComponent } from './components/game-bar/game-bar.component';
 import { GameMenuComponent } from './components/game-menu/game-menu.component';
+import { SeatRailComponent } from './components/seat-rail/seat-rail.component';
 import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/rules-drawer.component';
+import { TableLayout } from '../../core/platform/table-hand.types';
 
 @Component({
   selector: 'app-game-room',
@@ -45,6 +47,7 @@ import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/ru
     RoomEntryComponent,
     GameBarComponent,
     GameMenuComponent,
+    SeatRailComponent,
     RulesDrawerComponent
   ],
   providers: [GameChromeService],
@@ -85,6 +88,14 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
   public videoLayout: 'sidebar' | 'docked-top' | 'docked-bottom' = 'sidebar';
   public isVideoActive = false;
   public isNavMenuOpen = false;
+
+  /** A tablet in the middle of the table: full-width play, with a seat per phone along the bottom. */
+  get isTabletTable(): boolean {
+    return !this.stateService.needsName && this.stateService.isTabletTable;
+  }
+
+  /** Whether the last room update showed a tablet Table, so the players panel only shuts when that changes. */
+  private wasTabletTable = false;
 
   get selectedGame(): GameDefinition | undefined {
     const type = this.stateService.selectedGameType.toLowerCase();
@@ -242,6 +253,7 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     this.stateService.currentRoom$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(room => {
       this.room = room;
       this.tick();
+      this.syncTabletSidebar();
     });
     this.stateService.currentRoom$.pipe(
       map(room => room?.gameType),
@@ -268,7 +280,18 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     }
   }
 
-  async submitEntry(entryData: { name: string, joinType: 'player' | 'table', isPublic: boolean }) {
+  /**
+   * When this device becomes a tablet Table, shut the players panel: the seat rail shows the phones.
+   * Only a change of mode does this, so a panel the player opened stays open until the next change.
+   */
+  private syncTabletSidebar() {
+    const tablet = this.isTabletTable;
+    if (tablet === this.wasTabletTable) return;
+    this.wasTabletTable = tablet;
+    this.isSidebarCollapsed = tablet;
+  }
+
+  async submitEntry(entryData: { name: string, joinType: 'player' | 'table', isPublic: boolean, tableLayout: TableLayout }) {
     this.stateService.needsName = false;
 
     // Briefly disable transitions when switching from entry to lobby
