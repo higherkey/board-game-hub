@@ -667,6 +667,7 @@ public class GameServicesUnitTests
         var logger = new Mock<ILogger<ScatterbrainGameService>>();
         var service = new ScatterbrainGameService(logger.Object);
         var room = CreateTestRoom(GameType.Scatterbrain, 3);
+        room.Players[0].IsHost = true;
         room.Settings.TimerDurationSeconds = 60;
 
         await service.StartRound(room, room.Settings);
@@ -691,7 +692,7 @@ public class GameServicesUnitTests
         await service.HandleAction(room, new GameAction("TICK", null), "conn_1");
         state.Phase.Should().Be(ScatterbrainPhase.Validation);
 
-        // Toggle Veto
+        // Host veto while checking
         var vetoPayload = JsonDocument.Parse("{\"TargetPlayerId\": \"conn_3\", \"CategoryIndex\": 0}").RootElement;
         var vetoHandled = await service.HandleAction(room, new GameAction("TOGGLE_VETO", vetoPayload), "conn_1");
         vetoHandled.Should().BeTrue();
@@ -722,7 +723,8 @@ public class GameServicesUnitTests
 
         // conn_1 scored alliteration on "Sweet Strawberry" (2 pts)
         // Silver Snake was duplicate, Seattle was vetoed
-        room.RoundScores.Should().NotBeNull();
+        room.RoundScores["conn_1"].Should().Be(2);
+        room.RoundScores["conn_3"].Should().Be(2); // Salad, Sydney; Spider vetoed
 
         // Rebind player
         service.RebindPlayer(room, "conn_1", "new_sb_conn");

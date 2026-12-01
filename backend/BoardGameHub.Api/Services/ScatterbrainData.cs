@@ -13,14 +13,40 @@ public static class ScatterbrainData
     private static readonly char[] HardLetters = "QUVXYZ".ToCharArray();
     private static readonly char[] AllLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
 
-    public static char GetLetter(LetterMode mode)
+    public static char[] LetterPool(LetterMode mode) => mode switch
     {
-        return mode switch
+        LetterMode.Normal => NormalLetters,
+        LetterMode.Hard => HardLetters,
+        _ => AllLetters
+    };
+
+    public static char GetLetter(LetterMode mode) => GetLetter(mode, Array.Empty<char>());
+
+    /// <summary>A random letter for the mode that hasn't been played yet, or any letter once all have been.</summary>
+    public static char GetLetter(LetterMode mode, IReadOnlyCollection<char> used)
+    {
+        var pool = LetterPool(mode);
+        var fresh = pool.Where(c => !used.Contains(c)).ToArray();
+        if (fresh.Length == 0) fresh = pool;
+        return fresh[Random.Shared.Next(fresh.Length)];
+    }
+
+    /// <summary>
+    /// The list for this round. The host's chosen list starts the game and the lists after it follow;
+    /// otherwise a random list. Lists already played this game are skipped until every list has been used.
+    /// </summary>
+    public static int PickListId(int? preferred, IReadOnlyCollection<int> used)
+    {
+        var ids = GlobalLists.Keys.OrderBy(k => k).ToList();
+        var fresh = ids.Where(id => !used.Contains(id)).ToList();
+        if (fresh.Count == 0) fresh = ids;
+
+        if (preferred is { } start && GlobalLists.ContainsKey(start))
         {
-            LetterMode.Normal => NormalLetters[Random.Shared.Next(NormalLetters.Length)],
-            LetterMode.Hard => HardLetters[Random.Shared.Next(HardLetters.Length)],
-            _ => AllLetters[Random.Shared.Next(AllLetters.Length)]
-        };
+            var startAt = ids.IndexOf(start);
+            return Enumerable.Range(0, ids.Count).Select(o => ids[(startAt + o) % ids.Count]).First(fresh.Contains);
+        }
+        return fresh[Random.Shared.Next(fresh.Count)];
     }
 
     public static List<string> GetList(int listId)

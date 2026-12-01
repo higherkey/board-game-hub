@@ -101,7 +101,7 @@ public class AppDbContext : IdentityDbContext<User>
                 Name = "Scatterbrain", 
                 Icon = "🧠", 
                 Description = "The classic party game. Come up with unique answers for categories for a chosen letter.", 
-                Status = GameStatus.InDevelopment,
+                Status = GameStatus.Testing,
                 MinPlayers = 2, MaxPlayers = 10, Complexity = 1, AveragePlayTime = 15, Tags = "Word,Party,Timed",
                 TimerType = TimerType.Required, DefaultRoundLengthSeconds = 180,
                 SettingsMetadataJson = "[{\"id\":\"letterMode\",\"label\":\"Letter Difficulty\",\"type\":\"select\",\"options\":[{\"label\":\"Normal (No Q, V,X, Z)\",\"value\":0},{\"label\":\"Hard (Only Q, V, X, Z...)\",\"value\":1},{\"label\":\"True Random\",\"value\":2}]}]"

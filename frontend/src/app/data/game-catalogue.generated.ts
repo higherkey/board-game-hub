@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "b21eb2631aa006fdedb96931825c63e57aa2888da0942afa83d138c02402fd53",
-  "generatedAt": "2026-11-30T15:34:16.9738445+00:00",
+  "version": "f40b0a01b70faa430fc8eb00111900798b341ee5eb8a57fbf7b4bab79eca9bbe",
+  "generatedAt": "2026-11-30T19:47:02.7364871+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -294,7 +294,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "name": "Scatterbrain",
       "icon": "\uD83E\uDDE0",
       "description": "The classic party game. Come up with unique answers for categories for a chosen letter.",
-      "status": "InDevelopment",
+      "status": "Testing",
       "minPlayers": 2,
       "maxPlayers": 10,
       "complexity": 1,
