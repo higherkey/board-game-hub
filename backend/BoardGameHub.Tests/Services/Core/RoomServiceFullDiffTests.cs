@@ -91,6 +91,12 @@ public class RoomServiceFullDiffTests
 
             ((PictophoneState)room.GameData!).Phase.Should().Be(PictophonePhase.Drawing);
             LastPatch(proxy)["roundEndTime"]!.GetValue<DateTime>().Should().Be(room.RoundEndTime);
+            // Two players draw their own prompts first, then guess each other's drawings.
+            var drawing = System.Text.Json.JsonSerializer.SerializeToElement(new { content = "data:image/png;base64,iVBORw0KGgo=" });
+            await sut.SubmitAction(room.Code, "host", "SUBMIT_PAGE", drawing);
+            await sut.SubmitAction(room.Code, "guest", "SUBMIT_PAGE", drawing);
+            ((PictophoneState)room.GameData!).Phase.Should().Be(PictophonePhase.Guessing);
+            await manager.ProcessRoomUpdateAsync(room.Code);
             proxy.Invocations.Clear();
             await sut.SubmitAction(room.Code, "host", "SUBMIT_PAGE", payload);
             await sut.SubmitAction(room.Code, "guest", "SUBMIT_PAGE", payload);

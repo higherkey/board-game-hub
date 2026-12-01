@@ -103,10 +103,11 @@ public class BabbleGameService : BaseGameService<BabbleState>
 
             var allFoundWords = new List<(string PlayerId, string Word)>();
 
-            // 1. Collect all words with null safety
+            // 1. Collect all words with null safety. Every seat but the shared Table plays,
+            // the host included, so a phone host or a solo player scores like everyone else.
             foreach (var player in room.Players)
             {
-                if (player == null || player.IsHost) continue;
+                if (player == null || player.IsScreen) continue;
 
                 if (room.PlayerAnswers.TryGetValue(player.ConnectionId, out var pAnswers) && pAnswers != null)
                 {
@@ -198,7 +199,8 @@ public class BabbleGameService : BaseGameService<BabbleState>
         if (action.Type == "SUBMIT_ANSWERS" && action.Payload.HasValue)
         {
              var player = room.Players.FirstOrDefault(p => p.ConnectionId == connectionId);
-             if (player == null || player.IsHost) return false;
+             if (player == null || player.IsScreen) return false;
+             if (!IsAcceptingWords(room, DateTime.UtcNow)) return false;
 
              if (action.Payload.Value.TryGetProperty("answers", out var answersProp) && answersProp.ValueKind == System.Text.Json.JsonValueKind.Array)
              {
@@ -253,6 +255,15 @@ public class BabbleGameService : BaseGameService<BabbleState>
         }
         return false;
     }
+    /// <summary>Late words are refused once the round's time is up, with a moment's grace for the network.</summary>
+    internal static readonly TimeSpan SubmitGrace = TimeSpan.FromSeconds(2);
+
+    internal static bool IsAcceptingWords(Room room, DateTime utcNow)
+    {
+        if (room.State != GameState.Playing || room.IsPaused) return false;
+        return room.RoundEndTime is not { } end || utcNow <= end + SubmitGrace;
+    }
+
     public override async Task EndRound(Room room)
     {
         room.State = GameState.Finished;

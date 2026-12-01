@@ -207,7 +207,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Scatterbrain",
                             SettingsMetadataJson = "[{\"id\":\"letterMode\",\"label\":\"Letter Difficulty\",\"type\":\"select\",\"options\":[{\"label\":\"Normal (No Q, V,X, Z)\",\"value\":0},{\"label\":\"Hard (Only Q, V, X, Z...)\",\"value\":1},{\"label\":\"True Random\",\"value\":2}]}]",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Word,Party,Timed",
                             TimerType = 2
                         },
@@ -238,24 +238,24 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 7,
                             MinPlayers = 3,
                             Name = "One & Only",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Cooperative,Word,Social",
                             TimerType = 0
                         },
                         new
                         {
                             Id = "NomDeCode",
-                            AveragePlayTime = 25,
+                            AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Give one-word clues to help your team guess their agents.",
+                            Description = "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!",
                             Icon = "🕵️‍♀️",
-                            MaxPlayers = 8,
+                            MaxPlayers = 12,
                             MinPlayers = 4,
                             Name = "Nom de Code",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Teams,Word,Social",
-                            TimerType = 1
+                            TimerType = 0
                         },
                         new
                         {
@@ -269,7 +269,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 2,
                             Name = "Warships",
                             Status = 2,
-                            Tags = "Strategy,Combat",
+                            Tags = "Strategy,Combat,Kids",
                             TimerType = 0
                         },
                         new
@@ -278,13 +278,13 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 5,
                             Complexity = 1,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Connect four of your checkers in a row.",
+                            Description = "Drop discs in turn and line up four before your rival does.",
                             Icon = "🔴",
                             MaxPlayers = 2,
                             MinPlayers = 2,
                             Name = "Four in a Row",
                             Status = 1,
-                            Tags = "Strategy,Puzzle",
+                            Tags = "Strategy,Classic,Family,Kids",
                             TimerType = 0
                         },
                         new
@@ -308,13 +308,13 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 30,
                             Complexity = 1,
                             DefaultRoundLengthSeconds = 60,
-                            Description = "Telephone with drawings.",
+                            Description = "Telephone with drawings: write it, draw it, guess it, then laugh at how far it drifted.",
                             Icon = "🎨",
                             MaxPlayers = 12,
-                            MinPlayers = 4,
+                            MinPlayers = 3,
                             Name = "Pictophone",
-                            Status = 2,
-                            Tags = "Drawing,Party,Humor",
+                            Status = 1,
+                            Tags = "Drawing,Party,Humor,Kids",
                             TimerType = 2
                         },
                         new
@@ -338,13 +338,13 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 30,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Bluff your friends with fake definitions.",
+                            Description = "Strange words, odd laws, weird films. Write a fake answer that sounds real, then spot the truth.",
                             Icon = "🤥",
-                            MaxPlayers = 8,
+                            MaxPlayers = 10,
                             MinPlayers = 3,
                             Name = "Poppycock",
-                            Status = 2,
-                            Tags = "Bluffing,Word,Social",
+                            Status = 1,
+                            Tags = "Bluffing,Word,Social,Party",
                             TimerType = 0
                         },
                         new
@@ -373,7 +373,7 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 10,
                             MinPlayers = 3,
                             Name = "Breaking News",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Humor,Social,Party,Timed",
                             TimerType = 2
                         },
@@ -383,27 +383,27 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "A generative AI tries to blend in with human artists.",
+                            Description = "Draw one line at a time while the AI, who doesn't know the word, tries to blend in.",
                             Icon = "🤖",
                             MaxPlayers = 10,
-                            MinPlayers = 4,
+                            MinPlayers = 3,
                             Name = "Deepfake",
-                            Status = 2,
-                            Tags = "Social Deduction,Drawing,AI",
-                            TimerType = 1
+                            Status = 1,
+                            Tags = "Social Deduction,Drawing,Party",
+                            TimerType = 0
                         },
                         new
                         {
                             Id = "SushiTrain",
-                            AveragePlayTime = 25,
+                            AveragePlayTime = 20,
                             Complexity = 2,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Draft the best meal from the passing conveyor belt!",
+                            Description = "Pick one dish at a time as the plates roll by, then pass your hand. Best meal after three rounds wins!",
                             Icon = "🍣",
                             MaxPlayers = 5,
                             MinPlayers = 2,
                             Name = "Sushi Train!",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Drafting,Card Game,Family",
                             TimerType = 0
                         },
@@ -418,8 +418,23 @@ namespace BoardGameHub.Api.Migrations
                             MaxPlayers = 4,
                             MinPlayers = 2,
                             Name = "Great Minds",
-                            Status = 2,
+                            Status = 1,
                             Tags = "Cooperative,Card Game,Social",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "HotPotato",
+                            AveragePlayTime = 5,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Tap to toss the ticking potato before it pops! No reading needed.",
+                            Icon = "🥔",
+                            MaxPlayers = 16,
+                            MinPlayers = 2,
+                            Name = "Hot Potato",
+                            Status = 1,
+                            Tags = "Party,Family,Real-Time,Kids",
                             TimerType = 0
                         },
                         new
@@ -434,7 +449,7 @@ namespace BoardGameHub.Api.Migrations
                             MinPlayers = 1,
                             Name = "Farkle",
                             Status = 1,
-                            Tags = "Dice,Party,Luck",
+                            Tags = "Dice,Party,Luck,Kids",
                             TimerType = 0
                         },
                         new
@@ -544,6 +559,21 @@ namespace BoardGameHub.Api.Migrations
                         },
                         new
                         {
+                            Id = "PictureBingo",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Mark the animals and foods the TV calls. Spot them early for stars!",
+                            Icon = "🐮",
+                            MaxPlayers = 16,
+                            MinPlayers = 1,
+                            Name = "Picture Bingo",
+                            Status = 1,
+                            Tags = "Family,Party,Pictures,Kids",
+                            TimerType = 0
+                        },
+                        new
+                        {
                             Id = "Terminal",
                             AveragePlayTime = 20,
                             Complexity = 3,
@@ -571,6 +601,36 @@ namespace BoardGameHub.Api.Migrations
                             SettingsMetadataJson = "[{\"id\":\"cloverAllowPerPlayerSingleCardRotation\",\"label\":\"Per-Hand Single-Card Rotation\",\"type\":\"checkbox\",\"default\":true}]",
                             Status = 1,
                             Tags = "Cooperative,Word,Party",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "AnimalSounds",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Make the animal's noise while everyone taps its picture. Big easy pictures for little ones, tricky look-alikes for grown-ups.",
+                            Icon = "🐮",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Animal Sounds",
+                            Status = 1,
+                            Tags = "Party,Family,Audio,Kids",
+                            TimerType = 0
+                        },
+                        new
+                        {
+                            Id = "CauldronChaos",
+                            AveragePlayTime = 15,
+                            Complexity = 1,
+                            DefaultRoundLengthSeconds = 0,
+                            Description = "Shout potion orders across the room before they fizzle. Readers and little ones play together.",
+                            Icon = "🧪",
+                            MaxPlayers = 12,
+                            MinPlayers = 2,
+                            Name = "Cauldron Chaos",
+                            Status = 1,
+                            Tags = "Cooperative,Party,Real-Time,Family,Kids",
                             TimerType = 0
                         });
                 });

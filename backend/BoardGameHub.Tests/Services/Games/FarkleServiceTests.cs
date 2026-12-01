@@ -117,6 +117,35 @@ public class FarkleServiceTests
         }
     }
 
+    [Fact]
+    public async Task DelayedCallback_FinalFarkleRecordsHistoryOnce()
+    {
+        var scheduled = ScheduledFinalTurn();
+        var room = new Room
+        {
+            Code = "FARK", GameType = GameType.Farkle, State = GameState.Playing, GameData = scheduled,
+            Players = new() { new() { ConnectionId = "p1", Name = "One" }, new() { ConnectionId = "p2", Name = "Two" } }
+        };
+        var rooms = new Mock<IRoomService>();
+        rooms.Setup(r => r.GetRoom(room.Code)).Returns(room);
+        var clients = new Mock<IHubClients>();
+        clients.Setup(c => c.Group(It.IsAny<string>())).Returns(Mock.Of<IClientProxy>());
+        var hub = new Mock<IHubContext<GameHub>>();
+        hub.Setup(h => h.Clients).Returns(clients.Object);
+        using var manager = new GameStateManager(hub.Object, new StateDiffService(), NullLogger<GameStateManager>.Instance);
+        var services = new ServiceCollection();
+        services.AddSingleton(rooms.Object);
+        services.AddSingleton(manager);
+        using var provider = services.BuildServiceProvider();
+        var plugin = new FarkleService(NullLogger<FarkleService>.Instance, provider);
+
+        await plugin.ExecuteAutoAdvance(room.Code, scheduled);
+        await plugin.ExecuteAutoAdvance(room.Code, scheduled);
+
+        Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
+        rooms.Verify(r => r.RecordGameHistoryAsync(It.Is<Room>(h => h.Code == "FARK" && h.Players.Count == 2 && !ReferenceEquals(h, room))), Times.Once);
+    }
+
     [Theory]
     [InlineData(new int[] { 1, 1, 1, 2, 3, 4 }, 300)]  // Three 1s = 300
     [InlineData(new int[] { 5, 5, 5, 2, 3, 4 }, 500)]  // Three 5s = 500
@@ -230,6 +259,51 @@ public class FarkleServiceTests
         // Assert
         result.Should().BeTrue();
         state.Dice[2].IsReserved.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task HandleAction_RejectsATapForThePreviousRoll()
+    {
+        var state = new FarkleState
+        {
+            ActivePlayerId = "p1", Phase = FarklePhase.Picking, RollId = 8,
+            Dice = [new FarkleDie { Value = 1 }]
+        };
+        var room = new Room { GameData = state };
+        var stale = new GameAction("TOGGLE_DIE", JsonSerializer.SerializeToElement(new { index = 0, rollId = 7 }));
+        var current = new GameAction("TOGGLE_DIE", JsonSerializer.SerializeToElement(new { index = 0, rollId = 8 }));
+
+        Assert.False(await _service.HandleAction(room, stale, "p1"));
+        Assert.False(state.Dice[0].IsReserved);
+        Assert.True(await _service.HandleAction(room, current, "p1"));
+        Assert.True(state.Dice[0].IsReserved);
+    }
+
+    [Fact]
+    public async Task HandleAction_CanSkipAnOfflineSeatWithoutOvertakingAReconnectedSeat()
+    {
+        var state = new FarkleState { Phase = FarklePhase.Picking, ActivePlayerId = "p1", RollId = 2, CurrentTurnScore = 500 };
+        state.PlayerStates["p1"] = new FarklePlayerState { PlayerId = "p1" };
+        state.PlayerStates["p2"] = new FarklePlayerState { PlayerId = "p2" };
+        state.PlayerStates["p3"] = new FarklePlayerState { PlayerId = "p3" };
+        var room = new Room
+        {
+            State = GameState.Playing, GameData = state,
+            Players = [
+                new Player { ConnectionId = "p1" },
+                new Player { ConnectionId = "p2", IsConnected = false },
+                new Player { ConnectionId = "p3" },
+                new Player { ConnectionId = "table", IsScreen = true }
+            ]
+        };
+        var skip = new GameAction("SKIP_DISCONNECTED", JsonSerializer.SerializeToElement(new { rollId = 2 }));
+
+        Assert.False(await _service.HandleAction(room, skip, "table"));
+        room.Players[0].IsConnected = false;
+        Assert.True(await _service.HandleAction(room, skip, "table"));
+        Assert.Equal("p3", state.ActivePlayerId);
+        Assert.Equal(0, state.CurrentTurnScore);
+        Assert.False(await _service.HandleAction(room, skip, "table"));
     }
 
     [Fact]

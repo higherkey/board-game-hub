@@ -1,0 +1,234 @@
+/* Hot Potato's own look: a warm kitchen-orange stage, big round shapes, and a potato that wobbles faster as it heats up. */
+:host {
+  --game-surface: oklch(95% 0.04 75);
+  --game-ink: oklch(30% 0.06 45);
+  --game-hot: oklch(65% 0.21 35);
+  --game-glow: oklch(88% 0.15 85);
+  --wobble: 900ms;
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--game-surface);
+  color: var(--game-ink);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hot-potato {
+  position: relative;
+  block-size: 100%;
+  min-block-size: 22rem;
+  font-family: 'Outfit', sans-serif;
+
+  &[data-heat='1'] { --wobble: 600ms; }
+  &[data-heat='2'] { --wobble: 380ms; }
+  &[data-heat='3'] { --wobble: 220ms; }
+}
+
+.mute {
+  position: absolute;
+  inset-block-start: var(--space-sm, 0.5rem);
+  inset-inline-end: var(--space-sm, 0.5rem);
+  z-index: 3;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: none;
+  border-radius: 50%;
+  background: oklch(100% 0 0 / 0.7);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.paused {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  background: oklch(100% 0 0 / 0.75);
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.shout {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hint {
+  margin: var(--space-xs, 0.25rem) 0 0;
+  font-size: clamp(1rem, 2.5vw, 1.6rem);
+}
+
+.badge {
+  display: grid;
+  place-content: center;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  border-radius: 50%;
+  background: var(--seat, var(--game-hot));
+  color: white;
+  font-size: 2.2rem;
+  font-weight: 800;
+  box-shadow: 0 0.25rem 0 oklch(0% 0 0 / 0.15);
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes wobble {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+  50% { transform: translate(-50%, -50%) rotate(10deg) scale(1.08); }
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-10deg) scale(1); }
+  50% { transform: rotate(10deg) scale(1.08); }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12%); }
+}
+
+@keyframes burst {
+  0% { transform: translate(-50%, -50%) scale(0.4); }
+  60% { transform: translate(-50%, -50%) scale(1.4); }
+  100% { transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* ---------- Table ---------- */
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.seat {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  transform: translate(-50%, -50%);
+  transition: transform 200ms ease;
+
+  .name { max-inline-size: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.3rem; font-weight: 700; }
+  .stars { font-size: 1.2rem; }
+
+  &.is-holding { transform: translate(-50%, -50%) scale(1.15); }
+  &.is-holding .badge { box-shadow: 0 0 0 0.4rem var(--game-glow), 0 0 2rem var(--game-hot); }
+  &.is-popped .badge { filter: grayscale(0.4); }
+  &.is-winner .badge { box-shadow: 0 0 0 0.4rem gold; }
+}
+
+.potato {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  transition: left 420ms cubic-bezier(0.3, 1.4, 0.6, 1), top 420ms cubic-bezier(0.3, 1.4, 0.6, 1);
+  pointer-events: none;
+
+  .spud {
+    position: absolute;
+    display: block;
+    font-size: 5.5rem;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+[data-phase='Passing'] .potato .spud { animation: wobble var(--wobble) ease-in-out infinite; }
+[data-phase='Ready'] .potato .spud { animation: wobble 1200ms ease-in-out infinite; }
+[data-phase='Popped'] .potato .spud,
+[data-phase='GameOver'] .potato .spud { font-size: 8rem; animation: burst 400ms ease-out both; }
+
+.centre {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: min(28rem, 46%);
+  transform: translate(-50%, 4.5rem);
+  text-align: center;
+
+  .pop { color: var(--game-hot); }
+}
+
+/* ---------- Hand ---------- */
+.hand {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  block-size: 100%;
+  text-align: center;
+
+  > :first-child {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-sm, 0.5rem);
+    padding: var(--space-md, 1rem);
+  }
+
+  p { margin: 0; font-size: 1.4rem; }
+}
+
+.tap-zone {
+  inline-size: 100%;
+  border: none;
+  background: radial-gradient(circle at 50% 45%, var(--game-glow), var(--game-hot));
+  color: white;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  .big-potato { display: block; font-size: min(45vw, 14rem); line-height: 1; animation: sway var(--wobble) ease-in-out infinite; }
+  .tap-word { font-size: clamp(3rem, 16vw, 6rem); font-weight: 900; letter-spacing: 0.05em; text-shadow: 0 0.2rem 0 oklch(0% 0 0 / 0.2); }
+  .tap-hand { font-size: 3rem; animation: bounce 700ms ease-in-out infinite; }
+
+  &.is-tossing .big-potato { opacity: 0; transition: opacity 150ms; }
+  &:focus-visible { outline: 0.4rem solid var(--game-ink); outline-offset: -0.6rem; }
+}
+
+.waiting {
+  .eyes { font-size: 4.5rem; }
+  .holder { position: relative; display: inline-grid; place-items: center; }
+  .badge { --seat: var(--holder); inline-size: 7rem; block-size: 7rem; font-size: 3.4rem; }
+  .small-potato { position: absolute; inset-block-end: -0.6rem; inset-inline-end: -1rem; font-size: 3rem; }
+}
+
+.ready .big-potato,
+.face {
+  display: block;
+  font-size: min(40vw, 10rem);
+  line-height: 1;
+}
+
+.bounce { animation: bounce 900ms ease-in-out infinite; }
+.splat .shout { color: var(--game-hot); }
+.phew .plus { font-size: 2.5rem; font-weight: 800; }
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm, 0.5rem);
+  padding: var(--space-sm, 0.5rem) var(--space-md, 1rem);
+  background: oklch(100% 0 0 / 0.6);
+
+  .badge { inline-size: 3rem; block-size: 3rem; font-size: 1.5rem; }
+  .star-row { display: flex; flex-wrap: wrap; gap: 0.15rem; font-size: 1.6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .potato { transition: none; }
+  [data-phase] .potato .spud,
+  .tap-zone .big-potato,
+  .tap-zone .tap-hand,
+  .bounce { animation: none; }
+}

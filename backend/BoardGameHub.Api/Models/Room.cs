@@ -12,6 +12,8 @@ public class Player
     public int Score { get; set; }
     public bool IsHost { get; set; }
     public bool IsConnected { get; set; } = true;
+    /// <summary>When this player last dropped off (UTC); null while connected.</summary>
+    public DateTime? DisconnectedAt { get; set; }
     public bool IsReady { get; set; } = false;
     public bool IsScreen { get; set; } = false;
     
@@ -60,6 +62,14 @@ public class Room
 
     // Generic Game State
     public object? GameData { get; set; }
+
+    internal Room CopyForClient(object? gameData)
+    {
+        var copy = (Room)MemberwiseClone();
+        copy.GameData = gameData;
+        return copy;
+    }
+
     public int RoundNumber { get; set; } = 0;
     
     // Voting
@@ -189,5 +199,9 @@ public enum GameType
     FourInARow = 15,
     CloverMinded = 16,
     Farkle = 17,
-    Yacht = 18
+    Yacht = 18,
+    HotPotato = 19,
+    PictureBingo = 20,
+    AnimalSounds = 21,
+    CauldronChaos = 22
 }

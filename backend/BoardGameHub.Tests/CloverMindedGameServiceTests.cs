@@ -123,6 +123,70 @@ public class CloverMindedGameServiceTests
     }
 
     [Fact]
+    public async Task PairWords_MatchTheWordsDrawnOnEachOuterEdge()
+    {
+        // The card component draws words[0..3] on top/right/bottom/left, then turns the card
+        // clockwise by rotation * 90deg. Model that turn directly and compare.
+        static string[] Drawn(CloverCardModel card, int rotation)
+        {
+            var edges = card.Words.ToArray();
+            for (var i = 0; i < rotation; i++)
+            {
+                edges = new[] { edges[3], edges[0], edges[1], edges[2] }; // clockwise: left -> top, top -> right...
+            }
+            return edges;
+        }
+
+        var sawQuarterTurn = false;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            var room = CreateTestRoom();
+            await _service.StartRound(room, new GameSettings());
+            var state = (CloverMindedState)room.GameData!;
+
+            foreach (var prep in state.PrepByPlayer.Values)
+            {
+                for (var zone = 0; zone < 4; zone++)
+                {
+                    var (slotA, slotB, edgeA, edgeB) = CloverGeometry.PairEdgeAndSlotIndices(zone);
+                    var drawnA = Drawn(prep.Cards[prep.SlotPermutation[slotA]], prep.SlotRotations[slotA])[edgeA];
+                    var drawnB = Drawn(prep.Cards[prep.SlotPermutation[slotB]], prep.SlotRotations[slotB])[edgeB];
+                    Assert.Equal(drawnA, prep.PairWords[zone][0]);
+                    Assert.Equal(drawnB, prep.PairWords[zone][1]);
+                }
+                sawQuarterTurn |= prep.SlotRotations.Any(r => r % 2 == 1);
+            }
+        }
+        Assert.True(sawQuarterTurn, "Expected at least one card turned 90 or 270 degrees across 20 deals.");
+    }
+
+    [Fact]
+    public async Task SubmitClues_SurvivesReconnectBeforeResolution()
+    {
+        var room = CreateTestRoom();
+        await _service.StartRound(room, new GameSettings());
+        var state = (CloverMindedState)room.GameData!;
+
+        var aliceClues = new[] { "Fruit", "Vehicle", "Pet", "Weather" };
+        var bobClues = new[] { "Music", "Color", "Sport", "Tool" };
+
+        await _service.HandleAction(room, new GameAction("CLOVER_SUBMIT_CLUES",
+            JsonDocument.Parse(JsonSerializer.Serialize(new { clues = aliceClues })).RootElement), "p2");
+
+        // Alice's phone reloads and comes back on a new connection.
+        room.Players.First(p => p.ConnectionId == "p2").ConnectionId = "p2-new";
+        _service.RebindPlayer(room, "p2", "p2-new");
+
+        await _service.HandleAction(room, new GameAction("CLOVER_SUBMIT_CLUES",
+            JsonDocument.Parse(JsonSerializer.Serialize(new { clues = bobClues })).RootElement), "p3");
+
+        Assert.Equal(CloverMindedPhase.Resolution.ToString(), state.Phase);
+        var expected = state.CurrentSpectatorId == "p2-new" ? aliceClues : bobClues;
+        Assert.Equal(expected, state.CurrentClues);
+        Assert.DoesNotContain("?", state.CurrentClues!);
+    }
+
+    [Fact]
     public async Task HandleAction_SetSlot_RotateSlot_ClearSlot_AndSubmitGuess_WorksCorrectly()
     {
         var room = CreateTestRoom();

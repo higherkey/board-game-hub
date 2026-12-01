@@ -15,37 +15,6 @@
     }
 }
 
-.hand-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    flex: 0 0 auto;
-}
-
-.title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: 'Outfit', sans-serif;
-    font-weight: 700;
-    color: var(--primary);
-}
-
-.emoji {
-    font-size: 1.25rem;
-}
-
-.phase-pill {
-    padding: 4px 10px;
-    border: 2px solid var(--primary);
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    color: var(--primary);
-    font-weight: 700;
-    font-size: 0.85rem;
-}
-
 .hand-body {
     flex: 1;
     min-block-size: 0;
@@ -277,6 +246,47 @@
     background: transparent;
     touch-action: none; // Crucial for custom touch handling
 }
+
+.clue-frame {
+    display: grid;
+    grid-template-areas:
+        ". top ."
+        "left board right"
+        ". bottom .";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+
+    .slot-grid {
+        grid-area: board;
+    }
+}
+
+.frame-clue {
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent-dark);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.frame-top { grid-area: top; }
+.frame-bottom { grid-area: bottom; }
+
+.frame-left,
+.frame-right {
+    writing-mode: vertical-rl;
+    max-block-size: 100%;
+}
+
+.frame-left {
+    grid-area: left;
+    transform: rotate(180deg);
+}
+
+.frame-right { grid-area: right; }
 
 .slot-grid {
     display: grid;

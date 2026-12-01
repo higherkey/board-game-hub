@@ -1,0 +1,64 @@
+/* Each status gets its own hue and icon. Text is the dark shade of the hue on its own
+   light tint, so the label keeps strong contrast and never relies on colour alone. */
+:host { display: inline-flex; }
+
+.sb {
+    --sb-ink: var(--text-secondary);
+    --sb-tint: var(--bg-surface-2);
+
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.15em 0.55em 0.15em 0.4em;
+    border: 2px solid var(--sb-ink);
+    border-radius: var(--radius-sm);
+    background: var(--sb-tint);
+    color: var(--sb-ink);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.sb-icon {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sb--live {
+    --sb-ink: oklch(38% 0.12 150);
+    --sb-tint: oklch(93% 0.07 150);
+}
+
+.sb--beta {
+    --sb-ink: oklch(38% 0.14 255);
+    --sb-tint: oklch(95% 0.035 255);
+
+    padding: 0.12em 0.45em;
+    border-width: 1px;
+    border-color: color-mix(in oklch, var(--sb-ink) 45%, var(--sb-tint));
+    font-size: 0.75rem;
+}
+
+/* Under construction wears caution-tape stripes. */
+.sb--building {
+    --sb-ink: oklch(38% 0.09 65);
+    --sb-tint: oklch(92% 0.11 88);
+
+    background: repeating-linear-gradient(-45deg,
+        var(--sb-tint) 0 6px,
+        color-mix(in oklch, var(--sb-tint), oklch(80% 0.15 80) 45%) 6px 12px);
+}
+
+.sb--soon {
+    --sb-ink: oklch(38% 0.13 305);
+    --sb-tint: oklch(93% 0.05 305);
+    border-style: dashed;
+}

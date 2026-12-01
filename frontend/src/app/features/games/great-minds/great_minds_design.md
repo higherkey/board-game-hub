@@ -1,5 +1,7 @@
 # Game Design: Great Minds
 
+> The playable rules and architecture now live in [README.md](README.md). This is the original design brief.
+
 ## Overview
 **Great Minds** is a cooperative game of silence, intuition, and shared rhythm. Players attempt to play cards numbered 1-100 in ascending order to a central stack. 
 **The challenge**: No communication is allowed. Players must feel the flow of time and "read the room" to play their cards at the perfect moment.

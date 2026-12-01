@@ -1,12 +1,37 @@
-.rules-container {
-    background: linear-gradient(135deg, #1a1a1a 0%, #2c3e50 100%);
+/* Inherits colour from wherever it sits: the light rules drawer or the Table. */
+.oao-rules {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
 }
 
-.rule-step {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 1rem;
+.oao-rules-steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    margin: 0;
+    padding-inline-start: 1.2rem;
 }
 
-.rule-step:last-child {
-    border-bottom: none;
+.oao-rules-title {
+    margin: var(--space-xs) 0 0;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--game-accent, var(--primary));
 }
+
+.oao-rules-list { margin: 0; }
+
+.oao-rules-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-block: 0.3rem;
+    border-block-end: 2px solid color-mix(in oklch, currentColor 14%, transparent);
+
+    dt { font-weight: 600; }
+    dd { margin: 0; text-align: end; }
+}
+
+.oao-rules-note { margin: 0; font-size: 0.95rem; opacity: 0.8; }

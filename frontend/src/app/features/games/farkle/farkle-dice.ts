@@ -27,17 +27,21 @@ export class FarkleLanding {
 }
 
 /**
- * Farkle dice as the dice tray wants them: banked dice stay out of throws and cannot be tapped;
- * dice picked to keep are highlighted. Remembers its last answer so the tray only sees a change
+ * Map the rolling tray and banked row separately. Remembers its last answer so each tray only sees a change
  * when the server sends new dice.
  */
-export function farkleTrayDice(): (dice: readonly FarkleDieState[] | undefined) => readonly TrayDie[] {
+export function farkleTrayDice(held = false): (dice: readonly FarkleDieState[] | undefined) => readonly TrayDie[] {
     let source: readonly FarkleDieState[] | undefined;
     let result: readonly TrayDie[] = [];
     return dice => {
         if (dice !== source) {
             source = dice;
-            result = (dice ?? []).map(d => ({ value: d.value, held: d.isHeld, locked: d.isHeld, selected: d.isReserved }));
+            const next = (dice ?? []).filter(d => d.isHeld === held)
+                .map(d => ({ value: d.value, held, locked: held, selected: d.isReserved }));
+            if (next.length !== result.length ||
+                next.some((die, index) => die.value !== result[index].value || die.selected !== result[index].selected)) {
+                result = next;
+            }
         }
         return result;
     };

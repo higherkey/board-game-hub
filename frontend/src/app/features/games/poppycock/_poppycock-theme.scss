@@ -1,0 +1,84 @@
+/* Poppycock's own look, shared by Table and Hand: an old dictionary page with a red "Poppycock!" stamp for fakes. */
+@mixin theme {
+  --game-surface: oklch(94% 0.03 85);
+  --game-paper: oklch(98.5% 0.015 85);
+  --game-ink: oklch(27% 0.05 260);
+  --game-muted: oklch(45% 0.04 260);
+  --game-accent: oklch(52% 0.16 260);
+  --game-stamp: oklch(55% 0.2 27);
+  --game-true: oklch(52% 0.14 150);
+  --game-gold: oklch(80% 0.15 85);
+  --game-line: oklch(85% 0.03 85);
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow-y: auto;
+  container-type: inline-size;
+  background: var(--game-surface);
+  color: var(--game-ink);
+}
+
+@mixin label {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--game-muted);
+}
+
+@mixin headword {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  color: var(--game-ink);
+}
+
+@mixin card {
+  background: var(--game-paper);
+  border: 1px solid var(--game-line);
+  border-radius: var(--radius-md, 12px);
+  box-shadow: 0 1px 3px oklch(27% 0.05 260 / 0.12);
+}
+
+@mixin button {
+  min-block-size: 48px;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--game-accent);
+  color: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible { outline: 3px solid var(--game-gold); outline-offset: 2px; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+@mixin stamp($color) {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 3px solid $color;
+  border-radius: 6px;
+  color: $color;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+@keyframes poppy-stamp-in {
+  from { opacity: 0; transform: rotate(-6deg) scale(2.2); }
+  to { opacity: 1; transform: rotate(-6deg) scale(1); }
+}
+
+@keyframes poppy-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}

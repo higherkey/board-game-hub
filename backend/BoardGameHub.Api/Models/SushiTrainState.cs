@@ -24,46 +24,65 @@ public class SushiCard
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public SushiType Type { get; set; }
     public int Value { get; set; } // Points or Count depending on type
-    
-    // UI Helpers
-    public bool IsNew { get; set; } // Recently revealed
+
+    /// <summary>Played on the latest turn, so the Table can make it pop.</summary>
+    public bool IsNew { get; set; }
+}
+
+/// <summary>One row of a player's round recap, like "Tempura x2: 5".</summary>
+public class SushiScoreLine
+{
+    public string Label { get; set; } = string.Empty;
+    public int Points { get; set; }
 }
 
 public class SushiPlayerState
 {
     public string PlayerId { get; set; } = string.Empty;
     public string PlayerName { get; set; } = string.Empty;
-    
+
     public List<SushiCard> Hand { get; set; } = new();
     public List<SushiCard> Tableau { get; set; } = new();
-    public List<SushiCard> Puddings { get; set; } = new(); // Kept aside
-    
+    /// <summary>Puddings kept from earlier rounds (and this one, once it's scored). They score at the end of the game.</summary>
+    public List<SushiCard> Puddings { get; set; } = new();
+
     public string? SelectedCardId { get; set; }
+    /// <summary>The second pick on a Chopsticks turn.</summary>
     public string? SelectedCardId2 { get; set; }
     public bool IsUsingChopsticks { get; set; }
+    /// <summary>True once the player has locked in this turn's pick (both picks with Chopsticks).</summary>
     public bool HasSelected { get; set; }
-    
-    // Using Chopsticks logic: If they use chopsticks, they select 2 cards.
-    // Simplifying for MVP: Maybe just stick to 1 card first? 
-    // Or if they pick Chopsticks from TABLEAU to return to hand?
-    // Rules: "Use Chopsticks: Pick 1 card normally, announce Chopsticks. Put Chopsticks from tableau back into hand. Pick 2nd card from hand."
-    // This is complex for MVP. Let's skip Chopsticks activation logic for now, or treat it as a dummy card.
-    
+
     public int RoundScore { get; set; }
     public int TotalScore { get; set; }
+    /// <summary>How the latest scored round added up, for the recap screen.</summary>
+    public List<SushiScoreLine> LastRoundLines { get; set; } = new();
+    /// <summary>Pudding points at the end of the game (+6, -6 or a split).</summary>
+    public int PuddingScore { get; set; }
 }
 
 public class SushiTrainState
 {
+    public const int TotalRounds = 3;
+
     public int Round { get; set; } = 1; // 1, 2, 3
-    
+
     // ConnectionId -> State
     public Dictionary<string, SushiPlayerState> PlayerStates { get; set; } = new();
-    
-    // The deck is shared initially then dealt? Or we just generate cards on fly?
-    // Better to generate a full deck and deal from it to ensure probabilities.
+
+    /// <summary>Seats in passing order. Hands pass to the next seat ("to the left").</summary>
+    public List<string> PlayerOrder { get; set; } = new();
+
+    /// <summary>The draw pile. Each round is dealt from what's left, as with a real deck.</summary>
     public List<SushiCard> Deck { get; set; } = new();
-    
+
+    /// <summary>Cards dealt to each player this round.</summary>
+    public int HandSize { get; set; }
+
+    /// <summary>The round has been scored and the recap is showing; anyone at the table starts the next round.</summary>
     public bool IsRoundOver { get; set; }
     public bool IsGameOver { get; set; }
+
+    /// <summary>Who won: most points, then most puddings. Several ids means a shared win.</summary>
+    public List<string> WinnerIds { get; set; } = new();
 }

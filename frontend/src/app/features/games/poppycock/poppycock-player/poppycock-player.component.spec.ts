@@ -1,128 +1,116 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { PoppycockPlayerComponent } from './poppycock-player.component';
-import { FormsModule } from '@angular/forms';
-import { SignalRService } from '../../../../services/signalr.service';
+import { GameChromeService } from '../../../game-room/services/game-chrome.service';
+import { Room, SignalRService } from '../../../../services/signalr.service';
+import { poppyRoom, poppyState, votingState } from '../poppycock.testing';
 
 describe('PoppycockPlayerComponent', () => {
-    let component: PoppycockPlayerComponent;
-    let fixture: ComponentFixture<PoppycockPlayerComponent>;
-    let signalRMock: any;
+  let fixture: ComponentFixture<PoppycockPlayerComponent>;
+  let component: PoppycockPlayerComponent;
+  let signalR: { submitGameAction: jasmine.Spy; nextRound: jasmine.Spy; playAgain: jasmine.Spy };
 
-    beforeEach(async () => {
-        signalRMock = {
-            submitPoppycockDefinition: jasmine.createSpy('submitPoppycockDefinition'),
-            submitPoppycockVote: jasmine.createSpy('submitPoppycockVote'),
-            pauseGame: jasmine.createSpy('pauseGame').and.resolveTo(),
-            resumeGame: jasmine.createSpy('resumeGame').and.resolveTo(),
-            endRound: jasmine.createSpy('endRound').and.resolveTo()
-        };
+  function show(room: Room, me: string): HTMLElement {
+    fixture.componentRef.setInput('myConnectionId', me);
+    fixture.componentRef.setInput('isHost', me === 'p1');
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
 
-        await TestBed.configureTestingModule({
-            imports: [PoppycockPlayerComponent, FormsModule],
-            providers: [
-                { provide: SignalRService, useValue: signalRMock }
-            ]
-        }).compileComponents();
+  beforeEach(async () => {
+    signalR = {
+      submitGameAction: jasmine.createSpy('submitGameAction').and.resolveTo(),
+      nextRound: jasmine.createSpy('nextRound').and.resolveTo(),
+      playAgain: jasmine.createSpy('playAgain').and.resolveTo()
+    };
+    await TestBed.configureTestingModule({
+      imports: [PoppycockPlayerComponent],
+      providers: [GameChromeService, { provide: SignalRService, useValue: signalR }]
+    }).compileComponents();
+    fixture = TestBed.createComponent(PoppycockPlayerComponent);
+    component = fixture.componentInstance;
+  });
 
-        fixture = TestBed.createComponent(PoppycockPlayerComponent);
-        component = fixture.componentInstance;
-        component.myConnectionId = 'conn1';
-        component.room = {
-            roundNumber: 1,
-            gameData: {
-                phase: 0,
-                currentPrompt: { category: 'Word', word: 'Flummox', realDefinition: 'To confuse' }
-            }
-        };
-        fixture.detectChanges();
-    });
+  afterEach(() => fixture.destroy());
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
+  it('lets a writer send a fake, then shows it with a way to change it', fakeAsync(() => {
+    let el = show(poppyRoom(poppyState()), 'p2');
+    expect(el.textContent).not.toContain('hoping they will share');
+    component.draft = '  A small Scottish boat ';
+    fixture.detectChanges();
+    (el.querySelector('.poppy-write button[type=submit]') as HTMLButtonElement).click();
+    flushMicrotasks();
+    expect(signalR.submitGameAction).toHaveBeenCalledWith('SUBMIT_DEFINITION', { definition: 'A small Scottish boat' });
 
-    it('should reset state on phase change via ngOnChanges', () => {
-        component.gameData = { phase: 0 };
-        component.hasSubmitted = true;
-        component.definition = 'test';
+    el = show(poppyRoom(poppyState({ playerSubmissions: { p2: 'A small Scottish boat' } })), 'p2');
+    expect(el.querySelector('.poppy-sent-text')!.textContent).toContain('A small Scottish boat');
+    (el.querySelector('.poppy-btn--quiet') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.draft).toBe('A small Scottish boat');
+    expect(el.querySelector('textarea')).not.toBeNull();
+  }));
 
-        component.room = {
-            roundNumber: 1,
-            gameData: {
-                phase: 1,
-                currentPrompt: { realDefinition: 'Real' },
-                playerSubmissions: { 'conn2': 'Fake definition' }
-            }
-        };
-        component.ngOnChanges({
-            room: {
-                currentValue: component.room,
-                previousValue: null,
-                firstChange: false,
-                isFirstChange: () => false
-            }
-        });
+  it('shows the Dasher the answer and the fakes to judge, and lets them open the vote', () => {
+    const el = show(poppyRoom(poppyState({ playerSubmissions: { p2: 'To gaze at people eating' } })), 'p1');
+    expect(el.querySelector('.poppy-secret-text')!.textContent).toContain('hoping they will share');
+    expect(el.querySelector('.poppy-incoming-text')!.textContent).toContain('To gaze at people eating');
 
-        expect(component.hasVoted).toBeFalse();
-        expect(component.shuffledDefinitions.length).toBe(2);
-    });
+    (el.querySelector('.poppy-chip') as HTMLButtonElement).click();
+    expect(signalR.submitGameAction).toHaveBeenCalledWith('MARK_SPOT_ON', { playerId: 'p2' });
 
-    it('should convert index to uppercase letter', () => {
-        expect(component.getLetter(0)).toBe('A');
-        expect(component.getLetter(1)).toBe('B');
-        expect(component.getLetter(2)).toBe('C');
-    });
+    const open = el.querySelector('.poppy-btn') as HTMLButtonElement;
+    expect(open.textContent).toContain('Open the vote now');
+    open.click();
+    expect(signalR.submitGameAction).toHaveBeenCalledWith('START_VOTING', {});
+  });
 
-    it('should submit definition via SignalRService and emit output', () => {
-        spyOn(component.definitionSubmitted, 'emit');
-        component.definition = 'A type of ox';
-        component.submitDef();
+  it('tells a spot-on writer they scored and skip the vote', () => {
+    const state = poppyState({ playerSubmissions: { p2: 'Staring at food' }, correctSubmissions: ['p2'] });
+    const el = show(poppyRoom(state), 'p2');
+    expect(el.querySelector('.poppy-big')!.textContent).toContain('Spot on!');
+    expect(el.querySelector('.poppy-btn--quiet')).toBeNull();
+  });
 
-        expect(component.definitionSubmitted.emit).toHaveBeenCalledWith('A type of ox');
-        expect(signalRMock.submitPoppycockDefinition).toHaveBeenCalledWith('A type of ox');
-        expect(component.hasSubmitted).toBeTrue();
-    });
+  it('lets a voter pick any choice but their own, and marks the pick at once', fakeAsync(() => {
+    const el = show(poppyRoom(votingState()), 'p2');
+    const choices = Array.from(el.querySelectorAll<HTMLButtonElement>('.poppy-choice'));
+    expect(choices.length).toBe(3);
+    expect(choices[2].disabled).toBeTrue();
+    expect(choices[2].textContent).toContain('Yours');
 
-    it('should not submit vote for self', () => {
-        spyOn(component.voteSubmitted, 'emit');
-        component.submitVote('conn1'); // Same as myConnectionId
+    choices[1].click();
+    fixture.detectChanges();
+    expect(choices[1].classList).toContain('is-picked');
+    flushMicrotasks();
+    expect(signalR.submitGameAction).toHaveBeenCalledWith('SUBMIT_VOTE', { votedId: 'REAL' });
+  }));
 
-        expect(component.voteSubmitted.emit).not.toHaveBeenCalled();
-        expect(signalRMock.submitPoppycockVote).not.toHaveBeenCalled();
-    });
+  it('keeps the Dasher out of the vote but lets them reveal early', () => {
+    const el = show(poppyRoom(votingState({ votes: { p2: 'REAL' } })), 'p1');
+    expect(el.querySelectorAll('.poppy-choice').length).toBe(0);
+    expect(el.textContent).toContain("You don't vote as the Dasher");
+    (el.querySelector('.poppy-link') as HTMLButtonElement).click();
+    expect(signalR.submitGameAction).toHaveBeenCalledWith('REVEAL', {});
+  });
 
-    it('should submit vote via SignalRService and emit output', () => {
-        spyOn(component.voteSubmitted, 'emit');
-        component.submitVote('conn2');
+  it('shows each player how they did, and gives the host the next round', () => {
+    const state = votingState({ phase: 'Result', votes: { p2: 'REAL', p3: 'p2' }, scored: true });
+    let el = show(poppyRoom(state, true, { p2: 3 }), 'p2');
+    expect(el.textContent).toContain('You found the truth. +2');
+    expect(el.textContent).toContain('Your fake fooled 1 player. +1');
+    expect(el.querySelector('.poppy-big')!.textContent).toContain('+3 this round');
+    expect(el.textContent).toContain('Waiting for Isaac');
 
-        expect(component.voteSubmitted.emit).toHaveBeenCalledWith('conn2');
-        expect(signalRMock.submitPoppycockVote).toHaveBeenCalledWith('conn2');
-        expect(component.hasVoted).toBeTrue();
-    });
+    el = show(poppyRoom(state, true, {}), 'p1');
+    (el.querySelector('.poppy-btn') as HTMLButtonElement).click();
+    expect(signalR.nextRound).toHaveBeenCalled();
+  });
 
-    it('should execute host administrative controls', () => {
-        component.pauseGame();
-        expect(signalRMock.pauseGame).toHaveBeenCalled();
-
-        component.resumeGame();
-        expect(signalRMock.resumeGame).toHaveBeenCalled();
-
-        component.endRound();
-        expect(signalRMock.endRound).toHaveBeenCalled();
-    });
-
-  it('handles rejected room controls without unhandled promises', async () => {
-    const failure = new Error('Disconnected');
-    const log = spyOn(console, 'error');
-    component.room = { code: 'TEST' } as any;
-    signalRMock.pauseGame = jasmine.createSpy('pauseGame').and.rejectWith(failure);
-    component.pauseGame();
-    signalRMock.resumeGame = jasmine.createSpy('resumeGame').and.rejectWith(failure);
-    component.resumeGame();
-    signalRMock.endRound = jasmine.createSpy('endRound').and.rejectWith(failure);
-    component.endRound();
-    await Promise.resolve();
-    expect(log).toHaveBeenCalledTimes(3);
-    expect(log).toHaveBeenCalledWith(failure);
+  it('fills the room chrome with status, round and scores', () => {
+    show(poppyRoom(poppyState()), 'p2');
+    const chrome = TestBed.inject(GameChromeService);
+    expect(chrome.status()).toBe('Writing fakes: 0 of 2 in');
+    expect(chrome.progress()).toBe('Round 1 of 3');
+    expect(chrome.rules()).not.toBeNull();
   });
 });

@@ -30,7 +30,7 @@ public class FarkleService : BaseGameService<FarkleState>
         _logger.LogInformation("Starting Farkle in room {Code}", room.Code);
         var state = new FarkleState { RoomCode = room.Code };
 
-        foreach (var player in room.Players.Where(p => !p.IsScreen))
+        foreach (var player in room.Players.Where(p => !p.IsScreen && p.IsConnected))
         {
             state.PlayerStates[player.ConnectionId] = new FarklePlayerState
             {
@@ -75,6 +75,13 @@ public class FarkleService : BaseGameService<FarkleState>
     public override Task<bool> HandleAction(Room room, GameAction action, string connectionId)
     {
         if (room.GameData is not FarkleState state) return Task.FromResult(false);
+        if (room.IsPaused) return Task.FromResult(false);
+        if (action.Payload is { ValueKind: JsonValueKind.Object } payload &&
+            payload.TryGetProperty("rollId", out var rollId) &&
+            (rollId.ValueKind != JsonValueKind.Number || !rollId.TryGetInt32(out var expectedRoll) || expectedRoll != state.RollId))
+            return Task.FromResult(false);
+        if (action.Type == "SKIP_DISCONNECTED")
+            return Task.FromResult(SkipDisconnectedPlayer(room, state, connectionId));
         if (state.ActivePlayerId != connectionId) return Task.FromResult(false);
 
         switch (action.Type)
@@ -123,26 +130,10 @@ public class FarkleService : BaseGameService<FarkleState>
 
     private bool HandleBank(Room room, FarkleState state)
     {
-        if (state.Phase != FarklePhase.Picking) return false;
-
-        // Calculate score of currently reserved dice
-        var newlyReserved = state.Dice.Where(d => !d.IsHeld && d.IsReserved).ToList();
-        var scoringResult = CalculateDetailedScore(newlyReserved.Select(d => d.Value).ToList());
-        
-        // Every die picked must contribute to the score
-        if (scoringResult.DiceUsed != newlyReserved.Count) return false;
-        
-        int potentialTurnScore = state.CurrentTurnScore + scoringResult.Score;
-        if (potentialTurnScore == 0) return false; // Can't bank 0
+        if (GetBankableScore(state) is not int potentialTurnScore) return false;
 
         if (state.PlayerStates.TryGetValue(state.ActivePlayerId, out var pState))
         {
-            // Official Rule: First score entered on Score Pad must be at least 500 points
-            if (pState.TotalScore == 0 && potentialTurnScore < 500)
-            {
-                return false;
-            }
-
             state.CurrentTurnScore = potentialTurnScore;
             pState.TotalScore += state.CurrentTurnScore;
             pState.LastTurnScore = state.CurrentTurnScore;
@@ -158,12 +149,25 @@ public class FarkleService : BaseGameService<FarkleState>
         return true;
     }
 
+    internal static int? GetBankableScore(FarkleState state)
+    {
+        if (state.Phase != FarklePhase.Picking) return null;
+        var selected = state.Dice.Where(die => !die.IsHeld && die.IsReserved).Select(die => die.Value).ToList();
+        var scoring = CalculateDetailedScore(selected);
+        if (scoring.DiceUsed != selected.Count) return null;
+        var score = state.CurrentTurnScore + scoring.Score;
+        if (score == 0) return null;
+        // The first bank must meet the opening threshold.
+        if (state.PlayerStates.GetValueOrDefault(state.ActivePlayerId)?.TotalScore == 0 && score < 500) return null;
+        return score;
+    }
+
     private bool HandleToggleDie(FarkleState state, JsonElement? payload)
     {
         if (state.Phase != FarklePhase.Picking) return false;
-        if (payload == null || !payload.Value.TryGetProperty("index", out var indexProp)) return false;
-
-        int index = indexProp.GetInt32();
+        if (payload is not { ValueKind: JsonValueKind.Object } body ||
+            !body.TryGetProperty("index", out var indexProp) || indexProp.ValueKind != JsonValueKind.Number ||
+            !indexProp.TryGetInt32(out var index)) return false;
         if (index < 0 || index >= state.Dice.Count) return false;
 
         var die = state.Dice[index];
@@ -215,42 +219,70 @@ public class FarkleService : BaseGameService<FarkleState>
         var room = roomService.GetRoom(roomCode);
         if (room == null) return;
 
+        Room? historySnapshot = null;
         await room.StateLock.WaitAsync();
         try
         {
             if (room.State != GameState.Playing || !ReferenceEquals(room.GameData, scheduledState)
                 || scheduledState.Phase != FarklePhase.Farkled) return;
             AdvanceTurn(room, scheduledState);
+            RoomLifecyclePolicy.Normalize(room);
+            if (GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
             gameStateManager.MarkDirty(room.Code);
         }
         finally
         {
             room.StateLock.Release();
         }
+
+        // A farkle on the last player's final turn ends the game here, outside RoomService (#238).
+        if (historySnapshot != null) await roomService.RecordGameHistoryAsync(historySnapshot);
     }
 
     private void AdvanceTurn(Room room, FarkleState state)
     {
-        var playerIds = state.PlayerStates.Keys.ToList();
-        int currentIndex = playerIds.IndexOf(state.ActivePlayerId);
-        int nextIndex = (currentIndex + 1) % playerIds.Count;
-        
-        state.ActivePlayerId = playerIds[nextIndex];
-        
-        // Check for Game Over: if the next player is the one who triggered the final turn
-        if (state.PlayerStates[state.ActivePlayerId].IsFinalTurn)
+        // The roster keeps its seat order when a returning player's connection ID changes.
+        var playerIds = room.Players.Where(p => !p.IsScreen && state.PlayerStates.ContainsKey(p.ConnectionId))
+            .Select(p => p.ConnectionId).ToList();
+        if (playerIds.Count == 0) playerIds.AddRange(state.PlayerStates.Keys);
+        var currentIndex = playerIds.IndexOf(state.ActivePlayerId);
+        var connectedHands = room.Players.Where(p => !p.IsScreen && p.IsConnected)
+            .Select(p => p.ConnectionId).ToHashSet();
+        var hasConnectedSeat = playerIds.Any(connectedHands.Contains);
+
+        for (var offset = 1; offset <= playerIds.Count; offset++)
         {
-            state.Phase = FarklePhase.GameOver;
-            state.WinningPlayerId = state.PlayerStates.Values.OrderByDescending(p => p.TotalScore).First().PlayerId;
-            room.State = GameState.Finished;
-            _ = CalculateScores(room);
-        }
-        else
-        {
+            var nextId = playerIds[(currentIndex + offset) % playerIds.Count];
+            // The player who reached the target is the end marker even if they left.
+            if (state.PlayerStates[nextId].IsFinalTurn)
+            {
+                state.ActivePlayerId = nextId;
+                state.Phase = FarklePhase.GameOver;
+                state.WinningPlayerId = state.PlayerStates.Values.OrderByDescending(p => p.TotalScore).First().PlayerId;
+                room.State = GameState.Finished;
+                _ = CalculateScores(room);
+                return;
+            }
+            if (hasConnectedSeat && !connectedHands.Contains(nextId)) continue;
+
+            state.ActivePlayerId = nextId;
             state.CurrentTurnScore = 0;
             ResetDice(state);
             RollDice(state);
+            return;
         }
+    }
+
+    private bool SkipDisconnectedPlayer(Room room, FarkleState state, string connectionId)
+    {
+        if (state.Phase != FarklePhase.Picking) return false;
+        var caller = room.Players.Find(p => p.ConnectionId == connectionId && p.IsConnected);
+        if (caller == null || (!caller.IsScreen && !state.PlayerStates.ContainsKey(connectionId))) return false;
+        if (room.Players.Any(p => p.ConnectionId == state.ActivePlayerId && p.IsConnected && !p.IsScreen)) return false;
+        if (!room.Players.Any(p => p.IsConnected && !p.IsScreen && state.PlayerStates.ContainsKey(p.ConnectionId))) return false;
+
+        AdvanceTurn(room, state);
+        return true;
     }
 
     private void ResetDice(FarkleState state)
@@ -375,6 +407,10 @@ public class FarkleService : BaseGameService<FarkleState>
         if (state.ActivePlayerId == oldConnectionId)
         {
             state.ActivePlayerId = newConnectionId;
+        }
+        if (state.WinningPlayerId == oldConnectionId)
+        {
+            state.WinningPlayerId = newConnectionId;
         }
     }
 }

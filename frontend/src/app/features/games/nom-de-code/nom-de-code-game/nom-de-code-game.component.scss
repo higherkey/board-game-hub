@@ -1,4 +1,376 @@
-.nom-de-code-container {
-    height: 100%;
-    background: #1a202c;
+/* Nom de Code's own look: a midnight dossier, paper word cards, and bold red and blue for the two teams. */
+:host {
+  --ndc-surface: oklch(23% 0.03 260);
+  --ndc-panel: oklch(30% 0.035 260);
+  --ndc-ink: oklch(96% 0.01 260);
+  --ndc-muted: oklch(78% 0.02 260);
+  --ndc-paper: oklch(94% 0.025 85);
+  --ndc-paper-ink: oklch(25% 0.03 60);
+  --ndc-red: oklch(58% 0.2 27);
+  --ndc-red-soft: oklch(84% 0.08 27);
+  --ndc-blue: oklch(55% 0.17 255);
+  --ndc-blue-soft: oklch(84% 0.07 255);
+  --ndc-neutral: oklch(80% 0.04 80);
+  --ndc-neutral-soft: oklch(90% 0.03 80);
+  --ndc-assassin: oklch(18% 0.01 260);
+  --ndc-focus: oklch(85% 0.15 95);
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: auto;
+  background: var(--ndc-surface);
+  color: var(--ndc-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nom-de-code {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm, 0.5rem);
+  min-block-size: 100%;
+  padding: var(--space-sm, 0.5rem);
+  font-family: 'Outfit', sans-serif;
+
+  &.table-view { padding: var(--space-md, 1rem) var(--space-lg, 1.5rem); gap: var(--space-md, 1rem); }
+}
+
+[data-team='Red'] { --team: var(--ndc-red); --team-soft: var(--ndc-red-soft); }
+[data-team='Blue'] { --team: var(--ndc-blue); --team-soft: var(--ndc-blue-soft); }
+
+.hint {
+  margin: 0;
+  color: var(--ndc-muted);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ndc-focus); outline-offset: 2px; }
+
+.btn-primary, .btn-secondary, .btn-team {
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+.btn-primary {
+  border: none;
+  background: var(--ndc-focus);
+  color: oklch(22% 0.03 80);
+
+  &:disabled { opacity: 0.45; }
+}
+
+.btn-secondary {
+  border: 2px solid var(--ndc-muted);
+  background: transparent;
+  color: var(--ndc-ink);
+
+  &:disabled { opacity: 0.45; }
+}
+
+.btn-team {
+  inline-size: 100%;
+  border: 2px solid var(--team);
+  background: transparent;
+  color: var(--ndc-ink);
+}
+
+/* ---------- Setup ---------- */
+.setup {
+  display: grid;
+  gap: var(--space-md, 1rem);
+  inline-size: min(100%, 44rem);
+  margin-inline: auto;
+  padding-block: var(--space-md, 1rem);
+
+  .title { margin: 0; font-size: clamp(1.5rem, 4vw, 2.4rem); text-align: center; }
+}
+
+.team-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm, 0.5rem);
+}
+
+.team-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-sm, 0.5rem);
+  padding: var(--space-sm, 0.75rem);
+  border-block-start: 0.4rem solid var(--team);
+  border-radius: 0.75rem;
+  background: var(--ndc-panel);
+
+  &.is-mine { box-shadow: 0 0 0 2px var(--team); }
+
+  h3 { margin: 0; color: var(--team-soft); font-size: 1.2rem; }
+  ul { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-inline-size: 0;
+
+    &.is-me .name { font-weight: 800; }
+    &.empty { color: var(--ndc-muted); font-style: italic; }
+  }
+
+  .initial {
+    display: grid;
+    flex: none;
+    place-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: var(--team);
+    color: white;
+    font-weight: 800;
+  }
+
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .role-tag { flex: none; margin-inline-start: auto; color: var(--ndc-muted); font-size: 0.8rem; }
+}
+
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm, 0.5rem);
+}
+
+.setup-status { margin: 0; color: var(--ndc-muted); text-align: center; }
+
+/* ---------- Play ---------- */
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm, 0.5rem);
+}
+
+.score {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--ndc-panel);
+  border-inline-start: 0.35rem solid var(--team);
+  opacity: 0.75;
+
+  &.is-turn { opacity: 1; box-shadow: 0 0 0 2px var(--team); }
+  &.is-winner { opacity: 1; background: var(--team); }
+
+  .team-name { font-weight: 800; }
+  .count { font-variant-numeric: tabular-nums; }
+}
+
+.clue-bar {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.6rem;
+  border-radius: 0.75rem;
+  background: color-mix(in oklch, var(--team) 25%, var(--ndc-panel));
+  text-align: center;
+
+  p { margin: 0; }
+
+  .clue { display: flex; align-items: center; gap: 0.6rem; font-size: clamp(1.4rem, 4vw, 2.6rem); font-weight: 800; }
+  .clue-word { text-transform: uppercase; letter-spacing: 0.04em; }
+  .clue-number {
+    display: grid;
+    place-content: center;
+    min-inline-size: 1.6em;
+    block-size: 1.6em;
+    border-radius: 50%;
+    background: var(--team);
+    font-size: 0.8em;
+  }
+  .guesses, .clue-wait { color: var(--ndc-muted); }
+  .clue-error { color: var(--ndc-red-soft); font-size: 0.9rem; }
+}
+
+.clue-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  inline-size: 100%;
+
+  input, select {
+    min-block-size: 2.75rem;
+    border: 2px solid var(--team);
+    border-radius: 0.6rem;
+    background: var(--ndc-paper);
+    color: var(--ndc-paper-ink);
+    font: inherit;
+    font-size: 1.1rem;
+  }
+
+  input { flex: 1 1 10rem; min-inline-size: 0; padding-inline: 0.75rem; }
+  input::placeholder { color: oklch(50% 0.03 60); }
+  select { padding-inline: 0.5rem; }
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.5rem;
+  border-radius: 0.6rem;
+  background: oklch(45% 0.1 80);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(0.25rem, 1vw, 0.6rem);
+  inline-size: min(100%, 64rem);
+  margin-inline: auto;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  place-content: center;
+  aspect-ratio: 3 / 2;
+  min-inline-size: 0;
+  padding: 0.2rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--ndc-paper);
+  color: var(--ndc-paper-ink);
+  box-shadow: 0 0.15rem 0 oklch(0% 0 0 / 0.35);
+  transition: transform 120ms ease, background-color 200ms ease;
+
+  .word {
+    overflow: hidden;
+    font-size: clamp(0.62rem, 2.6vw, 1.6rem);
+    font-weight: 800;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .table-view & .word { font-size: clamp(0.8rem, 2.2vw, 2.2rem); }
+
+  .mark { position: absolute; inset-block-start: 0.1rem; inset-inline-end: 0.2rem; font-size: 0.9rem; }
+
+  .pointers {
+    position: absolute;
+    inset-block-end: 0.15rem;
+    inset-inline: 0.15rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.15rem;
+
+    span {
+      display: grid;
+      place-content: center;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      border-radius: 50%;
+      background: var(--ndc-focus);
+      color: oklch(22% 0.03 80);
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+  }
+
+  &:disabled { opacity: 1; }
+
+  /* The key, as a spymaster sees it: tinted cards and a coloured edge. */
+  .with-key &:not(.is-revealed) {
+    &[data-type='Red'] { background: var(--ndc-red-soft); border-color: var(--ndc-red); }
+    &[data-type='Blue'] { background: var(--ndc-blue-soft); border-color: var(--ndc-blue); }
+    &[data-type='Neutral'] { background: var(--ndc-neutral-soft); border-color: var(--ndc-neutral); }
+    &[data-type='Assassin'] { background: oklch(40% 0.01 260); border-color: var(--ndc-assassin); color: white; }
+  }
+
+  /* Revealed cards: solid colours anyone can read at a glance. */
+  &.is-revealed {
+    &[data-type='Red'] { background: var(--ndc-red); color: white; }
+    &[data-type='Blue'] { background: var(--ndc-blue); color: white; }
+    &[data-type='Neutral'] { background: var(--ndc-neutral); color: var(--ndc-paper-ink); }
+    &[data-type='Assassin'] { background: var(--ndc-assassin); color: white; border-color: var(--ndc-red); }
+  }
+
+  /* After the game, cards nobody guessed stay faded so the found ones stand out. */
+  [data-phase='GameOver'] &.is-revealed:not(.is-guessed) { opacity: 0.55; }
+
+  &.is-pointed { border-color: var(--ndc-focus); transform: translateY(-2px); box-shadow: 0 0 0 3px var(--ndc-focus); }
+  &.is-last.is-revealed { animation: flip 420ms ease; }
+
+  .can-guess &:not(.is-revealed):hover { transform: translateY(-2px); }
+}
+
+@keyframes flip {
+  0% { transform: rotateX(90deg); }
+  100% { transform: rotateX(0); }
+}
+
+.guess-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  .btn-primary { flex: 1 1 12rem; max-inline-size: 24rem; }
+}
+
+.spy-hint { font-style: italic; }
+
+.log {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  inline-size: min(100%, 64rem);
+  margin-inline: auto;
+  font-size: 0.85rem;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 0.25rem solid var(--team);
+  }
+
+  b { text-transform: uppercase; }
+}
+
+.log-guess {
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.3rem;
+  background: var(--ndc-panel);
+
+  &[data-type='Red'] { background: var(--ndc-red); }
+  &[data-type='Blue'] { background: var(--ndc-blue); }
+  &[data-type='Neutral'] { background: var(--ndc-neutral); color: var(--ndc-paper-ink); }
+  &[data-type='Assassin'] { background: var(--ndc-assassin); outline: 1px solid var(--ndc-red); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card.is-last.is-revealed { animation: none; }
 }

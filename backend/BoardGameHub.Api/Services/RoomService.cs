@@ -110,6 +110,10 @@ public class RoomService : IRoomService, IDisposable
         return _gameServices.FirstOrDefault(s => s.GameType == type) as T;
     }
 
+    /// <summary>The game service for a type, checking the room's StateLock on each state-changing call (#115).</summary>
+    private IGameService? GuardedGameService(GameType type) =>
+        _gameServices.FirstOrDefault(s => s.GameType == type) is { } service ? new LockGuardedGameService(service, _logger) : null;
+
 
 
     public bool IsAuthorizedHost(Room room, string connectionId, string? userId = null)
@@ -122,6 +126,20 @@ public class RoomService : IRoomService, IDisposable
             || room.HostScreenId == connectionId
             || (!string.IsNullOrEmpty(userId) && player.UserId == userId
                 && room.Players.Any(p => p.IsConnected && p.IsHost && p.UserId == userId));
+    }
+
+    /// <summary>
+    /// Play Again is the host's, with two exceptions so a finished table is never stuck: in Four in a Row
+    /// either seated player may ask for the rematch, and when no host is connected any connected member may.
+    /// </summary>
+    public bool CanPlayAgain(Room room, string connectionId, string? userId = null)
+    {
+        if (IsAuthorizedHost(room, connectionId, userId)) return true;
+        if (!IsRoomMember(room, connectionId)) return false;
+        if (room.GameType == GameType.FourInARow &&
+            room.Players.Any(p => p.ConnectionId == connectionId && !p.IsScreen)) return true;
+        return !room.Players.Any(p => p.IsConnected && (p.IsHost || p.ConnectionId == room.CreatorConnectionId ||
+            p.ConnectionId == room.HostPlayerId || p.ConnectionId == room.HostScreenId));
     }
 
     public bool IsRoomMember(Room room, string connectionId)
@@ -373,6 +391,7 @@ public class RoomService : IRoomService, IDisposable
                 
                 existingPlayer.ConnectionId = connectionId;
                 existingPlayer.IsConnected = true; // Mark as connected
+                existingPlayer.DisconnectedAt = null;
                 existingPlayer.Name = playerName; // Update name in case it changed
                 
                 if (cleanUserId != null) existingPlayer.UserId = cleanUserId;
@@ -509,6 +528,7 @@ public class RoomService : IRoomService, IDisposable
             foreach (var player in room.Players)
             {
                 player.IsConnected = false;
+                player.DisconnectedAt ??= DateTime.UtcNow;
             }
 
             if (_rooms.TryAdd(NormalizeCode(room.Code), room))
@@ -578,6 +598,7 @@ public class RoomService : IRoomService, IDisposable
                     {
                         // SOFT DELETE: Just mark as disconnected
                         player.IsConnected = false;
+                        player.DisconnectedAt = DateTime.UtcNow;
                     }
                     else
                     {
@@ -735,6 +756,9 @@ public class RoomService : IRoomService, IDisposable
             if (room.GameType == GameType.FourInARow && room.Players.Count(p => !p.IsScreen) != 2)
                 return null;
 
+            if (room.GameType == GameType.GreatMinds && !GreatMindsGameService.HasSupportedTeam(room))
+                return null;
+
             // A brand-new game from the lobby requires readiness or the host override (#66).
             if (room.State == GameState.Lobby && !room.CanStartNewGame())
             {
@@ -748,13 +772,16 @@ public class RoomService : IRoomService, IDisposable
 
             if (!nextRound)
             {
+                // A Four in a Row rematch keeps the finished match so the game can alternate the opener
+                // and carry the running wins; the game resets them itself when the seats change.
+                var rematch = playAgain && room.GameType == GameType.FourInARow;
                 room.Settings = settings ?? room.Settings;
                 room.RoundNumber = 0;
-                room.GameData = null;
+                if (!rematch) room.GameData = null;
                 room.StateHistory.Clear();
                 room.CurrentVote = null;
                 room.NextGameVotes.Clear();
-                foreach (var p in room.Players) p.Score = 0;
+                if (!rematch) foreach (var p in room.Players) p.Score = 0;
             }
 
             room.Settings.Clamp();
@@ -768,7 +795,7 @@ public class RoomService : IRoomService, IDisposable
             room.PlayerAnswers.Clear();
             room.RoundScores.Clear();
 
-            var service = _gameServices.FirstOrDefault(s => s.GameType == room.GameType);
+            var service = GuardedGameService(room.GameType);
             if (service != null)
             {
                 await service.StartRound(room, room.Settings);
@@ -871,6 +898,7 @@ public class RoomService : IRoomService, IDisposable
             _logger.LogWarning("Timeout waiting for StateLock in EndGame for room {Code}", code);
             return null;
         }
+        Room? historySnapshot = null;
         try
         {
             // Guard is evaluated under the lock to avoid a check-then-act race (#112).
@@ -883,8 +911,11 @@ public class RoomService : IRoomService, IDisposable
                     room.TimeRemainingWhenPaused = null;
                     room.RoundStartTime = null;
                     room.RoundEndTime = null; // Clear timer
+                    historySnapshot = GameHistorySnapshot.Capture(room);
                     break;
                 case GameState.Finished:
+                    if (GameHistorySnapshot.IsBetweenRounds(room))
+                        historySnapshot = GameHistorySnapshot.Capture(room);
                     room.GameType = GameType.None;
                     ResetToLobby(room);
                     break;
@@ -899,7 +930,27 @@ public class RoomService : IRoomService, IDisposable
 
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
+    }
+
+    /// <summary>
+    /// Saves one finished game to history (#238). Called after the room lock is released and the
+    /// update is queued, so the database never delays a finishing move. Failures are logged, never thrown.
+    /// </summary>
+    public async Task RecordGameHistoryAsync(Room finishedGame)
+    {
+        if (_scopeFactory == null || finishedGame.Players.Count == 0) return;
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var history = scope.ServiceProvider.GetService<IGameHistoryService>();
+            if (history != null) await history.RecordGameSession(finishedGame);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error recording game history for room {RoomCode}", finishedGame.Code);
+        }
     }
 
     /// <summary>
@@ -935,21 +986,25 @@ public class RoomService : IRoomService, IDisposable
 
         var action = new GameAction(actionType, payload);
         bool success;
+        Room? historySnapshot = null;
         await room.StateLock.WaitAsync();
         try
         {
             if (!IsRoomMember(room, connectionId)) return null;
-            var service = _gameServices.FirstOrDefault(s => s.GameType == room.GameType);
+            var service = GuardedGameService(room.GameType);
             if (service == null) return null;
             if (RoomLifecyclePolicy.Normalize(room)) _gameStateManager.MarkDirty(room.Code);
             var resultReview = room.GameType == GameType.Babble && actionType == "VALIDATE_WORD"
                 || room.GameType == GameType.Pictophone && actionType is "REVEAL_NEXT" or "STAR_PAGE";
             if (room.State != GameState.Playing && !(room.State == GameState.Finished && resultReview)) return null;
 
-            var snapshot = actionType != "SUBMIT_STROKE" ? CaptureUndoStateLocked(room) : null;
+            // Real-time games skip undo: a snapshot per stroke or control press is noise nobody can vote back.
+            var snapshot = actionType is not ("SUBMIT_STROKE" or "SUBMIT_DRAFT" or "TICK") && room.GameType != GameType.CauldronChaos ? CaptureUndoStateLocked(room) : null;
+            var wasGameOver = GameHistorySnapshot.IsGameOver(room);
             success = await service.HandleAction(room, action, connectionId);
             if (success && snapshot != null) room.StateHistory.Push(snapshot);
             success |= RoomLifecyclePolicy.Normalize(room);
+            if (success && !wasGameOver && GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
         }
         finally
         {
@@ -960,6 +1015,7 @@ public class RoomService : IRoomService, IDisposable
         // Game actions may change any Room field, so use a full diff.
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
     }
 
@@ -967,8 +1023,9 @@ public class RoomService : IRoomService, IDisposable
     {
         if (!_rooms.TryGetValue(NormalizeCode(code), out var room)) return null;
 
-        var service = _gameServices.FirstOrDefault(s => s.GameType == room.GameType);
+        var service = GuardedGameService(room.GameType);
         if (service == null) return null;
+        Room? historySnapshot = null;
         await room.StateLock.WaitAsync();
         try
         {
@@ -976,31 +1033,36 @@ public class RoomService : IRoomService, IDisposable
             if (room.State != GameState.Playing) return null;
             await service.EndRound(room);
             RoomLifecyclePolicy.Normalize(room);
+            if (GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
         }
         finally
         {
             room.StateLock.Release();
         }
-        
+
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
     }
 
-    public Room? SetGameType(string code, GameType gameType)
+    public async Task<Room?> SetGameType(string code, GameType gameType)
     {
         if (!Enum.IsDefined(gameType)) return null;
         if (!_rooms.TryGetValue(NormalizeCode(code), out var room)) return null;
         // Only allow changing game type in Lobby or Finished state?
         // if (room.State != GameState.Lobby && room.State != GameState.Finished) return null;
 
-        if (!room.StateLock.Wait(TimeSpan.FromSeconds(5)))
+        if (!await room.StateLock.WaitAsync(TimeSpan.FromSeconds(5)))
         {
             _logger.LogWarning("Timeout waiting for StateLock in SetGameType for room {Code}", code);
             return null;
         }
+        Room? historySnapshot = null;
         try
         {
+            if (GameHistorySnapshot.IsBetweenRounds(room))
+                historySnapshot = GameHistorySnapshot.Capture(room);
             room.GameType = gameType;
             if (room.State == GameState.Lobby)
             {
@@ -1020,6 +1082,7 @@ public class RoomService : IRoomService, IDisposable
         
         _gameStateManager.MarkDirty(room.Code);
         NotifyStatsChanged();
+        if (historySnapshot != null) await RecordGameHistoryAsync(historySnapshot);
         return room;
     }
 

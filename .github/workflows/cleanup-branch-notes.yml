@@ -22,6 +22,7 @@ jobs:
   cleanup:
     name: Prune Branch Notes
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/dev'
     steps:
       - name: Checkout repository

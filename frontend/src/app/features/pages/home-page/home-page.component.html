@@ -44,11 +44,6 @@
             </div>
         </div>
 
-        <p class="hero-beta-note mt-3 mb-0">
-            <i class="bi bi-stars me-1 text-pink" aria-hidden="true"></i>
-            Currently in Public Beta - Thanks for enjoying and helping grow the site!
-        </p>
-
         <div *ngIf="codeError" id="home-room-code-error" class="hero-code-error mt-2" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> {{ codeError }}
         </div>
@@ -59,6 +54,7 @@
 <section class="home-shelf" aria-labelledby="shelf-heading">
     <div class="home-shelf-head">
         <h2 class="home-section-title" id="shelf-heading">Take a game off the shelf</h2>
+        <a routerLink="/shelf" [queryParams]="{ list: 'kids' }" class="home-shelf-all home-shelf-kids">Games for little kids</a>
         <a routerLink="/shelf" class="home-shelf-all">See the whole shelf</a>
     </div>
     <div class="home-shelf-unit">
@@ -68,6 +64,7 @@
                     <a [routerLink]="['/shelf', slug(game.id)]" class="home-shelf-link" [attr.aria-label]="game.name + ', game details'">
                         <app-game-box [game]="game"></app-game-box>
                     </a>
+                    <app-status-badge class="home-shelf-status" [status]="game.status"></app-status-badge>
                 </li>
             }
         </ul>

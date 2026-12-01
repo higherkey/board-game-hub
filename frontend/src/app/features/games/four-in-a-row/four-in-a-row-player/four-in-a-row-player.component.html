@@ -1,2 +1,15 @@
-<p class="turn-hint">{{ canPlay ? 'Your turn. Choose a column to drop your disc.' : 'Watch the board while you wait for your turn.' }}</p>
-<app-four-in-a-row-board [room]="room" [interactive]="canPlay" (columnDrop)="columnDrop.emit($event)" />
+<p class="turn-hint" [class.is-turn]="canPlay" role="status">{{ hint }}</p>
+<app-four-in-a-row-board [room]="room" [interactive]="canPlay" [showControls]="isSeated" (columnDrop)="columnDrop.emit($event)" />
+
+<div class="hand-actions" *ngIf="isSeated && (isOver || absentOpponent)">
+    <!-- Either seated player can start the rematch; the other player opens it. -->
+    <button type="button" class="btn btn-primary fw-bold" *ngIf="isOver" [disabled]="rematchPending" (click)="playAgain.emit()">
+        Play again
+    </button>
+    <ng-container *ngIf="!isOver && absentOpponent">
+        <button type="button" class="btn btn-outline-primary fw-bold" *ngIf="claimWaitSeconds === 0; else wait" (click)="claimWin.emit()">
+            Claim the win
+        </button>
+        <ng-template #wait><span class="claim-wait">You can claim the win in {{ claimWaitSeconds }}s if {{ opponentName }} isn't back.</span></ng-template>
+    </ng-container>
+</div>

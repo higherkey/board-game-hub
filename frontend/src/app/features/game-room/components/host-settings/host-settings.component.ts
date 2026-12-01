@@ -6,8 +6,15 @@ import { LoggerService } from '../../../../core/services/logger.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GameSettings, SignalRService, Player, RoomResultPhase, getRoomResultPhase } from '../../../../services/signalr.service';
-import { GameDataService, GameDefinition } from '../../../../services/game-data.service';
+import { GameDataService, GameDefinition, TimerType } from '../../../../services/game-data.service';
 import { GameComboboxComponent } from '../game-combobox/game-combobox.component';
+
+/** Host-adjustable counts, with the same units the games use. */
+const ROUND_SETTINGS: Readonly<Record<string, string>> = {
+  Babble: 'Rounds', Scatterbrain: 'Rounds', OneAndOnly: 'Cards', Deepfake: 'Rounds',
+  Poppycock: 'Rounds', Symbology: 'Rounds', UniversalTranslator: 'Rounds',
+  BreakingNews: 'Stories', HotPotato: 'Potatoes'
+};
 
 @Component({
   selector: 'app-host-settings',
@@ -251,6 +258,27 @@ export class HostSettingsComponent implements OnChanges, OnInit {
     return playersOnly.length > 0 && playersOnly.every(p => p.isReady);
   }
 
+  /** Why a new game cannot start with the Hands in the room, or null when it can. Next rounds are never blocked. */
+  get startBlocker(): string | null {
+    const game = this.selectedGame;
+    if (this.isIntermission || !game?.minPlayers) return null;
+    const hands = this.players.filter(p => !p.isScreen && (game.id !== 'GreatMinds' || p.isConnected !== false)).length;
+    const atLeast = game.maxPlayers === game.minPlayers ? '' : 'at least ';
+    if (hands < game.minPlayers) return `${game.name} needs ${atLeast}${game.minPlayers} ${game.minPlayers === 1 ? 'player' : 'players'}. ${hands} ${hands === 1 ? 'has' : 'have'} joined.`;
+    if (game.maxPlayers && hands > game.maxPlayers) return `${game.name} takes at most ${game.maxPlayers} players. ${hands} have joined.`;
+    return null;
+  }
+
+  /** Some games set their own win conditions and have no host-configured round count. */
+  get roundsLabel(): string | undefined {
+    return Object.hasOwn(ROUND_SETTINGS, this.selectedGameType) ? ROUND_SETTINGS[this.selectedGameType] : undefined;
+  }
+
+  get usesTimer(): boolean {
+    const timer = this.selectedGame?.timerType;
+    return timer === TimerType.Required || timer === TimerType.Optional;
+  }
+
   get isGameOver(): boolean {
     return getRoomResultPhase(this) === 'GameOver';
   }
@@ -273,7 +301,10 @@ export class HostSettingsComponent implements OnChanges, OnInit {
 
     // Starting a new game requires readiness or the host override; next rounds are not gated.
     if (!this.isIntermission && !this.canStartNewGame) {
-      this.toastService.showWarning('Waiting for players to ready up. Use "Force Room Ready" on the Table to start anyway.');
+      // Point to the button this device actually shows: the Table can force the room ready, a phone readies itself.
+      this.toastService.showWarning(this.isScreen
+        ? 'Waiting for players to ready up. Tap "Force Room Ready" to start anyway.'
+        : 'Waiting for players to ready up. Tap "Set Personal Ready" when you are set.');
       return;
     }
 

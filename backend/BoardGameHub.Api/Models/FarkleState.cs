@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using BoardGameHub.Api.Services.Games;
 
 namespace BoardGameHub.Api.Models;
 
@@ -43,4 +44,6 @@ public class FarkleState
     public Dictionary<string, FarklePlayerState> PlayerStates { get; set; } = new();
 
     public string? WinningPlayerId { get; set; }
+
+    public int? BankableScore => FarkleService.GetBankableScore(this);
 }

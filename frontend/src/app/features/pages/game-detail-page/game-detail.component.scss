@@ -12,21 +12,6 @@
     p { margin: 0; }
 }
 
-.gd-crumbs {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    font-weight: 700;
-    color: var(--text-secondary);
-
-    a {
-        display: inline-flex;
-        align-items: center;
-        min-block-size: 44px;
-        color: var(--primary);
-    }
-}
-
 /* ---------- Hero ---------- */
 .gd-hero {
     display: grid;
@@ -48,14 +33,11 @@
 }
 
 @media (max-width: 768px) {
-    .gd-status,
-    .gd-title {
+    .gd-heading {
         grid-column: 2;
+        grid-row: 1;
+        align-self: center;
     }
-
-    .gd-status { grid-row: 1; justify-self: start; align-self: end; }
-    .gd-title { grid-row: 2; align-self: start; font-size: clamp(2rem, 9vw, 2.75rem); }
-    .gd-box { grid-row: 1 / span 2; }
 
     .gd-desc,
     .gd-facts,
@@ -76,18 +58,11 @@
     @media (max-width: 768px) { display: contents; }
 }
 
-.gd-status {
-    padding: 0.2rem 0.6rem;
-    border: 2px solid var(--text-secondary);
-    border-radius: var(--radius-sm);
-    font-family: 'Outfit', sans-serif;
-    font-weight: 700;
-    color: var(--text-secondary);
-
-    &.is-playable {
-        border-color: color-mix(in oklch, var(--accent-dark), black 18%);
-        color: color-mix(in oklch, var(--accent-dark), black 18%);
-    }
+.gd-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
 }
 
 .gd-title {
@@ -99,6 +74,9 @@
     letter-spacing: -0.03em;
     text-transform: uppercase;
     color: var(--primary);
+    overflow-wrap: anywhere;
+
+    @media (max-width: 768px) { font-size: clamp(1.75rem, 7.5vw, 2.75rem); }
 }
 
 .gd-desc {
@@ -326,6 +304,8 @@
 
     .gd-shelf-link { margin-inline-start: auto; }
 }
+
+.gd-similar-status { margin-block-start: var(--space-md); }
 
 .gd-similar {
     display: grid;

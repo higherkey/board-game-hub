@@ -1,54 +1,125 @@
-.font-serif {
-    font-family: 'Merriweather', serif;
+@use '../poppycock-theme' as poppy;
+
+:host { @include poppy.theme; }
+
+.poppy-board {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-lg, 1.5rem);
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding: var(--space-lg, 1.5rem);
+  text-align: center;
 }
 
-.tracking-wider {
-    letter-spacing: 0.1em;
+.poppy-entry { display: grid; gap: var(--space-xs, 0.25rem); }
+.poppy-kind { @include poppy.label; font-size: 1rem; }
+.poppy-word { @include poppy.headword; font-size: clamp(2.5rem, 8cqi, 5.5rem); }
+.poppy-question { margin: 0; font-size: clamp(1.1rem, 2.5cqi, 1.6rem); color: var(--game-muted); font-style: italic; }
+.poppy-lead { margin: 0; max-inline-size: 44rem; font-size: clamp(1.1rem, 2.4cqi, 1.5rem); }
+.poppy-note { margin: 0; color: var(--game-muted); }
+
+.poppy-callout {
+  margin: 0;
+  padding: var(--space-sm, 0.5rem) var(--space-lg, 1.5rem);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--game-accent);
+  color: white;
+  font-weight: 700;
+  font-size: 1.2rem;
+  animation: poppy-rise 300ms ease-out;
+}
+.poppy-callout--gold { background: var(--game-gold); color: var(--game-ink); }
+
+.poppy-seats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm, 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.hover-effect {
-    transition: transform 0.2s;
+.poppy-seat {
+  @include poppy.card;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  font-weight: 600;
+  &.is-done { border-color: var(--game-true); }
+  &.is-away { opacity: 0.5; }
+}
+.poppy-seat-mark { color: var(--game-muted); }
+.poppy-seat.is-done .poppy-seat-mark { color: var(--game-true); }
+
+.poppy-options, .poppy-fakes {
+  display: grid;
+  gap: var(--space-sm, 0.5rem);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.rules-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 1000;
-    
+.poppy-option {
+  @include poppy.card;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md, 1rem);
+  padding: var(--space-md, 1rem);
+  text-align: start;
+  font-size: clamp(1.1rem, 2.4cqi, 1.6rem);
+  animation: poppy-rise 300ms ease-out both;
 }
 
-.reveal-anim {
-    animation: revealSlide 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+.poppy-letter {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.4em;
+  block-size: 2.4em;
+  border-radius: 50%;
+  background: var(--game-accent);
+  color: white;
+  font-weight: 800;
 }
 
-@keyframes revealSlide {
-    0% {
-        transform: translateY(30px);
-        opacity: 0;
-    }
+.poppy-truth, .poppy-fake {
+  @include poppy.card;
+  position: relative;
+  display: grid;
+  gap: var(--space-xs, 0.25rem);
+  justify-items: start;
+  inline-size: 100%;
+  padding: var(--space-md, 1rem) var(--space-lg, 1.5rem);
+  text-align: start;
+}
+.poppy-truth { border: 3px solid var(--game-true); }
+.poppy-truth-text { @include poppy.headword; font-size: clamp(1.4rem, 3.5cqi, 2.2rem); }
+.poppy-fake-text { margin: 0; font-size: clamp(1.05rem, 2.2cqi, 1.4rem); }
 
-    100% {
-        transform: translateY(0);
-        opacity: 1;
-    }
+.poppy-stamp--true { @include poppy.stamp(var(--game-true)); animation: poppy-stamp-in 400ms ease-out both; }
+.poppy-stamp--fake { @include poppy.stamp(var(--game-stamp)); animation: poppy-stamp-in 400ms ease-out both; }
+
+.poppy-points {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm, 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { @include poppy.card; display: flex; gap: 0.6rem; padding: 0.4rem 0.9rem; }
+  strong { color: var(--game-true); }
 }
 
-.reveal-stagger {
-    animation: revealSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+.poppy-btn { @include poppy.button; }
+.poppy-btn--quiet { background: transparent; color: var(--game-accent); border: 2px solid var(--game-accent); }
 
-.delay-1 {
-    animation-delay: 0.2s;
-}
-
-.delay-2 {
-    animation-delay: 0.4s;
-}
-
-.delay-3 {
-    animation-delay: 0.6s;
+@media (prefers-reduced-motion: reduce) {
+  .poppy-callout, .poppy-option, .poppy-stamp--true, .poppy-stamp--fake { animation: none; }
 }

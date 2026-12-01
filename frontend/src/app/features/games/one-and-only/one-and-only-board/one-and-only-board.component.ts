@@ -1,61 +1,69 @@
-import { Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { Room } from '../../../../services/signalr.service';
+import {
+  OneAndOnlyClue, OneAndOnlyState, clueGivers, isConnectedHand, isLastCard, isShown, nameOf, rating, resultHeadline, shownClues
+} from '../one-and-only.models';
 
+/** One & Only on the TV. Everyone can see it, the guesser included, so it never shows the word until the reveal. */
 @Component({
-    selector: 'app-one-and-only-board',
-    standalone: true,
-    imports: [CommonModule],
-    templateUrl: './one-and-only-board.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./one-and-only-board.component.scss']
+  selector: 'app-one-and-only-board',
+  standalone: true,
+  templateUrl: './one-and-only-board.component.html',
+  styleUrls: ['../one-and-only.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
-export class OneAndOnlyBoardComponent implements OnChanges {
-    @Input() room: any;
+export class OneAndOnlyBoardComponent {
+  @Input() room!: Room;
+  @Output() action = new EventEmitter<{ type: string; payload?: Record<string, unknown> }>();
 
-    gameData: any;
+  protected readonly isShown = isShown;
+  protected readonly resultHeadline = resultHeadline;
+  protected readonly rating = rating;
 
-    ngOnChanges(changes: SimpleChanges): void {
-        if (changes['room']) {
-            this.gameData = this.room?.gameData;
-        }
-    }
+  get state(): OneAndOnlyState | null {
+    return (this.room?.gameData as OneAndOnlyState) ?? null;
+  }
 
-    getGuesserName(): string {
-        const id = this.gameData?.guesserId;
-        const p = this.room?.players?.find((x: any) => x.connectionId === id);
-        return p ? p.name : 'Unknown';
-    }
+  get guesserName(): string {
+    return this.name(this.state?.guesserId ?? '');
+  }
 
-    getClueCount(): number {
-        return this.gameData?.clues ? Object.keys(this.gameData.clues).length : 0;
-    }
+  get writers(): { id: string; name: string; done: boolean; away: boolean }[] {
+    const state = this.state;
+    return clueGivers(state).map(id => ({
+      id,
+      name: this.name(id),
+      done: !!state?.clues.some(c => c.playerId === id),
+      away: !isConnectedHand(this.room, id)
+    }));
+  }
 
-    getNonGuesserCount(): number {
-        return (this.room?.players?.length || 1) - 1;
-    }
+  get shown(): OneAndOnlyClue[] {
+    return shownClues(this.state);
+  }
 
-    getValidClues(): { player: string, value: string }[] {
-        if (!this.gameData?.clues) return [];
-        const invalid = this.gameData.invalidClues || [];
-        const result: { player: string, value: string }[] = [];
+  get crossedOut(): number {
+    return (this.state?.clues.length ?? 0) - this.shown.length;
+  }
 
-        const clueEntries = Object.entries(this.gameData.clues); // ID -> Clue
+  get guesserAway(): boolean {
+    const state = this.state;
+    return !!state && !isConnectedHand(this.room, state.guesserId);
+  }
 
-        clueEntries.forEach(([id, val]) => {
-            if (!invalid.includes(val)) {
-                const p = this.room.players.find((x: any) => x.connectionId === id);
-                result.push({ player: p?.name || '?', value: val as string });
-            }
-        });
-        return result;
-    }
+  get lastCard(): boolean {
+    return isLastCard(this.state);
+  }
 
-    getInvalidClues(): string[] {
-        // Just return the unique invalid clues directly for display
-        return this.gameData?.invalidClues || [];
-    }
+  name(id: string): string {
+    return nameOf(this.state, this.room, id);
+  }
 
-    isBase64(str: string): boolean {
-        return str.startsWith('data:image');
-    }
+  next(): void {
+    this.action.emit({ type: 'NEXT_WORD', payload: { turn: this.state?.turn } });
+  }
+
+  skip(): void {
+    this.action.emit({ type: 'SKIP_WORD', payload: { turn: this.state?.turn } });
+  }
 }
