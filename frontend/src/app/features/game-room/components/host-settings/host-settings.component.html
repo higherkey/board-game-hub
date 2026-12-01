@@ -29,13 +29,17 @@
         <!-- Next round / play again: only between rounds; a round in progress has nothing to start. -->
         <div *ngIf="isIntermission" class="compact-item">
             <button type="button" class="btn fw-bold compact-start" (click)="startGame($event)" [disabled]="selectedGameType === 'None'"
-                [ngClass]="legacyFinish ? 'btn-danger' : 'btn-primary'">
+                [ngClass]="'btn-primary'">
                 <i class="bi" [class.bi-fast-forward-fill]="!legacyFinish"
-                    [class.bi-flag-fill]="legacyFinish"></i>
+                    [class.bi-house-door-fill]="legacyFinish" aria-hidden="true"></i>
                 {{ startLabel }}
             </button>
         </div>
-        <button type="button" class="btn btn-outline-danger fw-bold compact-end" (click)="emitEndGame($event)">END GAME</button>
+        <button type="button" class="btn fw-bold compact-end" [ngClass]="isIntermission ? 'btn-outline-primary' : 'btn-outline-danger'"
+            (click)="emitEndGame($event)">
+            <i class="bi" [class.bi-house-door-fill]="isIntermission" [class.bi-stop-circle-fill]="!isIntermission" aria-hidden="true"></i>
+            {{ endLabel }}
+        </button>
     </div>
 
     <!-- FULL MODE: Large 3-Column Grid -->
@@ -221,9 +225,9 @@
                 {{ startLabel }}
             </button>
             <output *ngIf="startBlocker" id="start-blocker" class="start-blocker">{{ startBlocker }}</output>
-            <button *ngIf="isGameOver || (resultPhase == null && isIntermission)" type="button" class="btn btn-outline-danger w-100 fw-bold py-2"
+            <button *ngIf="isGameOver || (resultPhase == null && isIntermission && !legacyFinish)" type="button" class="btn btn-outline-primary w-100 fw-bold py-2"
                 (click)="emitExitGame($event)">
-                <i class="bi bi-stop-circle-fill me-1"></i> END SESSION
+                <i class="bi bi-house-door-fill me-1" aria-hidden="true"></i> BACK TO LOBBY
             </button>
         </div>
     </ng-container>

@@ -300,7 +300,12 @@ export class HostSettingsComponent implements OnChanges, OnInit {
   }
 
   get startLabel(): string {
-    return this.isGameOver ? 'PLAY AGAIN' : this.legacyFinish ? 'FINISH GAME' : this.isIntermission ? 'NEXT ROUND' : 'START GAME';
+    return this.isGameOver ? 'PLAY AGAIN' : this.legacyFinish ? 'BACK TO LOBBY' : this.isIntermission ? 'NEXT ROUND' : 'START GAME';
+  }
+
+  /** Mid-round the button ends the game and shows final scores; between rounds and after the game it goes back to the lobby. */
+  get endLabel(): string {
+    return this.isIntermission ? 'BACK TO LOBBY' : 'END GAME';
   }
 
   startGame(event?: MouseEvent) {

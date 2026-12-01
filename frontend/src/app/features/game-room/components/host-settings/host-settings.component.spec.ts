@@ -136,7 +136,10 @@ describe('HostSettingsComponent', () => {
                 button.click();
                 expect(resultPhase === 'GameOver' ? component.playAgain.emit : component.nextRound.emit).toHaveBeenCalledWith(component.settings);
                 expect(component.endGame.emit).not.toHaveBeenCalled();
-                if (resultPhase === 'GameOver') expect(fixture.nativeElement.textContent).toContain(compactMode ? 'END GAME' : 'END SESSION');
+                if (resultPhase === 'GameOver') {
+                    expect(fixture.nativeElement.textContent).toContain('BACK TO LOBBY');
+                    expect(fixture.nativeElement.textContent).not.toContain('END GAME');
+                }
             });
         }
     }
@@ -150,6 +153,7 @@ describe('HostSettingsComponent', () => {
             spyOn(component.endGame, 'emit');
             component.confirmStart();
             expect(component.endGame.emit).toHaveBeenCalled();
+            expect(component.startLabel).toBe('BACK TO LOBBY');
         });
     }
 
@@ -176,14 +180,15 @@ describe('HostSettingsComponent', () => {
         expect(component.exitGame.emit).not.toHaveBeenCalled();
     });
 
-    it('between rounds compact END GAME returns the room to the lobby', () => {
+    it('between rounds compact BACK TO LOBBY returns the room to the lobby', () => {
         component.compactMode = true;
         component.isIntermission = true;
         component.resultPhase = 'RoundResults';
         spyOn(component.endGame, 'emit');
         spyOn(component.exitGame, 'emit');
         fixture.detectChanges();
-        buttonByText('END GAME')!.click();
+        expect(buttonByText('END GAME')).toBeUndefined();
+        buttonByText('BACK TO LOBBY')!.click();
         expect(component.exitGame.emit).toHaveBeenCalled();
         expect(component.endGame.emit).not.toHaveBeenCalled();
     });
