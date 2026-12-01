@@ -4,7 +4,10 @@
   --st-counter-edge: oklch(84% 0.05 65);
   --st-wood: oklch(45% 0.07 55);
   --st-ink: oklch(26% 0.03 40);
-  --st-muted: oklch(44% 0.03 50);
+  --st-muted: oklch(41% 0.03 50);
+  /* Green and red as text need to be darker than as fills to meet APCA Lc 75 on the counter. */
+  --st-green-text: oklch(39% 0.12 150);
+  --st-red-text: oklch(39% 0.17 27);
   --st-card: oklch(99% 0.006 85);
   --st-red: oklch(55% 0.19 27);
   --st-red-ink: oklch(99% 0.01 27);
@@ -227,7 +230,7 @@ h2, h3, p, ul, ol { margin: 0; }
 }
 
 .seat-status { font-size: 0.8rem; font-weight: 600; color: var(--st-muted); }
-.picked .seat-status { color: var(--st-green); }
+.picked .seat-status { color: var(--st-green-text); }
 .seat-score { min-inline-size: 2ch; font-size: 1.2rem; text-align: end; }
 
 .plate-dishes {
@@ -248,7 +251,8 @@ h2, h3, p, ul, ol { margin: 0; }
 
     b { font-size: 0.9rem; }
     &.new { animation: st-arrive 420ms ease-out; box-shadow: 0 0 0 2px var(--st-red); }
-    &.empty { background: none; color: var(--st-muted); font-size: 0.9rem; font-style: italic; }
+    /* Empty reads as empty through italics, in full ink so it stays legible on the coloured plate. */
+    &.empty { background: none; color: var(--st-ink); font-size: 0.9rem; font-style: italic; }
   }
 
   .table-view & li { font-size: 1.6rem; padding: 0.25rem 0.7rem; }
@@ -344,7 +348,7 @@ h2, h3, p, ul, ol { margin: 0; }
 .rank-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .rank-name small { font-weight: 500; color: var(--st-muted); }
 .rank-pudding { font-size: 0.9rem; white-space: nowrap; }
-.rank-pudding .minus { color: var(--st-red); }
+.rank-pudding .minus { color: var(--st-red-text); }
 .rank-score { font-size: 1.5rem; font-weight: 800; text-align: end; }
 
 @keyframes st-arrive {

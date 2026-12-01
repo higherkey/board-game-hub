@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { map } from 'rxjs';
 import { GameDataService, GameDefinition } from '../../../services/game-data.service';
-import { GameBoxComponent, playerRange } from '../../../shared/components/game-box/game-box.component';
+import { GameBoxComponent, gameBoxTheme, playerRange } from '../../../shared/components/game-box/game-box.component';
 import { findGameBySlug, gameSlug } from '../../../shared/game-slug';
 import { GAME_GUIDES, GENERIC_GUIDE } from './game-guides';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
@@ -33,6 +33,12 @@ export class GameDetailComponent {
         const games = this.games();
         if (!games) return undefined;
         return findGameBySlug(games, this.param()) ?? null;
+    });
+
+    /** The game's own box colours, so each game's page looks like its game rather than every other page. */
+    protected readonly themeClass = computed(() => {
+        const game = this.game();
+        return game ? `gd--t${gameBoxTheme(game.id)}` : '';
     });
 
     protected readonly guide = computed(() => {

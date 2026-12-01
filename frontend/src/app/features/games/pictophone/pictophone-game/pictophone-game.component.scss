@@ -26,7 +26,7 @@
     margin: 0;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--text-secondary);
 }
 
 .table-title {
@@ -97,11 +97,20 @@
     margin: 0;
     font-weight: 700;
 
-    .bi { color: #e0a800; }
+    .bi { color: oklch(62% 0.14 75); }
 }
 
 .table-favourite-text {
     margin: 0;
     font-weight: 900;
     font-size: clamp(1.5rem, 4vw, 3rem);
+}
+
+/* Bitwright Webcore: honour reduced motion everywhere in this view. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
 }

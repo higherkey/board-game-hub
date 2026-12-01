@@ -73,6 +73,9 @@ jobs:
       - name: Verify catalogue exporter failure handling
         run: node --test ../scripts/catalogue-export.test.cjs
 
+      - name: Audit game styles (contrast and Bitwright Webcore rules)
+        run: node scripts/game-style-audit.mjs --strict
+
       - name: Build Application
         env:
           TARGET_BRANCH: ${{ github.event_name == 'pull_request' && 'dev' || github.ref_name }}

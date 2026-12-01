@@ -52,7 +52,7 @@
 .start-btn {
     padding: var(--space-sm) var(--space-lg);
     border-color: transparent;
-    background: var(--accent);
+    background: var(--accent-dark);
     color: var(--text-on-primary);
     font-size: 1.2rem;
     font-weight: 700;
@@ -158,7 +158,8 @@ button.ctl { cursor: pointer; &:active { transform: scale(0.96); } }
     font: inherit;
     font-weight: 800;
     cursor: pointer;
-    &.is-on { border-color: var(--cc-color, var(--accent)); background: var(--cc-color, var(--accent)); color: oklch(20% 0 0); }
+    /* Ingredient colours are mid-tones no text colour reads well on: fill navy, keep the colour as a thick border. */
+    &.is-on { border: 4px solid var(--cc-color, var(--accent)); background: var(--text-primary); color: var(--bg-surface); }
 }
 
 /* Game over */

@@ -1,4 +1,7 @@
+@use '../../../../styles/game-themes' as gt;
+
 /* A game's page: its box beside the essentials, then how it plays, scoring and similar games. */
+@include gt.theme-classes('gd--t');
 .gd {
     display: flex;
     flex-direction: column;
@@ -193,45 +196,63 @@
 }
 
 .gd-steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    max-inline-size: 60rem;
     margin: 0;
     padding: 0;
     list-style: none;
-
-    @media (max-width: 992px) { grid-template-columns: minmax(0, 1fr); }
 }
 
+/*
+ * Each step is a tinted block on a rail of the game's colour (--gb-* from the game's box theme).
+ * Contrast, checked for all eight themes: edge on tint >= APCA Lc 81, white on colour >= Lc 79.
+ */
 .gd-step {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
-    font-weight: 600;
+    gap: var(--space-xs);
+    padding: var(--space-md) var(--space-lg);
+    border-inline-start: 6px solid var(--gb-color, var(--primary));
+    border-radius: 8px;
+    background: var(--gb-tint, var(--bg-surface-2));
     line-height: 1.55;
-    color: var(--text-secondary);
+
+    p {
+        max-inline-size: 65ch;
+        color: var(--gb-edge, var(--text-primary));
+        font-weight: 500;
+    }
 }
 
-/* Same numbered tiles as Home and About. */
-.gd-num {
-    display: grid;
+.gd-step-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.gd-step-num {
+    display: inline-grid;
+    flex: none;
     place-items: center;
-    inline-size: 2.75rem;
-    block-size: 3rem;
-    margin-block-end: var(--space-xs);
-    border: 2px solid var(--primary);
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    color: var(--primary);
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: 8px;
+    background: var(--gb-color, var(--primary));
+    color: #fff;
     font-family: 'Outfit', sans-serif;
     font-size: 1.5rem;
     font-weight: 700;
-    box-shadow: 3px 3px 0 var(--primary);
+    line-height: 1;
 }
 
-.gd-step:first-child .gd-num {
-    background: var(--contrast-pink);
-    color: var(--bg-surface);
+.gd-step-title {
+    margin: 0;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--gb-edge, var(--primary));
 }
 
 .gd-split {

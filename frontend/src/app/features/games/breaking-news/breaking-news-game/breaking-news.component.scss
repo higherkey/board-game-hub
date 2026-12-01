@@ -3,10 +3,10 @@
   --news-surface: oklch(22% 0.03 260);
   --news-panel: oklch(29% 0.04 260);
   --news-ink: oklch(96% 0.01 260);
-  --news-muted: oklch(75% 0.03 260);
+  --news-muted: oklch(87% 0.03 260);
   --news-red: oklch(58% 0.22 27);
-  --news-gold: oklch(85% 0.15 85);
-  --news-blue: oklch(62% 0.16 250);
+  --news-gold: oklch(87% 0.14 85);
+  --news-blue: oklch(54% 0.16 250);
   display: block;
   block-size: 100%;
   min-block-size: 0;
@@ -152,7 +152,7 @@ button {
 
   mark { padding: 0 0.2em; border-radius: 0.25em; background: var(--news-gold); color: var(--news-surface); }
   mark.mine { outline: 0.15rem dashed var(--news-ink); }
-  .bulletin-tag { margin-inline-end: 0.4em; color: var(--news-red); font-weight: 800; }
+  .bulletin-tag { margin-inline-end: 0.4em; color: oklch(90% 0.08 27); font-weight: 800; }
 }
 
 .controls { display: flex; flex-direction: column; gap: var(--space-sm, 0.5rem); }

@@ -1,4 +1,4 @@
-<div class="gd">
+<div [class]="'gd ' + themeClass()">
     @if (game(); as g) {
         <section class="gd-hero" aria-labelledby="gd-title">
             <app-game-box class="gd-box" [game]="g"></app-game-box>
@@ -45,11 +45,14 @@
 
         <section class="gd-section" aria-labelledby="gd-steps">
             <h2 class="gd-h2" id="gd-steps">{{ guide().stepsTitle }}</h2>
+            <!-- A path down the game's own colour; each number sits on the same line as its step. -->
             <ol class="gd-steps">
                 @for (step of guide().steps; track step.title; let i = $index) {
                     <li class="gd-step">
-                        <span class="gd-num" aria-hidden="true">{{ i + 1 }}</span>
-                        <h3 class="gd-h3">{{ step.title }}</h3>
+                        <div class="gd-step-head">
+                            <span class="gd-step-num" aria-hidden="true">{{ i + 1 }}</span>
+                            <h3 class="gd-step-title">{{ step.title }}</h3>
+                        </div>
                         <p>{{ step.body }}</p>
                     </li>
                 }
