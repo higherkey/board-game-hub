@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SignalRService } from './signalr.service';
+import { RESYNC_AFTER_MS, STALE_AFTER_MS, SignalRService, nextRetryDelay } from './signalr.service';
 import { HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { AuthService } from './auth.service';
 import { ToastService } from '../shared/services/toast.service';
@@ -512,6 +512,101 @@ describe('SignalRService', () => {
       mockHubConnection.state = HubConnectionState.Connected;
       await service.renamePlayer('NewPlayerName');
       expect(mockHubConnection.invoke).toHaveBeenCalledWith('RenamePlayer', 'NewPlayerName');
+    });
+  });
+
+  describe('staying connected', () => {
+    const room = { code: 'ROOM', players: [], gameType: 'OneAndOnly' };
+
+    async function joinRoom() {
+      mockHubConnection.state = HubConnectionState.Connected;
+      mockHubConnection.invoke.withArgs('JoinRoom', 'ROOM', 'Ann', 'guest-uuid', false, jasmine.anything()).and.resolveTo(room);
+      mockHubConnection.invoke.withArgs('JoinRoom', 'ROOM', 'Ann', 'guest-uuid', false, null).and.resolveTo(room);
+      await service.joinRoom('ROOM', 'Ann');
+      mockHubConnection.invoke.calls.reset();
+      mockHubConnection.start.calls.reset();
+    }
+
+    const joinCalls = () => mockHubConnection.invoke.calls.all().filter((c: any) => c.args[0] === 'JoinRoom').length;
+
+    function awayFor(ms: number) {
+      const now = Date.now();
+      (service as any).hiddenAt = now - ms;
+    }
+
+    it('keeps retrying forever, backing off to 15 seconds', () => {
+      expect([0, 1, 2, 3, 4].map(n => nextRetryDelay({ previousRetryCount: n }))).toEqual([0, 1000, 2000, 5000, 10000]);
+      expect(nextRetryDelay({ previousRetryCount: 5 })).toBe(15000);
+      expect(nextRetryDelay({ previousRetryCount: 500 })).toBe(15000);
+    });
+
+    it('restarts and takes the seat back when the connection closes in a room', async () => {
+      await joinRoom();
+      mockHubConnection.state = HubConnectionState.Disconnected;
+      mockHubConnection.start.and.callFake(async () => { mockHubConnection.state = HubConnectionState.Connected; });
+
+      const onclose = mockHubConnection.onclose.calls.argsFor(0)[0];
+      onclose(new Error('Server timeout'));
+      await (service as any).recovering;
+
+      expect(mockHubConnection.start).toHaveBeenCalledTimes(1);
+      expect(joinCalls()).toBe(1);
+      expect(service.connectionStatus$.value).toBe('Connected');
+    });
+
+    it('replaces a connection that may have gone stale while the page was hidden', async () => {
+      await joinRoom();
+      mockHubConnection.stop.and.callFake(async () => { mockHubConnection.state = HubConnectionState.Disconnected; });
+      mockHubConnection.start.and.callFake(async () => { mockHubConnection.state = HubConnectionState.Connected; });
+
+      awayFor(STALE_AFTER_MS + 1000);
+      await service.resumeConnection();
+
+      expect(mockHubConnection.stop).toHaveBeenCalled();
+      expect(mockHubConnection.start).toHaveBeenCalledTimes(1);
+      expect(joinCalls()).toBe(1);
+    });
+
+    it('only re-syncs the room after a short absence', async () => {
+      await joinRoom();
+      awayFor(RESYNC_AFTER_MS + 1000);
+      await service.resumeConnection();
+
+      expect(mockHubConnection.stop).not.toHaveBeenCalled();
+      expect(joinCalls()).toBe(1);
+    });
+
+    it('does nothing for a quick glance away', async () => {
+      await joinRoom();
+      awayFor(1000);
+      await service.resumeConnection();
+      expect(mockHubConnection.stop).not.toHaveBeenCalled();
+      expect(joinCalls()).toBe(0);
+    });
+
+    it('reconnects a dropped connection when the page comes back', async () => {
+      await joinRoom();
+      mockHubConnection.state = HubConnectionState.Disconnected;
+      mockHubConnection.start.and.callFake(async () => { mockHubConnection.state = HubConnectionState.Connected; });
+
+      await service.resumeConnection();
+      expect(mockHubConnection.start).toHaveBeenCalledTimes(1);
+      expect(joinCalls()).toBe(1);
+    });
+
+    it('stays idle outside a room', async () => {
+      mockHubConnection.state = HubConnectionState.Disconnected;
+      await service.resumeConnection(true);
+      expect(mockHubConnection.start).not.toHaveBeenCalled();
+    });
+
+    it('stops listening to the page once destroyed', async () => {
+      await joinRoom();
+      mockHubConnection.state = HubConnectionState.Disconnected;
+      service.ngOnDestroy();
+      globalThis.dispatchEvent(new Event('focus'));
+      await Promise.resolve();
+      expect(mockHubConnection.start).not.toHaveBeenCalled();
     });
   });
 });

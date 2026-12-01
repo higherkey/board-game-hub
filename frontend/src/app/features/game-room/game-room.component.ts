@@ -1,3 +1,4 @@
+import { ConnectionBannerComponent } from './components/connection-banner/connection-banner.component';
 import { CommonModule, NgComponentOutlet } from '@angular/common';
 import { Component, HostListener, OnInit, ViewChild, AfterViewInit, inject, DestroyRef, ChangeDetectionStrategy, NgZone, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,6 +32,7 @@ import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/ru
   selector: 'app-game-room',
   standalone: true,
   imports: [
+    ConnectionBannerComponent,
     CommonModule,
     NgComponentOutlet,
     VideoChatComponent,
@@ -184,6 +186,11 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
 
   setGameType(gameType: string) {
     void this.stateService.setGameType(this.roomCode, gameType);
+  }
+
+  /** The connection banner's Reconnect button: start a fresh connection and take the seat back. */
+  reconnect() {
+    void this.stateService.reconnect();
   }
 
   async goToLogin() {
