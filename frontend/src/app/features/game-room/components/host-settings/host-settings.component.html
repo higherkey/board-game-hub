@@ -49,9 +49,7 @@
                 </div>
 
                 <div class="d-flex align-items-center justify-content-center gap-3 mb-2 mb-md-3">
-                    <div class="qr-box bg-white p-2 rounded shadow-sm flex-shrink-0">
-                        <img [src]="getQrCodeUrl()" alt="Room QR Code" class="qr-img" width="100" height="100">
-                    </div>
+                    <app-room-qr class="qr-box flex-shrink-0" [roomCode]="roomCode" [size]="160"></app-room-qr>
                     <div class="room-code-badge flex-grow-1 h-100 d-flex flex-column justify-content-center">
                         <div class="x-small text-muted text-uppercase fw-bold ls-wide">Room Code</div>
                         <div class="h4 fw-bold text-primary font-monospace mb-0">{{ roomCode }}</div>

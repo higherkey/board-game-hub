@@ -1063,6 +1063,10 @@ public class RoomService : IRoomService, IDisposable
         {
             if (GameHistorySnapshot.IsBetweenRounds(room))
                 historySnapshot = GameHistorySnapshot.Capture(room);
+            if (room.GameType != gameType && GameSettings.DefaultTotalRoundsFor(gameType) is int defaultRounds)
+            {
+                room.Settings.TotalRounds = defaultRounds;
+            }
             room.GameType = gameType;
             if (room.State == GameState.Lobby)
             {

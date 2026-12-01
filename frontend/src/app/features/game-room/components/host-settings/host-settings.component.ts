@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output, OnChanges, OnInit, ChangeDetectionStrategy, DestroyRef, ViewChild, inject } from '@angular/core';
+import { RoomQrComponent } from '../../../../shared/components/room-qr/room-qr.component';
+import { Component, EventEmitter, Input, Output, OnChanges, OnInit, SimpleChanges, ChangeDetectionStrategy, DestroyRef, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmService } from '../../../../shared/services/confirm.service';
 import { ToastService } from '../../../../shared/services/toast.service';
@@ -10,6 +11,9 @@ import { GameDataService, GameDefinition, TimerType } from '../../../../services
 import { GameComboboxComponent } from '../game-combobox/game-combobox.component';
 
 /** Host-adjustable counts, with the same units the games use. */
+/** Round/card counts a game starts with when it is picked, where the shared default (5) doesn't fit. */
+const DEFAULT_TOTAL_ROUNDS: Readonly<Record<string, number>> = { OneAndOnly: 12 };
+
 const ROUND_SETTINGS: Readonly<Record<string, string>> = {
   Babble: 'Rounds', Scatterbrain: 'Rounds', OneAndOnly: 'Cards', Deepfake: 'Rounds',
   Poppycock: 'Rounds', Symbology: 'Rounds', UniversalTranslator: 'Rounds',
@@ -19,7 +23,7 @@ const ROUND_SETTINGS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-host-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, GameComboboxComponent],
+  imports: [CommonModule, FormsModule, GameComboboxComponent, RoomQrComponent],
   templateUrl: './host-settings.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './host-settings.component.scss'
@@ -90,6 +94,9 @@ export class HostSettingsComponent implements OnChanges, OnInit {
       this.undoSettings = { ...room.undoSettings };
     }
 
+    const initialDefault = DEFAULT_TOTAL_ROUNDS[this.currentGameType || ''];
+    if (initialDefault) this.settings.totalRounds = initialDefault;
+
     // Initialize settings from room if available (persists between rounds)
     if (room?.settings) {
       this.settings = { ...this.settings, ...room.settings };
@@ -113,8 +120,13 @@ export class HostSettingsComponent implements OnChanges, OnInit {
     }
   }
 
-  ngOnChanges() {
+  ngOnChanges(changes?: SimpleChanges) {
     const type = this.currentGameType || 'None';
+    const gameChange = changes?.['currentGameType'];
+    // A game picked while the room is open starts with its own default count; a room joined mid-way keeps its settings.
+    if (gameChange && !gameChange.firstChange && type !== gameChange.previousValue && DEFAULT_TOTAL_ROUNDS[type]) {
+      this.settings.totalRounds = DEFAULT_TOTAL_ROUNDS[type];
+    }
     if (type !== this.selectedGameType) {
       this.selectedGameType = type;
       this.syncSelectedGame();
@@ -339,10 +351,6 @@ export class HostSettingsComponent implements OnChanges, OnInit {
     }
   }
 
-  getQrCodeUrl(): string {
-    const url = globalThis.location.origin + '/game/' + this.roomCode;
-    return `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}&bgcolor=ffffff`;
-  }
 
   onToggleReady() {
     if (this.isScreen) {

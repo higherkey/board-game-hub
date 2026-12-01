@@ -133,6 +133,13 @@ public class GameSettings
     /// <summary>Clover-Minded: each Hand may rotate exactly one placed card per resolution round (default true).</summary>
     public bool CloverAllowPerPlayerSingleCardRotation { get; set; } = true;
 
+    /// <summary>Round/card count a game starts with when picked, where the shared default doesn't fit; null keeps the current value.</summary>
+    public static int? DefaultTotalRoundsFor(GameType gameType) => gameType switch
+    {
+        GameType.OneAndOnly => 12,
+        _ => null
+    };
+
     public const int MinTotalRounds = 1;
     public const int MaxTotalRounds = 20;
     public const int MinTimerDurationSeconds = 0;

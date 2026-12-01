@@ -1,0 +1,15 @@
+<button type="button" class="qr-thumb" (click)="open()"
+  [attr.aria-label]="'Show room ' + roomCode + ' QR code full screen'" title="Tap to enlarge">
+  <img [src]="qrSrc" alt="Room QR Code" width="600" height="600">
+  <span class="qr-hint" aria-hidden="true"><i class="bi bi-arrows-fullscreen"></i></span>
+</button>
+
+@if (expanded) {
+  <div class="qr-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'Room ' + roomCode + ' QR code'" (click)="close()">
+    <div class="qr-large">
+      <img [src]="qrSrc" alt="Room QR Code">
+      <div class="qr-code-label">Scan to join · <span class="font-monospace">{{ roomCode }}</span></div>
+    </div>
+    <button type="button" class="qr-close" aria-label="Close" (click)="close()"><i class="bi bi-x-lg"></i></button>
+  </div>
+}
