@@ -18,3 +18,5 @@ Issue #338: One & Only clue givers draw their clue by default. Host setting "Dra
 
 ## 4c Deferred Items
 - Clue drawings are not auto-matched, so two near-identical drawings stay in until a clue giver crosses one out by hand (by design, per the issue).
+- Pictophone drawings may exceed the 32 KB SignalR limit: #341.
+- Canvas tool buttons are below the 48 px tap target (shared component): #342.
