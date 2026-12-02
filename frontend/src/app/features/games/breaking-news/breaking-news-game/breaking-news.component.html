@@ -74,6 +74,9 @@
         @if (countdown > 0) {
           <p class="countdown" role="status">On air in <b>{{ countdown }}</b></p>
         }
+        @if (technicalDifficulties) {
+          <p class="tech-banner" role="status"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> TECHNICAL DIFFICULTIES</p>
+        }
         <div class="prompter-window">
           <div class="reading-band" aria-hidden="true"></div>
           <div class="prompter-track" #track>
@@ -96,6 +99,16 @@
             <p class="edits-left"><b>{{ editsLeft }}</b> {{ editsLeft === 1 ? 'swap' : 'swaps' }} left</p>
             <button type="button" class="laugh" (click)="laugh()" [disabled]="!canLaugh">
               <i class="bi bi-emoji-laughing" aria-hidden="true"></i> {{ onAirLine && laughed(onAirLine) ? 'Laughed' : 'Laugh' }}
+            </button>
+          </div>
+          <!-- Sabotage: one shared meter pays for a 10 s speed window. -->
+          <div class="tool-row sabotage" role="group" aria-label="Sabotage the script">
+            <progress class="meter" max="100" [value]="meterNow" aria-label="Sabotage meter"></progress>
+            <button type="button" class="speed" (click)="speedUp()" [disabled]="!canSpeed">
+              <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Speed up <span class="cost">{{ speedCost }}</span>
+            </button>
+            <button type="button" class="speed" (click)="slowDown()" [disabled]="!canSpeed">
+              <i class="bi bi-hourglass-split" aria-hidden="true"></i> Slow down <span class="cost">{{ speedCost }}</span>
             </button>
           </div>
 

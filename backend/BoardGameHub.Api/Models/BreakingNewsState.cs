@@ -50,6 +50,18 @@ public class BreakingNewsState
     public int CurrentLine { get; set; }
     /// <summary>Milliseconds the teleprompter gives each word.</summary>
     public int MsPerWord { get; set; } = 450;
+    /// <summary>
+    /// Game time left in the broadcast, counted from the start of the lines (the lead-in is negative time).
+    /// Game time runs at the clock's rate; speed changes how far the script moves in it. The room's RoundEndTime
+    /// is this value measured from now, so pauses stay correct.
+    /// </summary>
+    public double BroadcastGameMs { get; set; }
+    /// <summary>Speed windows, in game time from the start of the lines. Outside them the script moves at 1x.</summary>
+    public List<SpeedSegment> SpeedSegments { get; set; } = new();
+    /// <summary>The writers' shared sabotage meter, refilled over real time up to SabotageMeterMax.</summary>
+    public double SabotageMeter { get; set; }
+    /// <summary>When the sabotage meter was last brought up to date.</summary>
+    public DateTime? SabotageMeterUpdatedAt { get; set; }
     /// <summary>Gives every line, including writers' interrupts, a stable id for edits and laughs.</summary>
     public int NextLineId { get; set; }
     /// <summary>Live word edits each writer has left this story.</summary>
@@ -71,6 +83,15 @@ public class BreakingNewsState
     /// <summary>Points over the whole game.</summary>
     public Dictionary<string, int> Points { get; set; } = new();
     public List<string> WinnerIds { get; set; } = new();
+}
+
+/// <summary>A stretch of the broadcast where the script moves at Speed times the normal rate.</summary>
+public class SpeedSegment
+{
+    public double StartMs { get; set; }
+    public double EndMs { get; set; }
+    /// <summary>Above 1 is a Speed up (technical difficulties on air); below 1 is a Slow down.</summary>
+    public double Speed { get; set; }
 }
 
 public class ScriptSlot

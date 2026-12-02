@@ -298,6 +298,35 @@ button {
 
 .edits-left { margin: 0; color: var(--news-ink); font-size: 1.1rem; }
 
+/* Sabotage: one shared meter, and a speed button per direction. Solid colours and 48px targets, as Webcore asks. */
+.sabotage { flex-wrap: wrap; }
+.meter { inline-size: 100%; block-size: 0.9rem; accent-color: var(--news-gold); }
+.speed {
+  min-block-size: 3rem;
+  padding-inline: 0.9rem;
+  border: 2px solid var(--news-gold);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--news-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.speed:disabled { border-style: dashed; color: oklch(60% 0.02 260); cursor: not-allowed; }
+.cost { font-variant-numeric: tabular-nums; }
+
+/* On air: the same banner for everyone watching the teleprompter. */
+.tech-banner {
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+  background: oklch(42% 0.17 30);
+  color: white;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
 .laugh {
   min-block-size: 3rem;
   min-inline-size: 3rem;

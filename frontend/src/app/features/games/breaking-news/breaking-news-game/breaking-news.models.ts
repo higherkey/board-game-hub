@@ -32,6 +32,13 @@ export interface BroadcastLine {
 }
 
 /** Mirrors BreakingNewsState on the server. Merge patches can leave removed keys as null, so maps allow null. */
+/** A stretch of game time where the script moves at `speed` times normal (matches the server's SpeedSegment). */
+export interface SpeedSegment {
+  startMs: number;
+  endMs: number;
+  speed: number;
+}
+
 export interface BreakingNewsState {
   phase: BreakingNewsPhase;
   playerOrder: string[];
@@ -44,6 +51,13 @@ export interface BreakingNewsState {
   scriptIcon: string;
   scriptIndex: number;
   scriptLines: string[];
+  /** Game time left in the broadcast, from the start of the lines. The room's roundEndTime is this, from now. */
+  broadcastGameMs?: number;
+  /** Speed windows in game time. Outside them the script moves at normal speed. */
+  speedSegments?: SpeedSegment[];
+  /** The writers' shared sabotage meter at sabotageMeterUpdatedAt. It refills over real time. */
+  sabotageMeter?: number;
+  sabotageMeterUpdatedAt?: string | null;
   slots: ScriptSlot[];
   usedScripts: number[];
   writers: string[];
@@ -114,6 +128,12 @@ export function standings(state: BreakingNewsState): { id: string; name: string;
 export const MIN_LINE_MS = 2500;
 export const LOCKED_AHEAD = 1;
 export const LAUGHS_FOR_BREAKING = 2;
+/** Matches BreakingNewsGameService's sabotage constants. */
+export const SPEED_FAST = 1.5;
+export const SPEED_SLOW = 0.6;
+export const SPEED_COST = 50;
+export const SABOTAGE_METER_MAX = 100;
+export const SABOTAGE_REFILL_PER_SECOND = 5;
 
 export function lineMs(state: BreakingNewsState, line: BroadcastLine): number {
   const words = line.segments.reduce((n, s) => n + s.text.split(' ').filter(Boolean).length, 0);
@@ -132,20 +152,63 @@ export function timeSpanMs(value: string | null | undefined): number | null {
   return m[1] ? -ms : ms;
 }
 
+/** How far the script has moved, at normal speed, after this much game time (mirrors BreakingNewsGameService.NormalMsAt). */
+export function normalMsAt(state: BreakingNewsState, gameMs: number): number {
+  if (gameMs <= 0) return gameMs;
+  let moved = 0;
+  let cursor = 0;
+  for (const seg of [...(state.speedSegments ?? [])].sort((a, b) => a.startMs - b.startMs)) {
+    if (seg.startMs > cursor) {
+      const gap = Math.min(gameMs, seg.startMs) - cursor;
+      moved += gap;
+      cursor += gap;
+    }
+    if (cursor >= gameMs) break;
+    const span = Math.min(gameMs, seg.endMs) - cursor;
+    if (span > 0) {
+      moved += span * seg.speed;
+      cursor += span;
+    }
+    if (cursor >= gameMs) break;
+  }
+  return moved + (gameMs - cursor);
+}
+
+/** The speed window on right now, if any (game time from the start of the lines). */
+export function activeSpeedWindow(state: BreakingNewsState, gameMs: number): SpeedSegment | null {
+  return (state.speedSegments ?? []).find(s => gameMs >= s.startMs && gameMs < s.endMs) ?? null;
+}
+
+/** The sabotage meter now: its last value plus the refill since, up to the maximum. */
+export function sabotageMeterAt(state: BreakingNewsState, now: number): number {
+  const base = state.sabotageMeter ?? SABOTAGE_METER_MAX;
+  const since = state.sabotageMeterUpdatedAt ? Date.parse(state.sabotageMeterUpdatedAt) : NaN;
+  if (Number.isNaN(since) || now <= since) return base;
+  return Math.min(SABOTAGE_METER_MAX, base + ((now - since) / 1000) * SABOTAGE_REFILL_PER_SECOND);
+}
+
 /**
- * How far into the broadcast the teleprompter is, in ms (negative during the countdown). The room's
- * roundEndTime is when the last line ends; while paused the clock stands at the time that was left.
+ * How far the script has moved, in ms at normal speed (negative during the countdown). The room's roundEndTime
+ * is when the broadcast's game time runs out; while paused the clock stands at the time that was left.
  */
-export function broadcastElapsedMs(
+export function broadcastGameElapsedMs(
   state: BreakingNewsState,
   room: { isPaused?: boolean; roundEndTime?: string; timeRemainingWhenPaused?: string } | null | undefined,
   now: number
 ): number | null {
   if (!room?.roundEndTime) return null;
-  const total = totalMs(state);
   const paused = room.isPaused ? timeSpanMs(room.timeRemainingWhenPaused) : null;
   const remaining = paused ?? (Date.parse(room.roundEndTime) - now);
-  return total - remaining;
+  return (state.broadcastGameMs ?? totalMs(state)) - remaining;
+}
+
+export function broadcastElapsedMs(
+  state: BreakingNewsState,
+  room: { isPaused?: boolean; roundEndTime?: string; timeRemainingWhenPaused?: string } | null | undefined,
+  now: number
+): number | null {
+  const gameMs = broadcastGameElapsedMs(state, room, now);
+  return gameMs === null ? null : normalMsAt(state, gameMs);
 }
 
 /** Where the teleprompter is: the line on air and how far through it (0 to 1). */
