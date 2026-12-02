@@ -265,6 +265,34 @@
 
 .oao-clue-by { color: var(--oao-card-muted); font-size: 0.9rem; font-weight: 600; }
 
+/* A drawn clue is a small picture on white paper. A struck-out drawing goes grey with a red edge, since colour alone can't say so. */
+.oao-clue-art {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 14rem;
+  block-size: auto;
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+}
+
+.oao-table .oao-clue-art { max-inline-size: 22rem; }
+
+.oao-clue.is-out .oao-clue-art,
+.oao-check-item.is-out .oao-clue-art {
+  filter: grayscale(1);
+  outline: 0.3rem solid var(--oao-card-struck);
+  outline-offset: 0.2rem;
+}
+
+.oao-draw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs, 0.5rem);
+  inline-size: 100%;
+}
+
+.oao-canvas { display: block; inline-size: 100%; }
+
 .oao-check {
   display: flex;
   flex-direction: column;

@@ -10,7 +10,10 @@ export type OneAndOnlyResult = '' | 'Correct' | 'Wrong' | 'Passed';
 
 export interface OneAndOnlyClue {
   playerId: string;
+  /** The typed word. Empty for a drawn clue. */
   text: string;
+  /** A PNG data URL when the clue is a drawing, otherwise empty. */
+  drawing?: string;
   /** Crossed out by the rules: another clue is the same word. */
   duplicate: boolean;
   /** Who crossed it out by hand during the check, or empty. */
@@ -35,6 +38,8 @@ export interface OneAndOnlyState {
   totalCards: number;
   cardsUsed: number;
   turn: number;
+  /** True when clue givers draw their clue instead of typing one word. Set when the game starts. */
+  drawClues?: boolean;
   /** The card's five words. Never shown to the guesser or on the Table. */
   options?: string[];
   /** The number the guesser picked (1 to 5), or 0 while picking. */
@@ -56,6 +61,10 @@ export interface OneAndOnlyState {
 
 export const MAX_CLUE_LENGTH = 24;
 export const MAX_GUESS_LENGTH = 40;
+/** Matches OneAndOnlyService.MaxDrawingLength: a drawn clue must fit one SignalR frame. */
+export const MAX_DRAWING_LENGTH = 30_000;
+/** The longest side a drawn clue is shrunk to before it is sent. Clue art is small, and this keeps it under the limit. */
+export const DRAWING_SIDE = 200;
 /** Matches OneAndOnlyService.MinPartLength: a clue this long that sits inside the word is a piece of it. */
 const MIN_PART_LENGTH = 3;
 
@@ -101,6 +110,11 @@ export function canApprove(state: OneAndOnlyState | null | undefined, id: string
 
 export function isShown(clue: OneAndOnlyClue): boolean {
   return !clue.duplicate && !clue.struckBy;
+}
+
+/** A clue's words for labels and screen readers: the typed word, or a description of the drawing. */
+export function clueLabel(clue: OneAndOnlyClue, byName: string): string {
+  return clue.drawing ? `Drawing by ${byName}` : clue.text;
 }
 
 export function shownClues(state: OneAndOnlyState | null | undefined): OneAndOnlyClue[] {

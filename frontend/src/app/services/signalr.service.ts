@@ -18,6 +18,8 @@ export interface GameSettings {
   generativeSeed?: string;
   /** Clover-Minded: each Hand may rotate one card per resolution round (default true). */
   cloverAllowPerPlayerSingleCardRotation?: boolean;
+  /** One & Only: clue givers draw their clue instead of typing one word (default true). */
+  oneAndOnlyDrawClues?: boolean;
   [key: string]: any;
 }
 

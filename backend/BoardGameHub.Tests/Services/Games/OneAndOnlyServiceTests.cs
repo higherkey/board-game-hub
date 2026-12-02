@@ -11,10 +11,12 @@ public class OneAndOnlyServiceTests
 {
     private readonly OneAndOnlyService _service = new(NullLogger<OneAndOnlyService>.Instance, new Random(11));
 
-    private async Task<Room> Start(int players = 4, int cards = 5, bool table = true, bool pick = true)
+    /// <summary>Typed clues unless a test asks for drawings, so the text rules below keep their meaning.</summary>
+    private async Task<Room> Start(int players = 4, int cards = 5, bool table = true, bool pick = true, bool drawClues = false)
     {
         var room = new Room { Code = "ONLY", State = GameState.Playing, GameType = GameType.OneAndOnly };
         room.Settings.TotalRounds = cards;
+        room.Settings.OneAndOnlyDrawClues = drawClues;
         if (table) room.Players.Add(new Player { ConnectionId = "tv", Name = "TV", IsScreen = true });
         for (var i = 1; i <= players; i++)
             room.Players.Add(new Player { ConnectionId = $"p{i}", Name = $"Player {i}", Score = 7, IsConnected = true });
@@ -554,5 +556,82 @@ public class OneAndOnlyServiceTests
         _service.RebindPlayer(room, "old", "new");
         Assert.Equal(new[] { "new" }, state.Approvers);
         Assert.Equal("new", state.Clues[0].ProposedBy);
+    }
+
+    /// <summary>A small stand-in PNG data URL. The server checks its shape and size, never what it shows.</summary>
+    private static string Drawing(string payload = "iVBORw0KGgo=") => OneAndOnlyService.DrawingPrefix + payload;
+
+    [Fact]
+    public async Task DrawClues_TheHostsSettingDecidesTheCardStyle()
+    {
+        Assert.True(State(await Start(drawClues: true)).DrawClues);
+        Assert.False(State(await Start(drawClues: false)).DrawClues);
+        Assert.True(new GameSettings().OneAndOnlyDrawClues);
+    }
+
+    [Fact]
+    public async Task DrawClues_AcceptsADrawingAndRejectsATypedWord()
+    {
+        var room = await Start(players: 3, drawClues: true);
+        var giver = ClueGivers(room)[0];
+
+        Assert.False(await Act(room, "SUBMIT_CLUE", giver, new { clue = "Typed" }));
+        Assert.True(await Act(room, "SUBMIT_CLUE", giver, new { drawing = Drawing() }));
+        var clue = Assert.Single(State(room).Clues);
+        Assert.Equal(Drawing(), clue.Drawing);
+        Assert.Equal(string.Empty, clue.Text);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("https://example.com/clue.png")]
+    [InlineData("data:image/png;base64,")]
+    [InlineData("data:image/svg+xml;base64,PHN2Zz4=")]
+    public async Task DrawClues_RejectsMissingOrForeignImages(string drawing)
+    {
+        var room = await Start(drawClues: true);
+        Assert.False(await Act(room, "SUBMIT_CLUE", ClueGivers(room)[0], new { drawing }));
+    }
+
+    [Fact]
+    public async Task DrawClues_RejectsDrawingsOverTheSizeLimit()
+    {
+        var room = await Start(drawClues: true);
+        var tooBig = Drawing(new string('A', OneAndOnlyService.MaxDrawingLength));
+        Assert.False(await Act(room, "SUBMIT_CLUE", ClueGivers(room)[0], new { drawing = tooBig }));
+    }
+
+    [Fact]
+    public async Task WriteClues_RejectDrawings()
+    {
+        var room = await Start(drawClues: false);
+        Assert.False(await Act(room, "SUBMIT_CLUE", ClueGivers(room)[0], new { drawing = Drawing() }));
+    }
+
+    [Fact]
+    public async Task Drawings_AreNeverCrossedOutByTheRules()
+    {
+        var room = await Start(players: 3, drawClues: true);
+        var givers = ClueGivers(room);
+
+        // Identical drawings are for the clue givers to cross out by hand, so the rules leave both in.
+        Assert.True(await Act(room, "SUBMIT_CLUE", givers[0], new { drawing = Drawing() }));
+        Assert.True(await Act(room, "SUBMIT_CLUE", givers[1], new { drawing = Drawing() }));
+        Assert.Equal(OneAndOnlyPhase.Checking, State(room).Phase);
+        Assert.Equal(2, State(room).Clues.Count);
+        Assert.All(State(room).Clues, c => Assert.False(c.Duplicate));
+    }
+
+    [Fact]
+    public async Task Drawings_CanBeChangedUntilTheLastOneIsIn()
+    {
+        var room = await Start(players: 3, drawClues: true);
+        var giver = ClueGivers(room)[0];
+
+        Assert.True(await Act(room, "SUBMIT_CLUE", giver, new { drawing = Drawing("AAAA") }));
+        Assert.True(await Act(room, "SUBMIT_CLUE", giver, new { drawing = Drawing("BBBB") }));
+        Assert.False(await Act(room, "SUBMIT_CLUE", giver, new { drawing = Drawing("BBBB") }));
+        var clue = Assert.Single(State(room).Clues);
+        Assert.Equal(Drawing("BBBB"), clue.Drawing);
     }
 }

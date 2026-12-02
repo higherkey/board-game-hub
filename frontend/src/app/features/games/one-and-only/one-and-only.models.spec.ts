@@ -1,7 +1,14 @@
-import { clueProblem, needsSync, rating, shownClues, stem, stillWriting, wordKey } from './one-and-only.models';
+import { clueLabel, clueProblem, needsSync, rating, shownClues, stem, stillWriting, wordKey } from './one-and-only.models';
 import { oaoRoom, oaoState } from './one-and-only.testing';
 
 describe('One & Only models', () => {
+  it('labels a drawn clue by its giver, and a typed clue by its word', () => {
+    const typed = { playerId: 'p2', text: 'Trunk', duplicate: false, struckBy: '' };
+    const drawn = { ...typed, text: '', drawing: 'data:image/png;base64,AAAA' };
+    expect(clueLabel(typed, 'Ann')).toBe('Trunk');
+    expect(clueLabel(drawn, 'Ann')).toBe('Drawing by Ann');
+  });
+
   it('normalizes words like the server', () => {
     expect(wordKey('  Café-au-Lait! ')).toBe('cafeaulait');
     expect(stem('boxes')).toBe('box');

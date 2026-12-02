@@ -122,10 +122,11 @@ public class AppDbContext : IdentityDbContext<User>
                 Id = "OneAndOnly", 
                 Name = "One & Only", 
                 Icon = "🃏", 
-                Description = "Work together to guess the mystery word by writing unique one-word clues.", 
+                Description = "Work together to guess the mystery word from unique one-word clues, drawn or written.",
                 Status = GameStatus.Testing,
                 MinPlayers = 3, MaxPlayers = 7, Complexity = 1, AveragePlayTime = 20, Tags = "Cooperative,Word,Social",
-                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0
+                TimerType = TimerType.NotApplicable, DefaultRoundLengthSeconds = 0,
+                SettingsMetadataJson = "[{\"id\":\"oneAndOnlyDrawClues\",\"label\":\"Draw clues instead of typing\",\"type\":\"checkbox\",\"default\":true}]"
             },
             new GameDefinition { 
                 Id = "NomDeCode", Name = "Nom de Code", Icon = "🕵️‍♀️", Description = "Spymasters give one-word clues so their team finds its secret agents first. Steer clear of the assassin!", Status = GameStatus.Testing,

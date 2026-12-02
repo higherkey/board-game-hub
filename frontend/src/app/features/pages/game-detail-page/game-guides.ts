@@ -117,8 +117,8 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
         stepsTitle: 'How a card works',
         steps: [
             { title: 'Pick', body: 'One player guesses. Their card has five secret words, and they pick one by number without looking.' },
-            { title: 'Write', body: 'Everyone else sees the picked word on their phone and writes one word as a clue. The TV never shows the word.' },
-            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can ask to cross out others that are too alike; the host approves, then shows the guesser.' },
+            { title: 'Draw', body: 'Everyone else sees the picked word on their phone and draws one clue. With Draw clues off, they write one word instead. The TV never shows the word.' },
+            { title: 'Check', body: 'Typed clues that match cancel out, plurals included. Drawings are crossed out by hand when they\'re too alike. Clue givers can ask to cross out others; the host approves, then shows the guesser.' },
             { title: 'Guess', body: 'The guesser sees the clues that are left and makes one guess, or passes.' }
         ],
         scoring: {
@@ -126,7 +126,7 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
             rows: [['Right guess', '+1 for the team'], ['Pass', 'Lose this card'], ['Wrong guess', 'Lose this card and the next']],
             note: 'Everyone wins or loses together. The host\'s Rounds setting is how many cards are in the stack.'
         },
-        notes: [{ title: 'Fair clues', body: 'A clue can\'t be the mystery word or a piece of it. Your phone tells you before you send it.' }]
+        notes: [{ title: 'Fair clues', body: 'A drawing has no letters or numbers. A typed clue can\'t be the mystery word or a piece of it, and your phone tells you before you send it.' }]
     },
     HotPotato: {
         stepsTitle: 'How a potato works',
