@@ -19,3 +19,4 @@ Issue #339: replace the emoji and the opacity-faded text that `npm run audit:gam
 
 ## 4c Deferred Items
 - Entrance keyframes (see 4a). Breaking News `scriptIcon` data emoji (a backend change).
+- Breaking News script icons are emoji in backend data: #343.
