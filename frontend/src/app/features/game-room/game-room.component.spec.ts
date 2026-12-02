@@ -607,6 +607,49 @@ describe('GameRoomComponent', () => {
       expect(component.isSidebarCollapsed).toBeFalse();
     });
   });
+
+  describe('tablet Table in play', () => {
+    const el = () => fixture.nativeElement as HTMLElement;
+    const playing = (tablet: boolean) => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = tablet;
+      roomSubject.next({ code: 'ABCD', state: 'Playing', gameType: 'Babble', roundNumber: 1, isPaused: false, players: [] });
+      mockStateService.gameStarted$.next(true);
+      fixture.detectChanges();
+    };
+    /** DOCUMENT_POSITION_FOLLOWING is set when `other` comes after `node` in the page. */
+    const before = (node: Element, other: Element) => !!(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('puts a rotated status band at the top end and the full game bar at the bottom, below the seats', () => {
+      playing(true);
+      const band = el().querySelector('app-table-edge')!;
+      const seats = el().querySelector('app-seat-rail')!;
+      const bar = el().querySelector('app-game-bar')!;
+      expect(band).not.toBeNull();
+      expect(seats).not.toBeNull();
+      expect(bar).not.toBeNull();
+      expect(before(band, seats)).toBeTrue();
+      expect(before(seats, bar)).toBeTrue();
+      expect(band.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('shows the game status on the band as well as the bar', () => {
+      playing(true);
+      component.chrome.publish({ status: "Guesty's turn", progress: 'Round 2 / 5' });
+      fixture.detectChanges();
+      const band = el().querySelector('app-table-edge')!;
+      const bar = el().querySelector('app-game-bar')!;
+      expect(band.querySelector('.table-edge-status')!.textContent!.trim()).toBe("Guesty's turn");
+      expect(bar.querySelector('.game-bar-status')!.textContent!.trim()).toBe("Guesty's turn");
+    });
+
+    it('keeps the game bar at the top, with no band, on a plain screen Table', () => {
+      playing(false);
+      expect(el().querySelector('app-table-edge')).toBeNull();
+      expect(el().querySelector('app-seat-rail')).toBeNull();
+      expect(el().querySelector('app-game-bar')).not.toBeNull();
+    });
+  });
 });
 
 @Component({ selector: 'app-publishing-game', template: '', standalone: true })

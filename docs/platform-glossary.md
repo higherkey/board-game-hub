@@ -26,6 +26,7 @@ Board Game Hub exists to **connect people and make them feel as close as possibl
 - Games may register a **Table shell** and a **Hand shell** in `frontend/src/app/features/games/game.registry.ts` (`tableComponent` = Table, `handComponent` = Hand when both are set).
 - `GameRoomComponent` chooses the shell from **`isScreen`**, not from host vs non-host. See `docs/platform-table-hand-plan.md`.
 - A **tablet Table** (`TableLayout` `tablet`, stored per device) starts with the players panel shut, because the seat rail already lists the phones. Open the panel from the game menu.
+- **Duplicated information** belongs to the room, not to each game. On a tablet Table the game's status, progress and clock are repeated in a read-only band at the top end, rotated to read from there (`app-table-edge`). The game bar with its controls sits at the bottom end. Seats stay at one end unless a game critically needs them at both; if one does, the room duplicates the seat rail, not the game. Private information is never duplicated.
 
 ## Related files
 

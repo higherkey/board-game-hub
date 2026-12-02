@@ -26,6 +26,7 @@ import { GameChromeService } from './services/game-chrome.service';
 import { GameBarComponent } from './components/game-bar/game-bar.component';
 import { GameMenuComponent } from './components/game-menu/game-menu.component';
 import { SeatRailComponent } from './components/seat-rail/seat-rail.component';
+import { TableEdgeComponent } from './components/table-edge/table-edge.component';
 import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/rules-drawer.component';
 import { TableLayout } from '../../core/platform/table-hand.types';
 
@@ -48,6 +49,7 @@ import { TableLayout } from '../../core/platform/table-hand.types';
     GameBarComponent,
     GameMenuComponent,
     SeatRailComponent,
+    TableEdgeComponent,
     RulesDrawerComponent
   ],
   providers: [GameChromeService],
@@ -406,6 +408,11 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
   /** Games that predate result phases finish after their last round. */
   private isLegacyFinish(room: Room | null): boolean {
     return room?.resultPhase == null && (room?.roundNumber ?? 0) >= (room?.totalRounds ?? room?.settings?.totalRounds ?? 5);
+  }
+
+  /** The status line the game bar and the top-end band both show. */
+  gameBarStatus(room: Room | null): string {
+    return room?.resultPhase === 'GameOver' && !this.chrome.ended() ? 'Game over' : this.chrome.status();
   }
 
   /** How long players wait past the buzzer for the host before ending a timed-out round themselves. */

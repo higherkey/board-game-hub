@@ -2,11 +2,12 @@
 @let inPlay = !stateService.needsName && !!(stateService.gameStarted$ | async);
 @let amHost = (stateService.isHost$ | async) || false;
 <div class="container-fluid p-0 d-flex flex-column h-100">
-    <!-- 1. HEADER: the room header in the lobby; during play every game shares one game bar. -->
-    @if (inPlay) {
+    <!-- 1. HEADER: the room header in the lobby; during play every game shares one game bar.
+         On a tablet Table the bar moves to the bottom end, and the top end gets a rotated status band instead. -->
+    <ng-template #gameBar>
     <app-game-bar
         [gameName]="getCurrentGameDisplayName(room?.gameType)"
-        [status]="room?.resultPhase === 'GameOver' && !chrome.ended() ? 'Game over' : chrome.status()"
+        [status]="gameBarStatus(room)"
         [progress]="chrome.progress()"
         [clock]="clock()"
         [hasRules]="!!chrome.rules()"
@@ -16,6 +17,15 @@
         <button barAction type="button" class="btn btn-primary bar-next" (click)="hostNext($event)">{{ hostNextLabel(room) }}</button>
         }
     </app-game-bar>
+    </ng-template>
+    @if (inPlay && isTabletTable) {
+    <app-table-edge [rotated]="true"
+        [status]="gameBarStatus(room)"
+        [progress]="chrome.progress()"
+        [clock]="clock()">
+    </app-table-edge>
+    } @else if (inPlay) {
+    <ng-container *ngTemplateOutlet="gameBar"></ng-container>
     } @else {
     <app-room-header
         [isBigScreen]="isBigScreen"
@@ -221,7 +231,12 @@
     <app-seat-rail [roomCode]="roomCode" [players]="getPlayers(stateService.players$ | async)"></app-seat-rail>
     }
 
-    <!-- 4. MOBILE TAB BAR (Small Screens Only) -->
+    <!-- 4. BOTTOM GAME BAR (Tablet Table in play): upright for the bottom end, where the controls are -->
+    @if (inPlay && isTabletTable) {
+    <ng-container *ngTemplateOutlet="gameBar"></ng-container>
+    }
+
+    <!-- 5. MOBILE TAB BAR (Small Screens Only) -->
     <app-mobile-tab-bar *ngIf="!stateService.needsName && !inPlay" [activeTab]="mobileView" [isHost]="(stateService.isHost$ | async) || false"
         (tabChange)="setMobileView($event)">
     </app-mobile-tab-bar>
