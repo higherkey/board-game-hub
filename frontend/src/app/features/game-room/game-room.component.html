@@ -3,7 +3,8 @@
 @let amHost = (stateService.isHost$ | async) || false;
 <div class="container-fluid p-0 d-flex flex-column h-100">
     <!-- 1. HEADER: the room header in the lobby; during play every game shares one game bar.
-         On a tablet Table the bar moves to the bottom end, and the top end gets a rotated status band instead. -->
+         On a tablet Table the header or bar moves to the bottom end, and the top end gets a rotated band
+         with the room code (lobby) or the game status (play). -->
     <ng-template #gameBar>
     <app-game-bar
         [gameName]="getCurrentGameDisplayName(room?.gameType)"
@@ -18,15 +19,7 @@
         }
     </app-game-bar>
     </ng-template>
-    @if (inPlay && isTabletTable) {
-    <app-table-edge [rotated]="true"
-        [status]="gameBarStatus(room)"
-        [progress]="chrome.progress()"
-        [clock]="clock()">
-    </app-table-edge>
-    } @else if (inPlay) {
-    <ng-container *ngTemplateOutlet="gameBar"></ng-container>
-    } @else {
+    <ng-template #roomHeader>
     <app-room-header
         [isBigScreen]="isBigScreen"
         [roomCode]="roomCode"
@@ -38,6 +31,17 @@
         (leaveRoom)="leaveRoom()"
         (startVideoChat)="videoChat?.joinVideo()"
     ></app-room-header>
+    </ng-template>
+    @if (isTabletTable) {
+    <app-table-edge [rotated]="true"
+        [status]="inPlay ? gameBarStatus(room) : 'Room ' + roomCode"
+        [progress]="inPlay ? chrome.progress() : 'Join on your phone'"
+        [clock]="inPlay ? clock() : null">
+    </app-table-edge>
+    } @else if (inPlay) {
+    <ng-container *ngTemplateOutlet="gameBar"></ng-container>
+    } @else {
+    <ng-container *ngTemplateOutlet="roomHeader"></ng-container>
     }
 
     <!-- The one in-game menu: this game, the room, host controls, leave. -->
@@ -208,11 +212,16 @@
                     </ng-container>
 
                     <!-- Paused and lead-in overlays cover the play surface only, so the game bar and clock stay readable. -->
-                    @if (clock()?.state === 'paused') {
-                    <output class="room-overlay"><span class="room-overlay-big">Paused</span><span>{{ amHost ? 'Resume from the game menu.' : 'The host will resume the round.' }}</span></output>
-                    } @else if (clock()?.state === 'leadIn') {
-                    <output class="room-overlay"><span class="room-overlay-big">{{ clock()?.text }}</span><span>Get ready</span></output>
+                    <!-- On a tablet Table the overlay is split in two, so each end reads its own copy. -->
+                    @if (overlay(amHost); as o) {
+                    @if (isTabletTable) {
+                    <output class="room-overlay room-overlay-half is-far" aria-hidden="true"><ng-container *ngTemplateOutlet="overlayCopy; context: o"></ng-container></output>
+                    <output class="room-overlay room-overlay-half is-near"><ng-container *ngTemplateOutlet="overlayCopy; context: o"></ng-container></output>
+                    } @else {
+                    <output class="room-overlay"><ng-container *ngTemplateOutlet="overlayCopy; context: o"></ng-container></output>
                     }
+                    }
+                    <ng-template #overlayCopy let-big="big" let-small="small"><span class="room-overlay-big">{{ big }}</span><span>{{ small }}</span></ng-template>
 
                     <!-- Fallback removed: All games should have explicit components now -->
                     <div *ngIf="!(stateService.gameComponent$ | async)"
@@ -231,9 +240,9 @@
     <app-seat-rail [roomCode]="roomCode" [players]="getPlayers(stateService.players$ | async)"></app-seat-rail>
     }
 
-    <!-- 4. BOTTOM GAME BAR (Tablet Table in play): upright for the bottom end, where the controls are -->
-    @if (inPlay && isTabletTable) {
-    <ng-container *ngTemplateOutlet="gameBar"></ng-container>
+    <!-- 4. BOTTOM HEADER (Tablet Table): the game bar or room header, upright for the bottom end where the controls are -->
+    @if (isTabletTable) {
+    <ng-container *ngTemplateOutlet="inPlay ? gameBar : roomHeader"></ng-container>
     }
 
     <!-- 5. MOBILE TAB BAR (Small Screens Only) -->

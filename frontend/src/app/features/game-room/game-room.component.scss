@@ -346,6 +346,21 @@
     color: var(--primary);
 }
 
+/* Tablet Table: the overlay covers each half of the play surface, and the far half is turned to face its end. */
+.room-overlay-half {
+    inset: auto 0 auto 0;
+    height: 50%;
+
+    &.is-far {
+        top: 0;
+        transform: rotate(180deg);
+    }
+
+    &.is-near {
+        bottom: 0;
+    }
+}
+
 /* Host section of the game menu: round controls above the compact host settings. */
 .menu-host {
     display: flex;

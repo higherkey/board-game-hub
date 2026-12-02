@@ -410,6 +410,14 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     return room?.resultPhase == null && (room?.roundNumber ?? 0) >= (room?.totalRounds ?? room?.settings?.totalRounds ?? 5);
   }
 
+  /** The big and small lines of the paused and countdown overlays, or null while the round runs. */
+  overlay(amHost: boolean): { big: string; small: string } | null {
+    const state = this.clock()?.state;
+    if (state === 'paused') return { big: 'Paused', small: amHost ? 'Resume from the game menu.' : 'The host will resume the round.' };
+    if (state === 'leadIn') return { big: this.clock()?.text ?? '', small: 'Get ready' };
+    return null;
+  }
+
   /** The status line the game bar and the top-end band both show. */
   gameBarStatus(room: Room | null): string {
     return room?.resultPhase === 'GameOver' && !this.chrome.ended() ? 'Game over' : this.chrome.status();

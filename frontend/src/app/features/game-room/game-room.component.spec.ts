@@ -649,6 +649,41 @@ describe('GameRoomComponent', () => {
       expect(el().querySelector('app-seat-rail')).toBeNull();
       expect(el().querySelector('app-game-bar')).not.toBeNull();
     });
+
+    it('shows the room code on the top band and the room header at the bottom in the lobby', () => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = true;
+      roomSubject.next({ code: 'ABCD', state: 'Lobby', gameType: 'None', players: [] });
+      fixture.detectChanges();
+      const band = el().querySelector('app-table-edge')!;
+      const seats = el().querySelector('app-seat-rail')!;
+      const header = el().querySelector('app-room-header')!;
+      expect(band.querySelector('.table-edge-status')!.textContent!.trim()).toBe('Room ABCD');
+      expect(before(band, seats)).toBeTrue();
+      expect(before(seats, header)).toBeTrue();
+      expect(el().querySelector('app-game-bar')).toBeNull();
+    });
+
+    it('splits the paused overlay on a tablet Table, one copy for each end', () => {
+      playing(true);
+      component.clock.set({ state: 'paused', text: 'Paused', urgent: false });
+      fixture.detectChanges();
+      const far = el().querySelector('.room-overlay.is-far')!;
+      const near = el().querySelector('.room-overlay.is-near')!;
+      expect(el().querySelectorAll('.room-overlay').length).toBe(2);
+      expect(far.textContent).toContain('Paused');
+      expect(near.textContent).toContain('Paused');
+      expect(far.getAttribute('aria-hidden')).toBe('true');
+      expect(near.getAttribute('aria-hidden')).toBeNull();
+    });
+
+    it('keeps a single paused overlay on a plain screen Table', () => {
+      playing(false);
+      component.clock.set({ state: 'paused', text: 'Paused', urgent: false });
+      fixture.detectChanges();
+      expect(el().querySelectorAll('.room-overlay').length).toBe(1);
+      expect(el().querySelector('.is-far')).toBeNull();
+    });
   });
 });
 
