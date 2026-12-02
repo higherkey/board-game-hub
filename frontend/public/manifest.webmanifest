@@ -1,6 +1,6 @@
 {
-  "name": "Board Game Hub",
-  "short_name": "Game Hub",
+  "name": "BGHub",
+  "short_name": "BGHub",
   "description": "Play party and board games together — one shared Table screen, everyone else on their phone.",
   "id": "/",
   "start_url": "/",

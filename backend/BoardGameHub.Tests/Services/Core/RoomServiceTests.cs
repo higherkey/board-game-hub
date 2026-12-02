@@ -355,6 +355,23 @@ public class RoomServiceTests
     }
 
     [Fact]
+    public async Task SetGameType_OneAndOnly_StartsWithTwelveCards_OnlyWhenPicked()
+    {
+        var room = _sut.CreateRoom("conn1", "Host", true, GameType.Babble);
+        room.Settings.TotalRounds = 5;
+
+        await _sut.SetGameType(room.Code, GameType.OneAndOnly);
+        room.Settings.TotalRounds.Should().Be(12);
+
+        room.Settings.TotalRounds = 8;
+        await _sut.SetGameType(room.Code, GameType.OneAndOnly);
+        room.Settings.TotalRounds.Should().Be(8, "re-picking the same game keeps the host's count");
+
+        await _sut.SetGameType(room.Code, GameType.Babble);
+        room.Settings.TotalRounds.Should().Be(8, "other games keep the current count");
+    }
+
+    [Fact]
     public void UpdateSettings_NullDoesNotReplaceExistingSettings()
     {
         var room = _sut.CreateRoom("host", "Host", false);

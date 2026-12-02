@@ -1,0 +1,15 @@
+@if (reconnecting || lost) {
+  <div class="conn-banner" [class.is-lost]="lost" role="status" aria-live="polite">
+    <i class="bi" [class.bi-arrow-repeat]="reconnecting" [class.spin]="reconnecting" [class.bi-wifi-off]="lost" aria-hidden="true"></i>
+    <p class="conn-text">
+      @if (reconnecting) {
+        <strong>Reconnecting…</strong> Your seat is saved.
+      } @else {
+        <strong>Connection lost.</strong> Your seat is saved.
+      }
+    </p>
+    @if (lost) {
+      <button type="button" class="conn-btn" (click)="reconnect.emit()">Reconnect</button>
+    }
+  </div>
+}

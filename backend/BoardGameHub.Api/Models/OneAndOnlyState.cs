@@ -8,7 +8,9 @@ namespace BoardGameHub.Api.Models;
 /// </summary>
 public class OneAndOnlyState
 {
-    public string Phase { get; set; } = OneAndOnlyPhase.Writing;
+    public const int OptionCount = 5;
+
+    public string Phase { get; set; } = OneAndOnlyPhase.Picking;
 
     /// <summary>Hand players in seating order. The guesser moves one seat along with every card.</summary>
     public List<string> PlayerOrder { get; set; } = new();
@@ -22,12 +24,23 @@ public class OneAndOnlyState
     /// <summary>Goes up with every card. Clients name it with NEXT_WORD and SKIP_WORD, so a double tap never skips two cards.</summary>
     public int Turn { get; set; }
 
-    /// <summary>The mystery word. Screens must never show it to the guesser.</summary>
+    /// <summary>The card's five words. The guesser picks one by number without seeing them.</summary>
+    public List<string> Options { get; set; } = new();
+    /// <summary>The number (1 to 5) the guesser picked, or 0 while they are picking.</summary>
+    public int PickedNumber { get; set; }
+
+    /// <summary>The mystery word, empty until the guesser picks. Screens must never show it to the guesser.</summary>
     public string Word { get; set; } = string.Empty;
     public string GuesserId { get; set; } = string.Empty;
 
     /// <summary>One clue per clue giver, in the order they came in.</summary>
     public List<OneAndOnlyClue> Clues { get; set; } = new();
+
+    /// <summary>
+    /// Hosts who approve crossing out clues this card: connected host Hands other than the guesser.
+    /// When empty, clue givers cross clues out directly.
+    /// </summary>
+    public List<string> Approvers { get; set; } = new();
 
     public string Guess { get; set; } = string.Empty;
     /// <summary>"Correct", "Wrong" or "Passed" once the card is revealed, otherwise empty.</summary>
@@ -51,6 +64,8 @@ public class OneAndOnlyClue
     public bool Duplicate { get; set; }
     /// <summary>Who crossed it out by hand during the check, or empty.</summary>
     public string StruckBy { get; set; } = string.Empty;
+    /// <summary>A clue giver who asked a host to cross it out, waiting for approval, or empty.</summary>
+    public string ProposedBy { get; set; } = string.Empty;
 }
 
 public class OneAndOnlyCardResult
@@ -64,6 +79,8 @@ public class OneAndOnlyCardResult
 
 public static class OneAndOnlyPhase
 {
+    /// <summary>The guesser picks a number from 1 to 5 without seeing the card's words.</summary>
+    public const string Picking = "Picking";
     /// <summary>Clue givers write one clue each. The guesser waits.</summary>
     public const string Writing = "Writing";
     /// <summary>Clue givers look over the clues and cross out any that are too alike. Hidden from the guesser.</summary>

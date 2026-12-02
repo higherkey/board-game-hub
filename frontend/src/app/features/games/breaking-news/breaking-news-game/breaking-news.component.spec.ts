@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BreakingNewsComponent } from './breaking-news.component';
-import { BreakingNewsState, standings, writerCards } from './breaking-news.models';
+import { BreakingNewsState, broadcastElapsedMs, lineMs, scrollPosition, standings, timeSpanMs, totalMs, writerCards } from './breaking-news.models';
 import { Room, SignalRService } from '../../../../services/signalr.service';
 import { GameChromeService } from '../../../game-room/services/game-chrome.service';
 
@@ -25,12 +25,21 @@ describe('BreakingNewsComponent', () => {
       { id: 0, type: 'A describing word', ownerId: 'p2', currentValue: 'wobbly', isFallback: false },
       { id: 1, type: 'An animal', ownerId: 'p3', currentValue: 'llamas', isFallback: true }
     ],
+    msPerWord: 500,
+    editsLeft: { p2: 4, p3: 0 },
+    laughs: [],
+    laughsEarned: {},
+    breakingEarned: [],
     broadcast: [
-      { segments: [{ text: 'Tonight is ', authorId: '', isBlank: false }, { text: 'wobbly', authorId: 'p2', isBlank: true }], bulletinBy: '' },
-      { segments: [{ text: 'A moose is loose', authorId: 'p3', isBlank: false }], bulletinBy: 'p3' },
-      { segments: [{ text: 'Watch out for ', authorId: '', isBlank: false }, { text: 'llamas', authorId: '', isBlank: true }], bulletinBy: null }
+      { id: 0, segments: [{ text: 'Tonight', authorId: '', isBlank: false }, { text: 'is', authorId: '', isBlank: false }, { text: 'wobbly', authorId: 'p2', isBlank: true }], bulletinBy: '' },
+      { id: 1, segments: [{ text: 'A moose is loose', authorId: 'p3', isBlank: false }], bulletinBy: 'p3' },
+      { id: 2, segments: [{ text: 'Watch', authorId: '', isBlank: false }, { text: 'out', authorId: '', isBlank: false }, { text: 'for', authorId: '', isBlank: false }, { text: 'llamas', authorId: '', isBlank: true }], bulletinBy: null },
+      { id: 3, segments: [{ text: 'Goodnight', authorId: '', isBlank: false }, { text: 'kangaroos', authorId: 'p3', isBlank: false, editedBy: 'p3', original: 'everyone' }], bulletinBy: null }
     ]
   };
+
+  const words = (selector: string): string[] =>
+    Array.from(fixture.nativeElement.querySelectorAll(selector) as NodeListOf<HTMLElement>).map(e => e.textContent!.trim());
 
   function show(patch: Partial<BreakingNewsState> = {}, room: Partial<Room> = {}): void {
     state = { ...state, ...patch };
@@ -133,36 +142,93 @@ describe('BreakingNewsComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.writers li.done').length).toBe(1);
   });
 
-  it('reveals the broadcast one line at a time, with writers\' words highlighted', async () => {
+  it('shows the anchor the whole script on a white-on-black teleprompter that scrolls by itself', () => {
     show(onAir);
     viewAs('p1');
-    expect(fixture.nativeElement.querySelectorAll('.teleprompter .line').length).toBe(1);
-    expect(fixture.nativeElement.querySelector('.teleprompter mark').textContent).toBe('wobbly');
-    expect(text()).not.toContain('moose');
+    expect(fixture.nativeElement.querySelector('.prompter.is-anchor')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.pline').length).toBe(4);
+    expect(words('.w.blank')).toContain('wobbly');
+    expect(words('.w.edited')).toEqual(['kangaroos']);
+    expect(fixture.nativeElement.querySelector('.pline.is-bulletin .breaking-tag').textContent).toContain('BREAKING');
     expect(chrome.status()).toBe('You are live! Read it out');
     expect(fixture.nativeElement.querySelector('.live-bug')).not.toBeNull();
-
-    button('Next line')!.click();
-    await fixture.whenStable();
-    expect(transport.submitGameAction).toHaveBeenCalledOnceWith('NEXT_LINE', {});
-
-    show({ currentLine: 2 });
-    expect(fixture.nativeElement.querySelectorAll('.teleprompter .line').length).toBe(3);
-    expect(fixture.nativeElement.querySelector('.is-bulletin').textContent).toContain('BREAKING');
-    expect(button('Finish the broadcast')).toBeDefined();
+    // No buttons to drive it: it scrolls, and the anchor has nothing to edit.
+    expect(button('Next line')).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('.upcoming')).toBeNull();
+    expect(button('Laugh')).toBeUndefined();
   });
 
-  it('lets a writer interrupt once with their bulletin, and never from the last line', async () => {
-    show({ ...onAir, bulletins: { p2: 'Cheese prices soar', p3: null } });
-    expect(button('Next line')).toBeUndefined();
-    button('Interrupt')!.click();
+  it('lets a writer swap a word in a line the anchor hasn\'t reached, but not the line on air or the next one', async () => {
+    show(onAir);
+    expect(chrome.status()).toBe('Sabotage the script!');
+    expect(text()).toContain('4 swaps left');
+    const upcoming = words('.upcoming .word');
+    expect(upcoming).toEqual(['Watch', 'out', 'for', 'llamas', 'Goodnight', 'kangaroos']);
+    expect(upcoming).not.toContain('Tonight');
+
+    button('Watch')!.click();
+    fixture.detectChanges();
+    expect(text()).toContain('Swap Watch for');
+    component.editText = '  Run ';
+    await component.applyEdit();
+    expect(transport.submitGameAction).toHaveBeenCalledOnceWith('EDIT_WORD', { lineId: 2, index: 0, text: 'Run' });
+
+    // As it scrolls on, the next lines lock.
+    component.scrollLine = 1;
+    fixture.detectChanges();
+    expect(words('.upcoming .word')).toEqual(['Goodnight', 'kangaroos']);
+
+    show({ editsLeft: { p2: 0 } });
+    expect(fixture.nativeElement.querySelector('.upcoming')).toBeNull();
+    expect(text()).toContain("You've used your swaps");
+  });
+
+  it('lets anyone but the anchor laugh at the line on air once, and the Table counts them', async () => {
+    show(onAir);
+    viewAs('p3');
+    button('Laugh')!.click();
     await fixture.whenStable();
-    expect(transport.submitGameAction).toHaveBeenCalledOnceWith('INTERRUPT', {});
+    expect(transport.submitGameAction).toHaveBeenCalledOnceWith('LAUGH', { lineId: 0 });
+
+    show({ laughs: ['0:p3', '0:p2'] });
+    expect(button('Laughed')!.disabled).toBeTrue();
+    viewAs('screen', { isTable: true });
+    expect(fixture.nativeElement.querySelector('.pline .laughs').textContent).toContain('2');
+  });
+
+  it('shows a writer how close they are to earning Breaking News, then lets them cut in once', async () => {
+    show({ ...onAir, laughsEarned: { p2: 1 }, bulletins: { p2: 'Cheese prices soar' } });
+    expect(text()).toContain('(1 of 2)');
+    expect(button('Breaking News!')).toBeUndefined();
+
+    show({ breakingEarned: ['p2'] });
+    expect(text()).toContain('You earned Breaking News!');
+    expect(component.breakingText).toBe('Cheese prices soar');
+    button('Breaking News!')!.click();
+    await fixture.whenStable();
+    expect(transport.submitGameAction).toHaveBeenCalledOnceWith('INTERRUPT', { text: 'Cheese prices soar' });
 
     show({ bulletinsPlayed: ['p2'] });
-    expect(button('Interrupt')).toBeUndefined();
-    show({ bulletinsPlayed: [], currentLine: 2 });
-    expect(component.canInterrupt).toBeFalse();
+    expect(button('Breaking News!')).toBeUndefined();
+    expect(text()).toContain('Your Breaking News aired');
+  });
+
+  it('times the teleprompter from the room clock, standing still while paused', () => {
+    const live = { ...state, ...onAir } as BreakingNewsState;
+    const total = totalMs(live);
+    expect(lineMs(live, live.broadcast[0])).toBe(2500);
+    const ends = Date.parse('2026-11-29T12:01:00Z');
+
+    expect(broadcastElapsedMs(live, { roundEndTime: '2026-11-29T12:01:00Z' }, ends - total - 1000)).toBe(-1000);
+    expect(scrollPosition(live, -1000)).toEqual({ line: 0, progress: 0 });
+    expect(scrollPosition(live, 2500 + 1250).line).toBe(1);
+    expect(scrollPosition(live, total + 5).line).toBe(3);
+
+    // Paused with 3 s left: the same place however long the pause.
+    expect(timeSpanMs('00:00:03.5000000')).toBe(3500);
+    expect(timeSpanMs('1.00:00:01')).toBe(86401000);
+    const paused = { isPaused: true, roundEndTime: '2026-11-29T12:01:00Z', timeRemainingWhenPaused: '00:00:03' };
+    expect(broadcastElapsedMs(live, paused, ends + 600000)).toBe(total - 3000);
   });
 
   it('asks a writer about the straight face before they vote, and never lets them vote for themselves', async () => {
@@ -192,10 +258,11 @@ describe('BreakingNewsComponent', () => {
     expect(transport.submitGameAction).toHaveBeenCalledWith('CLOSE_VOTING', {});
   });
 
-  it('credits only a writer\'s own words, not the spare ones', () => {
+  it('credits a writer\'s own words and live swaps, not the spare ones', () => {
     const cards = writerCards({ ...state, ...onAir } as BreakingNewsState);
     expect(cards.find(c => c.id === 'p2')!.words).toEqual(['wobbly']);
-    expect(cards.find(c => c.id === 'p3')!.words).toEqual([]);
+    // Ada's spare word isn't hers, but the word she swapped in live is.
+    expect(cards.find(c => c.id === 'p3')!.words).toEqual(['kangaroos']);
     expect(cards.find(c => c.id === 'p3')!.bulletin).toBe('A moose is loose');
   });
 
@@ -231,9 +298,13 @@ describe('BreakingNewsComponent', () => {
     component.tick();
     expect(transport.submitGameAction).toHaveBeenCalledTimes(1);
 
+    // On air the clock keepers tick too, so the server moves the line along and opens the vote on time.
     transport.submitGameAction.calls.reset();
     show({ ...onAir });
     component.tick();
+    expect(transport.submitGameAction).toHaveBeenCalledOnceWith('TICK', {});
+
+    transport.submitGameAction.calls.reset();
     show({ phase: 'Writing' }, { roundEndTime: undefined });
     component.tick();
     expect(transport.submitGameAction).not.toHaveBeenCalled();

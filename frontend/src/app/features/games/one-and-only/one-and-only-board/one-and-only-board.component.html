@@ -13,6 +13,18 @@
   }
 
   @switch (game.phase) {
+    @case ('Picking') {
+      <div class="oao-hero">
+        <p class="oao-kicker">Guessing this card</p>
+        <h2 class="oao-big">{{ guesserName }}, pick a number</h2>
+        <p class="oao-hint">Pick on your phone. The words stay secret from you and the TV.</p>
+      </div>
+      <ul class="oao-picks oao-picks-facedown" aria-label="Five secret words">
+        @for (n of numbers; track n) {
+          <li class="oao-pick" aria-hidden="true">{{ n }}</li>
+        }
+      </ul>
+    }
     @case ('Writing') {
       <div class="oao-hero">
         <p class="oao-kicker">Guessing this card</p>
@@ -22,7 +34,7 @@
       <ul class="oao-writers" aria-label="Clue givers">
         @for (w of writers; track w.id) {
           <li [class.is-done]="w.done" [class.is-away]="w.away">
-            <span aria-hidden="true">{{ w.done ? '✓' : '✎' }}</span> {{ w.name }}
+            <i class="bi" [class.bi-check-lg]="w.done" [class.bi-pencil]="!w.done" aria-hidden="true"></i> {{ w.name }}
             <span class="sr-only">{{ w.done ? 'has written a clue' : (w.away ? 'is away' : 'is writing') }}</span>
           </li>
         }
@@ -32,7 +44,14 @@
       <div class="oao-hero">
         <p class="oao-kicker">Checking the clues</p>
         <h2 class="oao-big">Eyes on the TV, {{ guesserName }}!</h2>
-        <p class="oao-hint">Matching clues cancel out. Clue givers are crossing out any that are too alike.</p>
+        <p class="oao-hint">
+          Matching clues cancel out.
+          @if (approverNames) {
+            {{ approverNames }} approves any other clues crossed out.
+          } @else {
+            Clue givers are crossing out any that are too alike.
+          }
+        </p>
       </div>
     }
     @case ('Guessing') {

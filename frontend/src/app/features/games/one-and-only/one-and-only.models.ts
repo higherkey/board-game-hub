@@ -2,7 +2,10 @@ import { Room } from '../../../services/signalr.service';
 import { TableauEntry } from '../../game-room/services/game-chrome.service';
 
 /** Mirrors OneAndOnlyState in the backend (camelCase over the wire). */
-export type OneAndOnlyPhase = 'Writing' | 'Checking' | 'Guessing' | 'Reveal' | 'GameOver';
+export type OneAndOnlyPhase = 'Picking' | 'Writing' | 'Checking' | 'Guessing' | 'Reveal' | 'GameOver';
+
+/** How many words each card holds; the guesser picks one by number. */
+export const OPTION_COUNT = 5;
 export type OneAndOnlyResult = '' | 'Correct' | 'Wrong' | 'Passed';
 
 export interface OneAndOnlyClue {
@@ -12,6 +15,8 @@ export interface OneAndOnlyClue {
   duplicate: boolean;
   /** Who crossed it out by hand during the check, or empty. */
   struckBy: string;
+  /** A clue giver asking a host to cross it out, or empty. */
+  proposedBy?: string;
 }
 
 export interface OneAndOnlyCardResult {
@@ -30,9 +35,16 @@ export interface OneAndOnlyState {
   totalCards: number;
   cardsUsed: number;
   turn: number;
+  /** The card's five words. Never shown to the guesser or on the Table. */
+  options?: string[];
+  /** The number the guesser picked (1 to 5), or 0 while picking. */
+  pickedNumber?: number;
+  /** Empty until the guesser picks. */
   word: string;
   guesserId: string;
   clues: OneAndOnlyClue[];
+  /** Host Hands who approve cross-outs this card. Empty: clue givers cross out directly. */
+  approvers?: string[];
   guess: string;
   result: OneAndOnlyResult;
   burnedCard: boolean;
@@ -79,6 +91,12 @@ export function clueProblem(clue: string, word: string): string | null {
   if (stem(key) === stem(target)) return "That's the mystery word!";
   if (key.includes(target) || (key.length >= MIN_PART_LENGTH && target.includes(key))) return 'No pieces of the mystery word.';
   return null;
+}
+
+/** True when this player crosses clues out directly and can show the clues: a host, or anyone when no host is approving. */
+export function canApprove(state: OneAndOnlyState | null | undefined, id: string): boolean {
+  const approvers = state?.approvers ?? [];
+  return approvers.length === 0 || approvers.includes(id);
 }
 
 export function isShown(clue: OneAndOnlyClue): boolean {
@@ -144,6 +162,7 @@ export function statusFor(state: OneAndOnlyState | null | undefined, room: Room 
   const guesser = nameOf(state, room, state.guesserId);
   const iGuess = !isViewer && state.guesserId === myId;
   switch (state.phase) {
+    case 'Picking': return iGuess ? 'Pick a number' : `${guesser} is picking a word`;
     case 'Writing': return iGuess ? 'You are guessing' : `Write a clue for ${guesser}`;
     case 'Checking': return iGuess ? 'Clues are being checked' : 'Check the clues';
     case 'Guessing': return iGuess ? 'Make your guess' : `${guesser} is guessing`;

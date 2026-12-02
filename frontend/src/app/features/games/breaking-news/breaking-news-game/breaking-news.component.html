@@ -17,7 +17,7 @@
     @case ('Writing') {
       @if (amWriter) {
         <form class="notepad" (ngSubmit)="toggleDone()" aria-label="Your blanks">
-          <p class="lede">Fill in your blanks. {{ anchorName }} reads them out without seeing them first.</p>
+          <p class="lede">Fill in your blanks. Once it's live you can swap more words as the script scrolls.</p>
           @for (slot of mySlots; track slot.id) {
             <label class="blank">
               <span class="prompt">{{ slot.type }}</span>
@@ -29,11 +29,11 @@
             <p class="lede">No blanks for you this time. Write a surprise bulletin instead!</p>
           }
           <label class="blank bulletin">
-            <span class="prompt"><span aria-hidden="true">🚨</span> Surprise bulletin <small>(optional)</small></span>
+            <span class="prompt"><i class="bi bi-broadcast" aria-hidden="true"></i> Breaking News draft <small>(optional)</small></span>
             <textarea name="bulletin" rows="2" [(ngModel)]="bulletinDraft" (blur)="saveBulletin()"
               [maxlength]="maxBulletin" [disabled]="amDone"
               placeholder="This just in: a goat has been elected mayor"></textarea>
-            <small class="help">Interrupt the broadcast with it once, whenever you like.</small>
+            <small class="help">Earn it on air: 2 laughs on your words lets you cut in with it once.</small>
           </label>
           <button type="submit" class="big" [class.secondary]="amDone">{{ amDone ? 'Wait, I\'m still writing' : 'I\'m done' }}</button>
         </form>
@@ -42,7 +42,7 @@
           @if (amAnchor) {
             <span class="face" aria-hidden="true">🎙️</span>
             <p class="shout">You're the anchor!</p>
-            <p class="lede">Your writers are sabotaging your script. No peeking at their phones. When it goes live, read every line out loud and try to keep a straight face.</p>
+            <p class="lede">Your writers are sabotaging your script, and they keep going once you're live. The teleprompter scrolls by itself: read every line out loud and keep a straight face.</p>
           } @else if (isViewer) {
             <span class="face" aria-hidden="true">📝</span>
             <p class="shout">{{ anchorName }} is tonight's anchor</p>
@@ -69,26 +69,84 @@
     }
 
     @case ('Broadcast') {
-      <div class="teleprompter" aria-live="polite">
-        @for (line of game.broadcast.slice(0, linesOnAir); track $index; let i = $index) {
-          <p class="line" [class.current]="i === game.currentLine" [class.past]="i < game.currentLine" [class.is-bulletin]="!!line.bulletinBy">
-            @if (line.bulletinBy) { <span class="bulletin-tag">🚨 BREAKING:</span> }
-            @for (seg of line.segments; track $index) {
-              @if (seg.isBlank) { <mark [class.mine]="isMine(seg.authorId)">{{ seg.text }}</mark> } @else { <span>{{ seg.text }}</span> }
+      <!-- The teleprompter: white on black, scrolling by itself. Table, anchor and writers all see it in step. -->
+      <div class="prompter" [class.is-anchor]="amAnchor" [class.is-compact]="amWriter || (!amAnchor && !isViewer)">
+        @if (countdown > 0) {
+          <p class="countdown" role="status">On air in <b>{{ countdown }}</b></p>
+        }
+        <div class="prompter-window">
+          <div class="reading-band" aria-hidden="true"></div>
+          <div class="prompter-track" #track>
+            @for (line of game.broadcast; track line.id ?? $index; let i = $index) {
+              <p class="pline" [class.current]="i === scrollLine" [class.read]="i < scrollLine" [class.is-bulletin]="!!line.bulletinBy"
+                [attr.aria-current]="i === scrollLine ? 'true' : null">
+                @if (line.bulletinBy) { <span class="breaking-tag"><i class="bi bi-broadcast" aria-hidden="true"></i> BREAKING</span> }
+                @for (seg of line.segments; track segmentKey(seg, $index); let first = $first) {{{ first || seg.spaceBefore === false ? '' : ' ' }}<span class="w" [class.blank]="seg.isBlank && !seg.editedBy" [class.edited]="!!seg.editedBy" [class.mine]="isMine(seg.authorId)">{{ seg.text }}</span>}
+                @if (isViewer && laughCount(line) > 0) { <span class="laughs"><i class="bi bi-emoji-laughing-fill" aria-hidden="true"></i> {{ laughCount(line) }}<span class="visually-hidden"> laughs</span></span> }
+              </p>
             }
-          </p>
-        }
+          </div>
+        </div>
       </div>
-      <div class="controls">
-        @if (canInterrupt) {
-          <button type="button" class="big alarm" (click)="interrupt()" [disabled]="busy">🚨 Interrupt!</button>
-        }
-        @if (canDirect) {
-          <button type="button" class="big" (click)="nextLine()" [disabled]="busy">{{ isLastLine ? 'Finish the broadcast' : 'Next line' }}</button>
-        } @else if (!canInterrupt) {
-          <p class="lede">{{ anchorName }} is reading. Try not to laugh!</p>
-        }
-      </div>
+
+      @if (amWriter) {
+        <!-- The edit desk: swap words in lines the anchor hasn't reached yet. -->
+        <div class="desk-tools">
+          <div class="tool-row">
+            <p class="edits-left"><b>{{ editsLeft }}</b> {{ editsLeft === 1 ? 'swap' : 'swaps' }} left</p>
+            <button type="button" class="laugh" (click)="laugh()" [disabled]="!canLaugh">
+              <i class="bi bi-emoji-laughing" aria-hidden="true"></i> {{ onAirLine && laughed(onAirLine) ? 'Laughed' : 'Laugh' }}
+            </button>
+          </div>
+
+          @if (editing) {
+            <form class="swap" (ngSubmit)="applyEdit()">
+              <label>Swap <b>{{ editing.was }}</b> for
+                <input type="text" name="swap" [(ngModel)]="editText" [maxlength]="maxWord" autocomplete="off" autocapitalize="off" enterkeyhint="send" />
+              </label>
+              <button type="submit" class="big" [disabled]="!editText.trim()">Swap it</button>
+              <button type="button" class="secondary" (click)="cancelEdit()">Cancel</button>
+            </form>
+          } @else if (editsLeft > 0) {
+            <p class="lede">Tap a word coming up to swap it before {{ anchorName }} gets there.</p>
+            <ol class="upcoming" aria-label="Lines coming up">
+              @for (item of editableLines; track item.line.id ?? item.index) {
+                <li [class.is-bulletin]="!!item.line.bulletinBy">
+                  @for (seg of item.line.segments; track $index; let w = $index) {
+                    <button type="button" class="word" [class.edited]="!!seg.editedBy" (click)="startEdit(item.line, w, seg)">{{ seg.text }}</button>
+                  }
+                </li>
+              } @empty {
+                <li class="lede">Nearly at the end. No more lines to change.</li>
+              }
+            </ol>
+          } @else {
+            <p class="lede">You've used your swaps. Laugh at the good ones!</p>
+          }
+
+          <div class="breaking-box" [class.is-ready]="breakingReady">
+            @if (breakingPlayed) {
+              <p class="lede"><i class="bi bi-broadcast" aria-hidden="true"></i> Your Breaking News aired.</p>
+            } @else if (breakingReady) {
+              <label class="blank">
+                <span class="prompt">You earned Breaking News! Cut in with:</span>
+                <textarea name="breaking" rows="2" [(ngModel)]="breakingText" [maxlength]="maxBulletin" placeholder="This just in: a goat has been elected mayor"></textarea>
+              </label>
+              <button type="button" class="big alarm" (click)="goBreaking()" [disabled]="busy || !breakingText.trim()">
+                <i class="bi bi-broadcast" aria-hidden="true"></i> Breaking News!
+              </button>
+            } @else {
+              <p class="lede">Earn Breaking News: get {{ laughsForBreaking }} laughs on your words ({{ myLaughs }} of {{ laughsForBreaking }}).</p>
+            }
+          </div>
+        </div>
+      } @else if (!amAnchor && !isViewer) {
+        <div class="desk-tools">
+          <button type="button" class="laugh big" (click)="laugh()" [disabled]="!canLaugh">
+            <i class="bi bi-emoji-laughing" aria-hidden="true"></i> Laugh
+          </button>
+        </div>
+      }
     }
 
     @case ('Voting') {
@@ -112,7 +170,7 @@
                 [disabled]="!canVote || !!myVote || card.id === myConnectionId || (amWriter && straightFaceChoice === null)">
                 <span class="name">{{ card.id === myConnectionId ? 'You' : card.name }}</span>
                 <span class="words">{{ card.words.length ? card.words.join(' · ') : 'Only spare words' }}</span>
-                @if (card.bulletin) { <span class="words">🚨 {{ card.bulletin }}</span> }
+                @if (card.bulletin) { <span class="words"><i class="bi bi-broadcast" aria-hidden="true"></i> {{ card.bulletin }}</span> }
               </button>
             </li>
           }
@@ -161,8 +219,9 @@
 </section>
 
 <ng-template #rules>
-  <p>Each story, one player is the news anchor and everyone else is a writer. Writers secretly fill in the blanks of the anchor's script on their phones, and can add one surprise bulletin.</p>
-  <p>Then the story goes live. The anchor reads it out line by line, seeing each line for the first time, and taps Next line. Writers can interrupt once with their bulletin, and the anchor has to read that too.</p>
-  <p>Everyone votes for the writer who made it funniest: 100 points a vote. Writers also say whether the anchor kept a straight face: 50 points to the anchor for each yes.</p>
+  <p>Each story, one player is the news anchor and everyone else is a writer. Writers secretly fill in the blanks of the anchor's script on their phones.</p>
+  <p>Then the story goes live on a teleprompter that scrolls by itself. While it rolls, writers swap words in the lines the anchor hasn't reached yet (4 swaps each). The line being read and the next one are locked.</p>
+  <p>Everyone but the anchor can laugh at the line on air: 10 points to each writer with words in it. Two laughs earn a writer one Breaking News interrupt, which cuts in right after the current line.</p>
+  <p>Then everyone votes for the writer who made it funniest: 100 points a vote. Writers also say whether the anchor kept a straight face: 50 points to the anchor for each yes.</p>
   <p>The anchor's seat moves on each story. The host's Rounds setting is how many stories you play, and the timer is how long writers get.</p>
 </ng-template>

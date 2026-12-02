@@ -1,3 +1,4 @@
+import { ConnectionBannerComponent } from './components/connection-banner/connection-banner.component';
 import { CommonModule, NgComponentOutlet } from '@angular/common';
 import { Component, HostListener, OnInit, ViewChild, AfterViewInit, inject, DestroyRef, ChangeDetectionStrategy, NgZone, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,6 +32,7 @@ import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/ru
   selector: 'app-game-room',
   standalone: true,
   imports: [
+    ConnectionBannerComponent,
     CommonModule,
     NgComponentOutlet,
     VideoChatComponent,
@@ -186,6 +188,11 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     void this.stateService.setGameType(this.roomCode, gameType);
   }
 
+  /** The connection banner's Reconnect button: start a fresh connection and take the seat back. */
+  reconnect() {
+    void this.stateService.reconnect();
+  }
+
   async goToLogin() {
     await this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
   }
@@ -294,38 +301,42 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     await this.stateService.nextRound(settings);
   }
 
+  /**
+   * Mid-round: stop the game and show final scores (asks first). After the game: back to the lobby in one
+   * step, since the results are already up and there's nothing to lose.
+   */
   async onEndGame(event?: MouseEvent) {
-    const playing = (await firstValueFrom(this.stateService.currentRoom$))?.state === 'Playing';
-    const confirmed = await this.confirmService.confirm(playing ? {
+    const room = await firstValueFrom(this.stateService.currentRoom$);
+    if (room?.state !== 'Playing') {
+      await this.backToLobby(room, event, () => this.stateService.endGame());
+      return;
+    }
+    const confirmed = await this.confirmService.confirm({
       title: 'End the game now?',
       message: 'The game stops here and everyone sees the final scores.',
       confirmLabel: 'END GAME',
       cancelLabel: 'KEEP PLAYING',
       confirmButtonClass: 'btn-danger'
-    } : {
-      title: 'Finish Game?',
-      message: 'Final results are in. Finish the game and return everyone to game selection?',
-      confirmLabel: 'FINISH GAME',
-      cancelLabel: 'KEEP PLAYING'
     }, event);
-
-    if (confirmed) {
-      await this.stateService.endGame();
-    }
+    if (confirmed) await this.stateService.endGame();
   }
 
+  /** Back to the lobby to choose a new game. */
   async onExitGame(event?: MouseEvent) {
-    const confirmed = await this.confirmService.confirm({
-      title: 'End the game?',
-      message: 'Everyone goes back to the lobby to pick the next game.',
-      confirmLabel: 'END GAME',
-      cancelLabel: 'CANCEL',
-      confirmButtonClass: 'btn-danger'
-    }, event);
+    const room = await firstValueFrom(this.stateService.currentRoom$);
+    await this.backToLobby(room, event, () => this.stateService.exitGame(this.roomCode));
+  }
 
-    if (confirmed) {
-      await this.stateService.exitGame(this.roomCode);
-    }
+  /** Only asks when leaving between rounds of a game that isn't finished, since the remaining rounds are lost. */
+  private async backToLobby(room: Room | null, event: MouseEvent | undefined, go: () => Promise<void>): Promise<void> {
+    const finished = room?.resultPhase === 'GameOver' || this.isLegacyFinish(room);
+    const confirmed = finished || await this.confirmService.confirm({
+      title: 'Back to the lobby?',
+      message: 'The rest of this game is skipped. Everyone goes back to the lobby to choose a new game.',
+      confirmLabel: 'BACK TO LOBBY',
+      cancelLabel: 'KEEP PLAYING'
+    }, event);
+    if (confirmed) await go();
   }
 
 
@@ -373,7 +384,7 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
   /** Between rounds the host's next step sits on the game bar, not two taps deep in the menu. */
   hostNextLabel(room: Room | null): string {
     if (room?.resultPhase === 'GameOver') return 'Play again';
-    return this.isLegacyFinish(room) ? 'Finish game' : 'Next round';
+    return this.isLegacyFinish(room) ? 'Back to lobby' : 'Next round';
   }
 
   hostNext(event?: MouseEvent) {

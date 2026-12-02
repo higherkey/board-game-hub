@@ -62,10 +62,40 @@ public class BreakingNewsGameServiceTests
     private async Task<Room> Voting(int players = 3, int stories = 3)
     {
         var room = await OnAir(players, stories);
-        var state = State(room);
-        while (state.Phase == BreakingNewsPhase.Broadcast) Assert.True(await Act(room, "NEXT_LINE", state.AnchorConnectionId));
-        Assert.Equal(BreakingNewsPhase.Voting, state.Phase);
+        await RollToEnd(room);
+        Assert.Equal(BreakingNewsPhase.Voting, State(room).Phase);
         return room;
+    }
+
+    /** Lets the teleprompter run past its last line; the next tick opens the vote. */
+    private async Task RollToEnd(Room room)
+    {
+        if (room.RoundEndTime is { } ends) _now = ends.AddMilliseconds(1);
+        await Act(room, "TICK", "screen");
+    }
+
+    /** Moves the clock to the middle of the given line of the broadcast and ticks. */
+    private async Task RollTo(Room room, int line)
+    {
+        var state = State(room);
+        var start = room.RoundEndTime!.Value.AddMilliseconds(-BreakingNewsGameService.TotalMs(state));
+        var offset = state.Broadcast.Take(line).Sum(l => BreakingNewsGameService.LineMs(state, l));
+        _now = start.AddMilliseconds(offset + 100);
+        await Act(room, "TICK", "screen");
+        Assert.Equal(line, state.CurrentLine);
+    }
+
+    /** Puts the story on air with one writer's words in the first line, so laughs have someone to score. */
+    private async Task<(Room room, string author, string other)> OnAirWithWordsInLineOne(int players = 4)
+    {
+        var room = await Start(players);
+        var state = State(room);
+        // Both test scripts put blank 0 in their first line.
+        var author = state.Slots.Single(slot => slot.Id == 0).OwnerId;
+        await Act(room, "SUBMIT_SLOT", author, new { slotId = 0, value = "sparkly" });
+        await Act(room, "GO_LIVE", "p1");
+        Assert.Equal(BreakingNewsPhase.Broadcast, state.Phase);
+        return (room, author, state.Writers.First(w => w != author));
     }
 
     [Fact]
@@ -140,7 +170,8 @@ public class BreakingNewsGameServiceTests
         Assert.True(await Act(room, "DONE", Writer(state, 1)));
 
         Assert.Equal(BreakingNewsPhase.Broadcast, state.Phase);
-        Assert.Null(room.RoundEndTime);
+        // The room clock now times the broadcast: the countdown plus every line.
+        Assert.Equal(_now.AddMilliseconds(BreakingNewsGameService.LeadInMs + BreakingNewsGameService.TotalMs(state)), room.RoundEndTime);
         Assert.Equal(0, state.CurrentLine);
         Assert.Equal(Scripts[state.ScriptIndex].Lines.Length, state.Broadcast.Count);
 
@@ -205,10 +236,10 @@ public class BreakingNewsGameServiceTests
         Assert.Equal(BreakingNewsPhase.Broadcast, state.Phase);
         Assert.Equal(GameState.Playing, room.State);
 
+        // Ending the round on air (or the broadcast clock running out) closes the broadcast and opens the vote.
         await _service.EndRound(room);
-        Assert.Equal(BreakingNewsPhase.Broadcast, state.Phase);
-
-        while (state.Phase == BreakingNewsPhase.Broadcast) await Act(room, "NEXT_LINE", state.AnchorConnectionId);
+        Assert.Equal(BreakingNewsPhase.Voting, state.Phase);
+        Assert.Null(room.RoundEndTime);
         await Act(room, "VOTE", state.AnchorConnectionId, new { writerId = Writer(state) });
         await _service.EndRound(room);
         Assert.Equal(BreakingNewsPhase.Results, state.Phase);
@@ -217,49 +248,166 @@ public class BreakingNewsGameServiceTests
     }
 
     [Fact]
-    public async Task Broadcast_TheAnchorOrHostReadsLineByLine_ThenVotingOpens()
+    public async Task Broadcast_TheTeleprompterScrollsByItself_ThenVotingOpens()
     {
         var room = await OnAir();
         var state = State(room);
-        var lines = state.Broadcast.Count;
-        var notHost = state.Writers.First(w => w != "p1");
+        var start = _now;
 
-        Assert.False(await Act(room, "NEXT_LINE", notHost));
-        Assert.True(await Act(room, "NEXT_LINE", state.AnchorConnectionId));
-        Assert.Equal(1, state.CurrentLine);
-        // The host and the Table can step in if the anchor drops out.
-        Assert.True(await Act(room, "NEXT_LINE", "screen"));
-        Assert.Equal(2, state.CurrentLine);
-        Assert.Equal(lines - 1, state.CurrentLine);
-
-        Assert.True(await Act(room, "NEXT_LINE", state.AnchorConnectionId));
-        Assert.Equal(BreakingNewsPhase.Voting, state.Phase);
+        // A short countdown, then the script rolls: the room clock ends when the last line does.
+        Assert.Equal(start.AddMilliseconds(BreakingNewsGameService.LeadInMs + BreakingNewsGameService.TotalMs(state)), room.RoundEndTime);
+        Assert.Equal(0, state.CurrentLine);
         Assert.False(await Act(room, "NEXT_LINE", state.AnchorConnectionId));
+
+        await RollTo(room, 1);
+        await RollTo(room, state.Broadcast.Count - 1);
+        Assert.Equal(BreakingNewsPhase.Broadcast, state.Phase);
+
+        await RollToEnd(room);
+        Assert.Equal(BreakingNewsPhase.Voting, state.Phase);
+        Assert.Null(room.RoundEndTime);
     }
 
     [Fact]
-    public async Task Interrupt_DropsTheBulletinInAfterTheCurrentLine_OncePerWriter_InTheOrderTheyCame()
+    public async Task Broadcast_StandsStillWhilePaused()
+    {
+        var room = await OnAir();
+        var state = State(room);
+        await RollTo(room, 1);
+
+        // The room's pause keeps what was left; the teleprompter stays on the same line however long the break.
+        room.IsPaused = true;
+        room.TimeRemainingWhenPaused = room.RoundEndTime!.Value - _now;
+        _now = _now.AddMinutes(10);
+        Assert.Equal(1, _service.LineAt(room, state));
+    }
+
+    [Fact]
+    public async Task Broadcast_SplitsTheScriptIntoWords_KeepingPunctuationAttached()
+    {
+        var room = await OnAir();
+        var state = State(room);
+        var words = string.Concat(state.Broadcast[0].Segments.Select(s => (s.SpaceBefore ? " " : "") + s.Text));
+        var script = Scripts[state.ScriptIndex];
+        Assert.Equal(script.Lines[0].Replace("{anchor}", state.Names[state.AnchorConnectionId]).Replace("{0}", script.Blanks[0].Fallback), words);
+        Assert.True(state.Broadcast[0].Segments.Count > 3);
+        Assert.Equal(state.Broadcast.Select((_, i) => i), state.Broadcast.Select(l => l.Id));
+    }
+
+    [Fact]
+    public async Task EditWord_WritersSwapWordsAhead_ButNotInTheLineBeingReadOrTheNextOne()
     {
         var room = await Start(players: 4);
         var state = State(room);
-        var first = Writer(state, 0);
-        var second = Writer(state, 1);
-        var silent = Writer(state, 2);
-        await Act(room, "SUBMIT_BULLETIN", first, new { text = "A moose is loose" });
-        await Act(room, "SUBMIT_BULLETIN", second, new { text = "Cheese prices soar" });
         await Act(room, "GO_LIVE", "p1");
-        Assert.Equal(BreakingNewsPhase.Broadcast, state.Phase);
+        var writer = Writer(state);
+        var last = state.Broadcast[^1];
 
-        Assert.False(await Act(room, "INTERRUPT", silent));
-        Assert.True(await Act(room, "INTERRUPT", first));
-        Assert.False(await Act(room, "INTERRUPT", first));
-        Assert.True(await Act(room, "INTERRUPT", second));
+        Assert.False(await Act(room, "EDIT_WORD", writer, new { lineId = state.Broadcast[0].Id, index = 0, text = "Nope" }));
+        Assert.False(await Act(room, "EDIT_WORD", writer, new { lineId = state.Broadcast[1].Id, index = 0, text = "Nope" }));
+        Assert.False(await Act(room, "EDIT_WORD", state.AnchorConnectionId, new { lineId = last.Id, index = 0, text = "Nope" }));
+        Assert.False(await Act(room, "EDIT_WORD", "screen", new { lineId = last.Id, index = 0, text = "Nope" }));
+        Assert.False(await Act(room, "EDIT_WORD", writer, new { lineId = last.Id, index = 99, text = "Nope" }));
+        Assert.False(await Act(room, "EDIT_WORD", writer, new { lineId = last.Id, index = 0, text = "   " }));
 
-        Assert.Equal(first, state.Broadcast[1].BulletinBy);
-        Assert.Equal("A moose is loose", state.Broadcast[1].Segments.Single().Text);
-        Assert.Equal(second, state.Broadcast[2].BulletinBy);
-        Assert.Equal(Scripts[state.ScriptIndex].Lines.Length + 2, state.Broadcast.Count);
-        Assert.Equal(new[] { first, second }, state.BulletinsPlayed);
+        var original = last.Segments[0].Text;
+        Assert.True(await Act(room, "EDIT_WORD", writer, new { lineId = last.Id, index = 0, text = "  Llamas   ate  " }));
+        var segment = last.Segments[0];
+        Assert.Equal("Llamas ate", segment.Text);
+        Assert.Equal(original, segment.Original);
+        Assert.Equal(writer, segment.EditedBy);
+        Assert.Equal(writer, segment.AuthorId);
+        Assert.True(segment.IsBlank);
+        Assert.Equal(BreakingNewsGameService.EditsPerStory - 1, state.EditsLeft[writer]);
+
+        // A second edit keeps the script's original word for the replay.
+        Assert.True(await Act(room, "EDIT_WORD", Writer(state, 1), new { lineId = last.Id, index = 0, text = "Goats" }));
+        Assert.Equal(original, last.Segments[0].Original);
+    }
+
+    [Fact]
+    public async Task EditWord_UsesUpTheWritersEdits_AndMovesOnlyTheEndOfTheBroadcast()
+    {
+        var room = await Start(players: 4);
+        var state = State(room);
+        state.MsPerWord = 1000;
+        await Act(room, "GO_LIVE", "p1");
+        var writer = Writer(state);
+        var last = state.Broadcast[^1];
+        var ends = room.RoundEndTime!.Value;
+        var before = BreakingNewsGameService.LineMs(state, last);
+
+        Assert.True(await Act(room, "EDIT_WORD", writer, new { lineId = last.Id, index = 0, text = "one two three four five six" }));
+        var grew = BreakingNewsGameService.LineMs(state, last) - before;
+        Assert.True(grew > 0);
+        Assert.Equal(ends.AddMilliseconds(grew), room.RoundEndTime);
+
+        for (var i = 1; i < BreakingNewsGameService.EditsPerStory; i++)
+            Assert.True(await Act(room, "EDIT_WORD", writer, new { lineId = last.Id, index = 0, text = $"word{i}" }));
+        Assert.Equal(0, state.EditsLeft[writer]);
+        Assert.False(await Act(room, "EDIT_WORD", writer, new { lineId = last.Id, index = 0, text = "more" }));
+    }
+
+    [Fact]
+    public async Task Laugh_ScoresTheWritersInTheLineOnAir_OncePerPlayer_AndNeverFromTheAnchor()
+    {
+        var (room, author, other) = await OnAirWithWordsInLineOne();
+        var state = State(room);
+        var line = state.Broadcast[0].Id;
+
+        Assert.False(await Act(room, "LAUGH", state.AnchorConnectionId, new { lineId = line }));
+        Assert.False(await Act(room, "LAUGH", "screen", new { lineId = line }));
+        Assert.False(await Act(room, "LAUGH", other, new { lineId = state.Broadcast[2].Id }));
+
+        Assert.True(await Act(room, "LAUGH", other, new { lineId = line }));
+        Assert.False(await Act(room, "LAUGH", other, new { lineId = line }));
+        Assert.Equal(1, state.LaughsEarned[author]);
+
+        // Laughing at your own words scores nobody.
+        Assert.True(await Act(room, "LAUGH", author, new { lineId = line }));
+        Assert.Equal(1, state.LaughsEarned[author]);
+    }
+
+    [Fact]
+    public async Task Interrupt_IsEarnedWithLaughs_ThenCutsInAfterTheLineBeingRead_Once()
+    {
+        var (room, author, other) = await OnAirWithWordsInLineOne(players: 5);
+        var state = State(room);
+        var third = state.Writers.First(w => w != author && w != other);
+        await Act(room, "SUBMIT_BULLETIN", author, new { text = "A moose is loose" });
+        Assert.False(await Act(room, "INTERRUPT", author));
+
+        await Act(room, "LAUGH", other, new { lineId = state.Broadcast[0].Id });
+        Assert.DoesNotContain(author, state.BreakingEarned);
+        await Act(room, "LAUGH", third, new { lineId = state.Broadcast[0].Id });
+        Assert.Contains(author, state.BreakingEarned);
+
+        await RollTo(room, 1);
+        var ends = room.RoundEndTime!.Value;
+        var lines = state.Broadcast.Count;
+        Assert.True(await Act(room, "INTERRUPT", author, new { text = "  Cheese   prices soar  " }));
+        var bulletin = state.Broadcast[2];
+        Assert.Equal(author, bulletin.BulletinBy);
+        Assert.Equal("Cheese prices soar", string.Join(' ', bulletin.Segments.Select(s => s.Text)));
+        Assert.All(bulletin.Segments, s => Assert.Equal(author, s.AuthorId));
+        Assert.Equal(lines + 1, state.Broadcast.Count);
+        Assert.Equal(ends.AddMilliseconds(BreakingNewsGameService.LineMs(state, bulletin)), room.RoundEndTime);
+        Assert.Equal(1, state.CurrentLine);
+
+        Assert.False(await Act(room, "INTERRUPT", author, new { text = "Again!" }));
+        Assert.Equal(new[] { author }, state.BulletinsPlayed);
+    }
+
+    [Fact]
+    public async Task Laughs_AddToTheStoryPoints()
+    {
+        var (room, author, other) = await OnAirWithWordsInLineOne();
+        var state = State(room);
+        await Act(room, "LAUGH", other, new { lineId = state.Broadcast[0].Id });
+        await Act(room, "LAUGH", state.Writers.First(w => w != author && w != other), new { lineId = state.Broadcast[0].Id });
+        await RollToEnd(room);
+        await _service.EndRound(room);
+        Assert.Equal(2 * BreakingNewsGameService.PointsPerLaugh, state.StoryPoints[author]);
     }
 
     [Fact]
@@ -357,7 +505,7 @@ public class BreakingNewsGameServiceTests
         Assert.Equal("Late Larry", state.Names["p4"]);
         Assert.DoesNotContain("p4", state.Writers);
 
-        while (state.Phase == BreakingNewsPhase.Broadcast) await Act(room, "NEXT_LINE", "p1");
+        await RollToEnd(room);
         // The dropped writer can't vote, so the ones who are here settle it.
         await Act(room, "VOTE", "p1", new { writerId = stays });
         Assert.Equal(BreakingNewsPhase.Voting, state.Phase);
@@ -381,9 +529,19 @@ public class BreakingNewsGameServiceTests
         await Act(room, "SUBMIT_SLOT", writer, new { slotId = slot.Id, value = "zebras" });
         await Act(room, "SUBMIT_BULLETIN", writer, new { text = "Big news" });
         await Act(room, "GO_LIVE", "p1");
-        await Act(room, "INTERRUPT", writer);
+        state.BreakingEarned.Add(writer);
+        state.LaughsEarned[writer] = 2;
+        state.Laughs.Add($"0:{writer}");
+        Assert.True(await Act(room, "INTERRUPT", writer));
+        Assert.True(await Act(room, "EDIT_WORD", writer, new { lineId = state.Broadcast[^1].Id, index = 0, text = "Moose" }));
 
         _service.RebindPlayer(room, writer, "fresh");
+
+        Assert.Contains("fresh", state.BreakingEarned);
+        Assert.Equal(2, state.LaughsEarned["fresh"]);
+        Assert.True(state.EditsLeft.ContainsKey("fresh"));
+        Assert.Contains("0:fresh", state.Laughs);
+        Assert.Equal("fresh", state.Broadcast[^1].Segments[0].EditedBy);
 
         Assert.Contains("fresh", state.PlayerOrder);
         Assert.Contains("fresh", state.Writers);

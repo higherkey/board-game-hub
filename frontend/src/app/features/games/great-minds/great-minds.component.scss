@@ -1,7 +1,7 @@
 /* Great Minds: calm, quiet and spacious, so the room's silence carries the game. Flat colour only. */
 :host {
-    --gm-life: oklch(68% 0.19 15);
-    --gm-sync: oklch(82% 0.13 90);
+    --gm-life: oklch(62% 0.19 15);
+    --gm-sync: oklch(62% 0.13 85);
     --gm-miss: oklch(62% 0.2 25);
     --gm-calm: oklch(70% 0.12 230);
     display: block;
@@ -179,7 +179,7 @@
     min-inline-size: 14rem;
     padding: var(--space-md) var(--space-lg);
     border: 0;
-    background: var(--accent);
+    background: var(--accent-dark);
     color: var(--text-on-primary);
     font-size: 1.4rem;
 }

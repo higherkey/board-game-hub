@@ -7,13 +7,15 @@ namespace BoardGameHub.Api.Services;
 
 /// <summary>
 /// Breaking News: a party game of live sabotage. Each story, one player anchors and everyone else writes.
-/// Writers secretly fill the blanks of the anchor's script and may write one surprise bulletin.
-/// The anchor reads the finished script live, one line at a time, seeing it for the first time,
-/// and any writer can interrupt once with their bulletin. Then everyone votes for the best saboteur,
-/// and writers say whether the anchor kept a straight face. The host's Rounds setting is the number
-/// of stories; the timer is the writing time for each one.
-/// The room timer is the writing clock. Screens send TICK so the server can close writing on time,
-/// because the platform has no server-side timers. RoomService owns the state lock.
+/// Writers secretly fill the blanks of the anchor's script (and may draft a bulletin), then the story goes live:
+/// the teleprompter scrolls by itself and writers swap words in lines the anchor hasn't reached yet.
+/// Everyone but the anchor can laugh at the line on air, which scores the writers whose words are in it,
+/// and two laughs earn a writer one Breaking News interrupt that cuts in after the current line.
+/// Then everyone votes for the best saboteur, and writers say whether the anchor kept a straight face.
+/// The host's Rounds setting is the number of stories; the timer is the writing time for each one.
+/// The room timer is the writing clock, then the broadcast clock (see BreakingNewsState for the timing).
+/// Screens send TICK so the server moves on at the right time, because the platform has no server-side timers.
+/// RoomService owns the state lock.
 /// </summary>
 public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState>
 {
@@ -21,6 +23,17 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
     public const int MaxBulletinLength = 100;
     public const int PointsPerVote = 100;
     public const int PointsPerStraightFace = 50;
+    public const int PointsPerLaugh = 10;
+    /// <summary>Live word swaps each writer gets per story.</summary>
+    public const int EditsPerStory = 4;
+    /// <summary>Laughs at a writer's words that earn them a Breaking News interrupt.</summary>
+    public const int LaughsForBreaking = 2;
+    /// <summary>Shortest time on screen for a line, so short lines can still be read.</summary>
+    public const int MinLineMs = 2500;
+    /// <summary>Countdown before the first line rolls.</summary>
+    public const int LeadInMs = 3000;
+    /// <summary>Lines past the one being read that are already locked, so a word never changes as it's spoken.</summary>
+    public const int LockedAhead = 1;
 
     private readonly ILogger<BreakingNewsGameService> _logger;
     private readonly Func<DateTime> _now;
@@ -76,6 +89,7 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
 
         var changed = Reconcile(room, state);
         changed |= CloseWritingIfTimeIsUp(room, state);
+        changed |= AdvanceBroadcast(room, state);
         var payload = action.Payload;
         changed |= action.Type switch
         {
@@ -83,8 +97,9 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
             "SUBMIT_BULLETIN" => SubmitBulletin(state, connectionId, payload),
             "DONE" => MarkDone(room, state, connectionId, payload),
             "GO_LIVE" => CanDirect(room, state, connectionId) && GoLive(room, state),
-            "NEXT_LINE" => CanDirect(room, state, connectionId) && NextLine(state),
-            "INTERRUPT" => Interrupt(state, connectionId),
+            "EDIT_WORD" => EditWord(room, state, connectionId, payload),
+            "LAUGH" => Laugh(state, connectionId, payload),
+            "INTERRUPT" => Interrupt(room, state, connectionId, payload),
             "VOTE" => Vote(room, state, connectionId, payload),
             "CLOSE_VOTING" => CanDirect(room, state, connectionId) && state.Phase == BreakingNewsPhase.Voting && Tally(room, state),
             "NEXT_STORY" => CanDirect(room, state, connectionId) && NextStory(room, state),
@@ -120,6 +135,11 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         state.BulletinsPlayed.Clear();
         state.Broadcast.Clear();
         state.CurrentLine = 0;
+        state.NextLineId = 0;
+        state.EditsLeft.Clear();
+        state.Laughs.Clear();
+        state.LaughsEarned.Clear();
+        state.BreakingEarned.Clear();
         state.Votes.Clear();
         state.StraightFace.Clear();
         state.StoryPoints.Clear();
@@ -190,9 +210,11 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         return true;
     }
 
+    /// <summary>Bulletins can be drafted while writing and rewritten on air, until they're used.</summary>
     private static bool SubmitBulletin(BreakingNewsState state, string connectionId, JsonElement? payload)
     {
-        if (state.Phase != BreakingNewsPhase.Writing || !state.Writers.Contains(connectionId) || payload is not { } body || body.ValueKind != JsonValueKind.Object) return false;
+        if (state.Phase is not (BreakingNewsPhase.Writing or BreakingNewsPhase.Broadcast) || state.BulletinsPlayed.Contains(connectionId)) return false;
+        if (!state.Writers.Contains(connectionId) || payload is not { } body || body.ValueKind != JsonValueKind.Object) return false;
         var text = Clean(body.TryGetProperty("text", out var textProp) && textProp.ValueKind == JsonValueKind.String ? textProp.GetString() : null, MaxBulletinLength);
         if (text.Length == 0) return state.Bulletins.Remove(connectionId);
         if (state.Bulletins.GetValueOrDefault(connectionId) == text) return false;
@@ -245,22 +267,28 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         state.Broadcast = state.ScriptLines.Select(line => BuildLine(line, state, anchorName)).ToList();
         state.CurrentLine = 0;
         state.Phase = BreakingNewsPhase.Broadcast;
-        // Writing is over, so the room clock stops; reading the script has no clock.
-        room.RoundEndTime = null;
+        foreach (var writer in state.Writers) state.EditsLeft[writer] = EditsPerStory;
+        // The room clock becomes the broadcast clock: a short countdown, then the script rolls.
+        var now = _now();
+        room.IsPaused = false;
+        room.TimeRemainingWhenPaused = null;
+        room.RoundStartTime = now;
+        room.RoundEndTime = now.AddMilliseconds(LeadInMs + TotalMs(state));
         return true;
     }
 
     private static BroadcastLine BuildLine(string line, BreakingNewsState state, string anchorName)
     {
-        var result = new BroadcastLine();
+        var result = new BroadcastLine { Id = state.NextLineId++ };
         var at = 0;
+        var spaceNext = false;
         foreach (Match match in PlaceholderPattern().Matches(line))
         {
-            if (match.Index > at) result.Segments.Add(new BroadcastSegment { Text = line[at..match.Index] });
+            if (match.Index > at) spaceNext = AddWords(result, line[at..match.Index], spaceNext);
             var key = match.Groups[1].Value;
             if (key == "anchor")
             {
-                result.Segments.Add(new BroadcastSegment { Text = anchorName });
+                result.Segments.Add(new BroadcastSegment { Text = anchorName, SpaceBefore = spaceNext });
             }
             else
             {
@@ -269,44 +297,176 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
                 {
                     Text = slot?.CurrentValue ?? "something",
                     AuthorId = slot is { IsFallback: false } ? slot.OwnerId : string.Empty,
-                    IsBlank = true
+                    IsBlank = true,
+                    SpaceBefore = spaceNext
                 });
             }
+            spaceNext = false;
             at = match.Index + match.Length;
         }
-        if (at < line.Length) result.Segments.Add(new BroadcastSegment { Text = line[at..] });
+        if (at < line.Length) AddWords(result, line[at..], spaceNext);
+        if (result.Segments.Count > 0) result.Segments[0].SpaceBefore = false;
         return result;
     }
 
-    // ---------- Broadcast ----------
+    /// <summary>
+    /// Splits the script's own text into words, so writers can swap any of them. Returns whether the text ended
+    /// in a space, which is whether the next piece (a blank) has a space before it.
+    /// </summary>
+    private static bool AddWords(BroadcastLine line, string text, bool spaceBeforeFirst)
+    {
+        foreach (Match word in WordPattern().Matches(text))
+        {
+            var spaceBefore = word.Index == 0 ? spaceBeforeFirst : char.IsWhiteSpace(text[word.Index - 1]);
+            line.Segments.Add(new BroadcastSegment { Text = word.Value, SpaceBefore = spaceBefore });
+        }
+        return text.Length > 0 && char.IsWhiteSpace(text[^1]);
+    }
 
-    private static bool NextLine(BreakingNewsState state)
+    [GeneratedRegex(@"\S+")]
+    private static partial Regex WordPattern();
+
+    // ---------- Broadcast timing ----------
+
+    /// <summary>How long a line stays on the teleprompter.</summary>
+    internal static int LineMs(BreakingNewsState state, BroadcastLine line)
+    {
+        var words = line.Segments.Sum(s => s.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+        return Math.Max(MinLineMs, words * state.MsPerWord);
+    }
+
+    internal static long TotalMs(BreakingNewsState state) => state.Broadcast.Sum(line => (long)LineMs(state, line));
+
+    /// <summary>
+    /// The line on the teleprompter at this moment: the room's RoundEndTime is when the last line ends, and
+    /// while paused the clock stands still at the time that was left. Returns Broadcast.Count once it's over.
+    /// </summary>
+    internal int LineAt(Room room, BreakingNewsState state)
+    {
+        if (room.RoundEndTime is not { } ends) return state.CurrentLine;
+        var total = TotalMs(state);
+        var remaining = room.IsPaused && room.TimeRemainingWhenPaused is { } left
+            ? left.TotalMilliseconds
+            : (ends - _now()).TotalMilliseconds;
+        var elapsed = total - remaining;
+        if (elapsed < 0) return 0;
+        long at = 0;
+        for (var i = 0; i < state.Broadcast.Count; i++)
+        {
+            at += LineMs(state, state.Broadcast[i]);
+            if (elapsed < at) return i;
+        }
+        return state.Broadcast.Count;
+    }
+
+    /// <summary>Catches the server up with the teleprompter, and opens the vote once the last line has played.</summary>
+    private bool AdvanceBroadcast(Room room, BreakingNewsState state)
     {
         if (state.Phase != BreakingNewsPhase.Broadcast) return false;
-        if (state.CurrentLine < state.Broadcast.Count - 1)
-        {
-            state.CurrentLine++;
-            return true;
-        }
-        // That was the sign-off: on to the votes.
-        state.Phase = BreakingNewsPhase.Voting;
+        var line = LineAt(room, state);
+        if (line >= state.Broadcast.Count) return FinishBroadcast(room, state);
+        if (line == state.CurrentLine) return false;
+        state.CurrentLine = line;
         return true;
     }
 
-    /// <summary>A writer drops their bulletin in straight after the line being read, once per story.</summary>
-    private static bool Interrupt(BreakingNewsState state, string connectionId)
+    private static bool FinishBroadcast(Room room, BreakingNewsState state)
     {
-        if (state.Phase != BreakingNewsPhase.Broadcast || state.BulletinsPlayed.Contains(connectionId)) return false;
-        if (!state.Bulletins.TryGetValue(connectionId, out var text) || string.IsNullOrWhiteSpace(text)) return false;
+        if (state.Phase != BreakingNewsPhase.Broadcast) return false;
+        state.CurrentLine = Math.Max(0, state.Broadcast.Count - 1);
+        state.Phase = BreakingNewsPhase.Voting;
+        room.RoundEndTime = null;
+        room.TimeRemainingWhenPaused = null;
+        return true;
+    }
+
+    /// <summary>A line ahead got longer or shorter, or a new one went in: move the end, never the lines already read.</summary>
+    private static void ShiftBroadcastEnd(Room room, long deltaMs)
+    {
+        if (deltaMs == 0) return;
+        if (room.IsPaused && room.TimeRemainingWhenPaused is { } left)
+            room.TimeRemainingWhenPaused = left + TimeSpan.FromMilliseconds(deltaMs);
+        else if (room.RoundEndTime is { } ends)
+            room.RoundEndTime = ends.AddMilliseconds(deltaMs);
+    }
+
+    // ---------- Broadcast: live sabotage ----------
+
+    /// <summary>A writer swaps one word in a line the anchor hasn't reached yet.</summary>
+    private static bool EditWord(Room room, BreakingNewsState state, string connectionId, JsonElement? payload)
+    {
+        if (state.Phase != BreakingNewsPhase.Broadcast || !state.Writers.Contains(connectionId)) return false;
+        if (state.EditsLeft.GetValueOrDefault(connectionId) <= 0 || payload is not { ValueKind: JsonValueKind.Object } body) return false;
+        if (!body.TryGetProperty("lineId", out var lineProp) || !lineProp.TryGetInt32(out var lineId)) return false;
+        if (!body.TryGetProperty("index", out var indexProp) || !indexProp.TryGetInt32(out var index)) return false;
+        var text = Clean(body.TryGetProperty("text", out var textProp) && textProp.ValueKind == JsonValueKind.String ? textProp.GetString() : null, MaxWordLength);
+        if (text.Length == 0) return false;
+
+        var at = state.Broadcast.FindIndex(l => l.Id == lineId);
+        if (at <= state.CurrentLine + LockedAhead) return false;
+        var line = state.Broadcast[at];
+        if (index < 0 || index >= line.Segments.Count) return false;
+        var segment = line.Segments[index];
+        if (segment.Text == text) return false;
+
+        var before = LineMs(state, line);
+        if (string.IsNullOrEmpty(segment.EditedBy)) segment.Original = segment.Text;
+        segment.Text = text;
+        segment.EditedBy = connectionId;
+        segment.AuthorId = connectionId;
+        segment.IsBlank = true;
+        state.EditsLeft[connectionId] = state.EditsLeft.GetValueOrDefault(connectionId) - 1;
+        ShiftBroadcastEnd(room, LineMs(state, line) - before);
+        return true;
+    }
+
+    /// <summary>
+    /// Anyone but the anchor laughs at the line on air (or the one just read), once per line. Each writer with
+    /// words in it gets the laugh, and their second laugh earns them a Breaking News interrupt.
+    /// </summary>
+    private static bool Laugh(BreakingNewsState state, string connectionId, JsonElement? payload)
+    {
+        if (state.Phase != BreakingNewsPhase.Broadcast || connectionId == state.AnchorConnectionId || !state.PlayerOrder.Contains(connectionId)) return false;
+        if (payload is not { ValueKind: JsonValueKind.Object } body || !body.TryGetProperty("lineId", out var lineProp) || !lineProp.TryGetInt32(out var lineId)) return false;
+        var at = state.Broadcast.FindIndex(l => l.Id == lineId);
+        if (at < 0 || at > state.CurrentLine || at < state.CurrentLine - 1) return false;
+        var key = $"{lineId}:{connectionId}";
+        if (state.Laughs.Contains(key)) return false;
+        state.Laughs.Add(key);
+        var authors = state.Broadcast[at].Segments.Select(s => s.AuthorId)
+            .Where(id => !string.IsNullOrEmpty(id) && id != connectionId).Distinct();
+        foreach (var author in authors)
+        {
+            var laughs = state.LaughsEarned[author] = state.LaughsEarned.GetValueOrDefault(author) + 1;
+            if (laughs >= LaughsForBreaking && !state.BreakingEarned.Contains(author) && !state.BulletinsPlayed.Contains(author))
+                state.BreakingEarned.Add(author);
+        }
+        return true;
+    }
+
+    /// <summary>A writer who earned it cuts in with Breaking News right after the line being read, once per story.</summary>
+    private static bool Interrupt(Room room, BreakingNewsState state, string connectionId, JsonElement? payload)
+    {
+        if (state.Phase != BreakingNewsPhase.Broadcast || !state.BreakingEarned.Contains(connectionId) || state.BulletinsPlayed.Contains(connectionId)) return false;
+        var typed = payload is { ValueKind: JsonValueKind.Object } body && body.TryGetProperty("text", out var textProp) && textProp.ValueKind == JsonValueKind.String
+            ? Clean(textProp.GetString(), MaxBulletinLength) : string.Empty;
+        var text = typed.Length > 0 ? typed : state.Bulletins.GetValueOrDefault(connectionId, string.Empty);
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        state.Bulletins[connectionId] = text;
+
         // After the current line and any bulletins already waiting, so interruptions air in the order they came.
         var at = state.CurrentLine + 1;
         while (at < state.Broadcast.Count && !string.IsNullOrEmpty(state.Broadcast[at].BulletinBy)) at++;
-        state.Broadcast.Insert(Math.Min(at, state.Broadcast.Count), new BroadcastLine
+        var line = new BroadcastLine { Id = state.NextLineId++, BulletinBy = connectionId };
+        AddWords(line, text, false);
+        foreach (var segment in line.Segments)
         {
-            BulletinBy = connectionId,
-            Segments = { new BroadcastSegment { Text = text, AuthorId = connectionId, IsBlank = true } }
-        });
+            segment.AuthorId = connectionId;
+            segment.IsBlank = true;
+        }
+        state.Broadcast.Insert(Math.Min(at, state.Broadcast.Count), line);
         state.BulletinsPlayed.Add(connectionId);
+        ShiftBroadcastEnd(room, LineMs(state, line));
         return true;
     }
 
@@ -344,6 +504,8 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         foreach (var id in state.PlayerOrder) state.StoryPoints[id] = 0;
         foreach (var writerId in state.Votes.Values)
             state.StoryPoints[writerId] = state.StoryPoints.GetValueOrDefault(writerId) + PointsPerVote;
+        foreach (var (writerId, laughs) in state.LaughsEarned)
+            state.StoryPoints[writerId] = state.StoryPoints.GetValueOrDefault(writerId) + laughs * PointsPerLaugh;
         var keptItTogether = state.StraightFace.Count(kv => kv.Value && state.Writers.Contains(kv.Key));
         if (!string.IsNullOrEmpty(state.AnchorConnectionId))
             state.StoryPoints[state.AnchorConnectionId] = state.StoryPoints.GetValueOrDefault(state.AnchorConnectionId) + keptItTogether * PointsPerStraightFace;
@@ -430,6 +592,7 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         var state = GetState(room);
         if (state == null) return Task.CompletedTask;
         if (state.Phase == BreakingNewsPhase.Writing) GoLive(room, state);
+        else if (state.Phase == BreakingNewsPhase.Broadcast) FinishBroadcast(room, state);
         else if (state.Phase == BreakingNewsPhase.Voting) Tally(room, state);
         SyncScores(room, state);
         return Task.CompletedTask;
@@ -451,12 +614,22 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         state.Votes.RebindValues(oldConnectionId, newConnectionId);
         state.StraightFace.RebindKey(oldConnectionId, newConnectionId);
         state.StoryPoints.RebindKey(oldConnectionId, newConnectionId);
+        state.EditsLeft.RebindKey(oldConnectionId, newConnectionId);
+        state.LaughsEarned.RebindKey(oldConnectionId, newConnectionId);
+        state.BreakingEarned.RebindItems(oldConnectionId, newConnectionId);
+        for (var i = 0; i < state.Laughs.Count; i++)
+            if (state.Laughs[i].EndsWith(":" + oldConnectionId, StringComparison.Ordinal))
+                state.Laughs[i] = state.Laughs[i][..^oldConnectionId.Length] + newConnectionId;
         state.Points.RebindKey(oldConnectionId, newConnectionId);
         foreach (var slot in state.Slots.Where(s => s.OwnerId == oldConnectionId)) slot.OwnerId = newConnectionId;
         foreach (var line in state.Broadcast)
         {
             if (line.BulletinBy == oldConnectionId) line.BulletinBy = newConnectionId;
-            foreach (var segment in line.Segments.Where(s => s.AuthorId == oldConnectionId)) segment.AuthorId = newConnectionId;
+            foreach (var segment in line.Segments)
+            {
+                if (segment.AuthorId == oldConnectionId) segment.AuthorId = newConnectionId;
+                if (segment.EditedBy == oldConnectionId) segment.EditedBy = newConnectionId;
+            }
         }
         room.RoundScores.RebindKey(oldConnectionId, newConnectionId);
     }

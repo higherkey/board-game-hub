@@ -6,6 +6,7 @@ export function oaoState(overrides: Partial<OneAndOnlyState> = {}): OneAndOnlySt
   return {
     phase: 'Writing', playerOrder: ['p1', 'p2', 'p3'], names: { p1: 'Isaac', p2: 'Grandma', p3: 'Mia' },
     cardNumber: 1, totalCards: 5, cardsUsed: 0, turn: 1,
+    options: ['Piano', 'Moon', 'Elephant', 'Kettle', 'Volcano'], pickedNumber: 3, approvers: [],
     word: 'Elephant', guesserId: 'p1', clues: [], guess: '', result: '', burnedCard: false,
     correct: 0, missed: 0, passed: 0, history: [],
     ...overrides

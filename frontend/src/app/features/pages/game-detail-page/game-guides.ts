@@ -116,8 +116,9 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
     OneAndOnly: {
         stepsTitle: 'How a card works',
         steps: [
-            { title: 'Write', body: 'One player guesses. Everyone else sees the mystery word on their phone and writes one word as a clue. The TV never shows the word.' },
-            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can cross out any others that are too alike, then show the guesser.' },
+            { title: 'Pick', body: 'One player guesses. Their card has five secret words, and they pick one by number without looking.' },
+            { title: 'Write', body: 'Everyone else sees the picked word on their phone and writes one word as a clue. The TV never shows the word.' },
+            { title: 'Check', body: 'Clues that match cancel out, plurals included. Clue givers can ask to cross out others that are too alike; the host approves, then shows the guesser.' },
             { title: 'Guess', body: 'The guesser sees the clues that are left and makes one guess, or passes.' }
         ],
         scoring: {
@@ -143,13 +144,14 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
     BreakingNews: {
         stepsTitle: 'How a story works',
         steps: [
-            { title: 'Write', body: 'One player is the news anchor. Everyone else secretly fills in the blanks of the anchor\'s script, and can write one surprise bulletin.' },
-            { title: 'Go live', body: 'The anchor reads the script out loud, one line at a time, seeing each line for the first time. Writers can interrupt once with their bulletin.' },
+            { title: 'Set up', body: 'One player is the news anchor. Everyone else secretly fills in the blanks of the anchor\'s script.' },
+            { title: 'Go live', body: 'The teleprompter scrolls by itself while the anchor reads out loud. Writers keep swapping words in the lines the anchor hasn\'t reached yet.' },
+            { title: 'Break the news', body: 'Laugh at the good lines. Two laughs on your words earn you one Breaking News interrupt to cut in with.' },
             { title: 'Vote', body: 'Everyone votes for the writer who made it funniest, and writers say whether the anchor kept a straight face. Then the next player anchors.' }
         ],
         scoring: {
             title: 'Points',
-            rows: [['Each vote for a writer', '100'], ['Each writer who says the anchor kept a straight face', '50 to the anchor']],
+            rows: [['Each vote for a writer', '100'], ['Each laugh at a line with your words', '10'], ['Each writer who says the anchor kept a straight face', '50 to the anchor']],
             note: 'Blanks nobody filled get a spare word, which scores for nobody. The host\'s Rounds setting is how many stories you play, and the timer is how long writers get.'
         }
     },

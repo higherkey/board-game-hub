@@ -2,6 +2,9 @@
 @let inPlay = !stateService.needsName && !!(stateService.gameStarted$ | async);
 @let amHost = (stateService.isHost$ | async) || false;
 <div class="container-fluid p-0 d-flex flex-column h-100">
+    @if (!stateService.needsName) {
+    <app-connection-banner [status]="stateService.connectionStatus$ | async" (reconnect)="reconnect()"></app-connection-banner>
+    }
     <!-- 1. HEADER: the room header in the lobby; during play every game shares one game bar. -->
     @if (inPlay) {
     <app-game-bar
@@ -155,8 +158,16 @@
                         (login)="goToLogin()">
                     </app-room-entry>
 
+                    <!-- REJOINING: after a reload, wait for the room instead of flashing the lobby. -->
+                    @if (!stateService.needsName && stateService.rejoining) {
+                    <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center gap-3 p-4 text-center" role="status">
+                        <div class="spinner-border text-primary" aria-hidden="true"></div>
+                        <p class="h5 mb-0">Rejoining room {{ roomCode }}…</p>
+                    </div>
+                    }
+
                     <!-- LOBBY STATE (Host Only Controls & Player Read-Only View) -->
-                    <ng-container *ngIf="!stateService.needsName && !(stateService.gameStarted$ | async)">
+                    <ng-container *ngIf="!stateService.needsName && !stateService.rejoining && !(stateService.gameStarted$ | async)">
                         <div class="row w-100 justify-content-center m-0 h-100 flex-grow-1">
                             <div class="col-12 px-0 h-100 d-flex flex-column lobby-container-max">
                                 <!-- Host Only Controls -->

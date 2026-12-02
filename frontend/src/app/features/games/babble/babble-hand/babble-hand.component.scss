@@ -95,7 +95,7 @@
 
   /* The traced word lights up on the board, the last tile darker so the next tap has a target. */
   &.in-path {
-    background: var(--accent);
+    background: var(--accent-dark);
     color: var(--bg-surface);
     transform: translate(1px, 1px);
     box-shadow: 1px 1px 0 var(--primary);
@@ -399,7 +399,7 @@
 .points-badge {
   min-inline-size: 2.5rem;
   padding: 0.1rem 0.4rem;
-  background: var(--accent);
+  background: var(--accent-light);
   color: var(--primary-dark);
   font-family: 'Outfit', sans-serif;
   font-weight: 700;

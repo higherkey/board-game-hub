@@ -1,3 +1,4 @@
+import { RoomQrComponent } from '../../../../shared/components/room-qr/room-qr.component';
 import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GameSettings, Room } from '../../../../services/signalr.service';
@@ -7,7 +8,7 @@ import { SoundService } from '../../../../core/services/sound.service';
 @Component({
     selector: 'app-player-settings',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, RoomQrComponent],
     templateUrl: './player-settings.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './player-settings.component.scss'
@@ -36,9 +37,5 @@ export class PlayerSettingsComponent {
         this.soundService.playClick();
     }
 
-    getQrCodeUrl(): string {
-        const url = globalThis.location.origin + '/game/' + this.roomCode;
-        return `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}&bgcolor=ffffff`;
-    }
 }
 

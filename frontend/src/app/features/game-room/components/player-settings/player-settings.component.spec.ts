@@ -26,14 +26,6 @@ describe('PlayerSettingsComponent', () => {
         expect(component.toggleReady.emit).toHaveBeenCalled();
     });
 
-    it('should generate correct QR code URL', () => {
-        component.roomCode = 'TEST';
-        const expectedUrlPart = encodeURIComponent(globalThis.location.origin + '/game/TEST');
-        const qrUrl = component.getQrCodeUrl();
-        expect(qrUrl).toContain('api.qrserver.com');
-        expect(qrUrl).toContain(expectedUrlPart);
-    });
-
     it('should return settings from room', () => {
         const mockRoom = {
             code: 'TEST',

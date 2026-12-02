@@ -84,4 +84,78 @@ describe('OneAndOnlyPlayerComponent', () => {
     render(oaoState({ turn: 2 }), 'p2');
     expect(component.clue).toBe('');
   });
+
+  describe('picking one of five words', () => {
+    const picking = () => oaoState({ phase: 'Picking', word: '', pickedNumber: 0 });
+
+    it('lets the guesser pick a number without showing any word', () => {
+      const el = render(picking(), 'p1');
+      const buttons = [...el.querySelectorAll<HTMLButtonElement>('.oao-pick')];
+      expect(buttons.map(b => b.textContent?.trim())).toEqual(['1', '2', '3', '4', '5']);
+      for (const word of picking().options!) expect(el.textContent).not.toContain(word);
+
+      buttons[3].click();
+      expect(emitted).toEqual([{ type: 'PICK_WORD', payload: { number: 4, turn: 1 } }]);
+    });
+
+    it('tells clue givers to wait, and lets them pick when the guesser is away', () => {
+      let el = render(picking(), 'p2');
+      expect(el.textContent).toContain('Picking a word');
+      expect(el.querySelector('.oao-pick')).toBeNull();
+      expect(el.textContent).not.toContain('pick for them');
+
+      const room = oaoRoom(picking());
+      (room.players.find(p => p.connectionId === 'p1') as { isConnected?: boolean }).isConnected = false;
+      component.room = room;
+      component.ngOnChanges();
+      fixture.detectChanges();
+      el = fixture.nativeElement;
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.includes('pick for them'))!.click();
+      expect(emitted).toEqual([{ type: 'PICK_WORD', payload: { turn: 1 } }]);
+    });
+
+    it('shows clue givers which number was picked', () => {
+      const el = render(oaoState(), 'p2');
+      expect(el.textContent).toContain('picked #3');
+      expect(el.textContent).toContain('Elephant');
+    });
+  });
+
+  describe('host approval while checking', () => {
+    const checking = (clues: OneAndOnlyState['clues']) =>
+      oaoState({ phase: 'Checking', approvers: ['p2'], clues });
+    const clue = (playerId: string, text: string, extra: Partial<OneAndOnlyState['clues'][number]> = {}) =>
+      ({ playerId, text, duplicate: false, struckBy: '', proposedBy: '', ...extra });
+
+    it('lets a clue giver ask the host, and hides Show from them', () => {
+      const el = render(checking([clue('p2', 'Trunk'), clue('p3', 'Tusk')]), 'p3');
+      expect(el.textContent).toContain('ask Grandma');
+      expect([...el.querySelectorAll('button')].some(b => b.textContent?.includes('Show'))).toBeFalse();
+      expect(el.textContent).toContain('Waiting for');
+
+      el.querySelector<HTMLButtonElement>('.oao-check-item')!.click();
+      expect(emitted).toEqual([{ type: 'STRIKE_CLUE', payload: { playerId: 'p2' } }]);
+    });
+
+    it('locks clues the host crossed out or someone else asked about', () => {
+      const el = render(checking([clue('p2', 'Trunk', { struckBy: 'p2' }), clue('p4', 'Tusk', { proposedBy: 'p4' })]), 'p3');
+      const items = [...el.querySelectorAll<HTMLButtonElement>('.oao-check-item')];
+      expect(items.every(b => b.disabled)).toBeTrue();
+    });
+
+    it('gives the host Cross out and Keep it for each request, plus Show', () => {
+      const el = render(checking([clue('p2', 'Trunk'), clue('p3', 'Tusk', { proposedBy: 'p3' })]), 'p2');
+      const review = el.querySelector('.oao-review')!;
+      expect(review).toBeTruthy();
+      const [crossOut, keep] = [...review.querySelectorAll<HTMLButtonElement>('button')];
+      crossOut.click();
+      keep.click();
+      expect(emitted).toEqual([
+        { type: 'REVIEW_STRIKE', payload: { playerId: 'p3', approve: true } },
+        { type: 'REVIEW_STRIKE', payload: { playerId: 'p3', approve: false } }
+      ]);
+      expect(el.textContent).toContain('1 request is waiting');
+      expect([...el.querySelectorAll('button')].some(b => b.textContent?.includes('Show'))).toBeTrue();
+    });
+  });
 });
