@@ -26,6 +26,10 @@
   &[data-heat='3'] { --wobble: 220ms; }
 }
 
+/* The potato drawing, and the hidden symbol it is copied from. Sized by the text around it. */
+.potato-defs { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
+.potato-art { display: inline-block; inline-size: 1em; block-size: 1em; vertical-align: -0.125em; overflow: visible; }
+
 .mute {
   position: absolute;
   inset-block-start: var(--space-sm, 0.5rem);
@@ -192,7 +196,7 @@
   .tap-word { font-size: clamp(3rem, 16vw, 6rem); font-weight: 900; letter-spacing: 0.05em; text-shadow: 0 0.2rem 0 oklch(0% 0 0 / 0.2); }
   .tap-hand { font-size: 3rem; animation: bounce 700ms ease-in-out infinite; }
 
-  &.is-tossing .big-potato { opacity: 0; transition: opacity 150ms; }
+  &.is-tossing .big-potato { visibility: hidden; }
   &:focus-visible { outline: 0.4rem solid var(--game-ink); outline-offset: -0.6rem; }
 }
 

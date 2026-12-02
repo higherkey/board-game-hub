@@ -50,7 +50,7 @@
   padding: 0.4rem 0.9rem;
   font-weight: 600;
   &.is-done { border-color: var(--game-true); }
-  &.is-away { opacity: 0.5; }
+  &.is-away { color: var(--game-muted); border-style: dashed; }
 }
 .poppy-seat-mark { color: var(--game-muted); }
 .poppy-seat.is-done .poppy-seat-mark { color: var(--game-true); }

@@ -104,7 +104,7 @@
     background: var(--bg-surface);
     border: 2px solid transparent;
     &.is-me { border-color: var(--accent); }
-    &.is-empty { opacity: 0.6; }
+    &.is-empty { color: var(--text-secondary); border-style: dashed; }
 }
 .lift-track {
     grid-row: 1 / span 3;

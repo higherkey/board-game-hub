@@ -4,7 +4,7 @@
     <!-- The shared barn: one animal joins for every right tap. -->
     <div class="barn" [class.is-full]="s.barnFull" role="group" aria-label="The barn">
         <div class="barn-head">
-            <span class="barn-title">🏠 The barn</span>
+            <span class="barn-title"><i class="bi bi-house-door-fill" aria-hidden="true"></i> The barn</span>
             <span class="barn-count">{{ s.barnFull ? 'Full! Everyone wins!' : s.barnCount + ' of ' + s.barnGoal }}</span>
         </div>
         <div class="barn-meter" role="progressbar" aria-label="Barn filled" [attr.aria-valuenow]="barnPercent" aria-valuemin="0" aria-valuemax="100">
@@ -17,8 +17,8 @@
 
     <!-- Each phone picks its size; Little is for kids who can't read yet. -->
     <div class="level-picker" *ngIf="!isScreen && s.phase !== 'GameOver'" role="group" aria-label="Picture size">
-        <button type="button" class="level-btn" [class.is-on]="level === 'Little'" [attr.aria-pressed]="level === 'Little'" (click)="setLevel('Little')">🐣 Little</button>
-        <button type="button" class="level-btn" [class.is-on]="level === 'Big'" [attr.aria-pressed]="level === 'Big'" (click)="setLevel('Big')">🦁 Big</button>
+        <button type="button" class="level-btn" [class.is-on]="level === 'Little'" [attr.aria-pressed]="level === 'Little'" (click)="setLevel('Little')"><i class="bi bi-arrows-angle-contract" aria-hidden="true"></i> Little</button>
+        <button type="button" class="level-btn" [class.is-on]="level === 'Big'" [attr.aria-pressed]="level === 'Big'" (click)="setLevel('Big')"><i class="bi bi-arrows-angle-expand" aria-hidden="true"></i> Big</button>
     </div>
 
     <div class="twist" *ngIf="s.phase === 'Performing' && s.twist" role="note">
@@ -40,7 +40,7 @@
 
         <!-- The Table: who's performing and how many have tapped. -->
         <div class="stage" *ngIf="isScreen">
-            <p class="stage-title">🎤 {{ noisemakerName }} is making a noise!</p>
+            <p class="stage-title"><i class="bi bi-mic-fill" aria-hidden="true"></i> {{ noisemakerName }} is making a noise!</p>
             <p class="stage-sub">Tap the animal on your phone. {{ tappedCount }} of {{ guesserCount }} tapped.</p>
         </div>
 
@@ -83,7 +83,7 @@
     <!-- GAME OVER -->
     <ng-container *ngIf="s.phase === 'GameOver'">
         <div class="reveal">
-            <span class="big-emoji" aria-hidden="true">{{ s.barnFull ? '🎉' : '🐾' }}</span>
+            <span class="big-emoji" aria-hidden="true"><i class="bi" [class.bi-stars]="s.barnFull" [class.bi-music-note-beamed]="!s.barnFull"></i></span>
             <p class="stage-title">{{ s.barnFull ? 'You filled the barn together!' : 'The barn got ' + s.barnCount + ' of ' + s.barnGoal + ' animals.' }}</p>
         </div>
         <div class="turn-actions" *ngIf="isHost">

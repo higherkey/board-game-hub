@@ -73,7 +73,7 @@
 
             <!-- NIGHT PHASE: WAITING (Others) -->
             <div *ngIf="gameState?.phase === 'Night' && !isMainComputer" class="text-center">
-                <div class="text-6xl mb-6 animate-pulse">📡</div>
+                <div class="text-6xl mb-6 animate-pulse"><i class="bi bi-broadcast" aria-hidden="true"></i></div>
                 <h3 class="text-xl text-gray-400">WAITING FOR MAIN COMPUTER...</h3>
                 <p class="text-sm text-gray-600 mt-2 font-mono italic">"Analyzing cosmic background radiation..."</p>
             </div>
@@ -112,9 +112,9 @@
 
             <!-- CREW VIEW (Day) -->
             <div *ngIf="!isMainComputer && gameState?.phase === 'Day'" class="text-center w-full px-12">
-                <div *ngIf="myRole === 'Crew'" class="animate-bounce text-6xl mb-6">🎤</div>
-                <div *ngIf="myRole === 'J'" class="animate-pulse text-6xl mb-6">😈</div>
-                <div *ngIf="myRole === 'Empath'" class="animate-pulse text-6xl mb-6">👁️</div>
+                <div *ngIf="myRole === 'Crew'" class="animate-bounce text-6xl mb-6"><i class="bi bi-mic-fill" aria-hidden="true"></i></div>
+                <div *ngIf="myRole === 'J'" class="animate-pulse text-6xl mb-6"><i class="bi bi-emoji-angry-fill" aria-hidden="true"></i></div>
+                <div *ngIf="myRole === 'Empath'" class="animate-pulse text-6xl mb-6"><i class="bi bi-eye-fill" aria-hidden="true"></i></div>
 
                 <div [ngSwitch]="myRole">
                     <ng-container *ngSwitchCase="'Crew'">
@@ -148,7 +148,7 @@
                         class="p-3 bg-gray-700 hover:bg-red-900 border border-2 border-primary rounded text-left flex justify-between transition-colors"
                         [class.border-red-500]="myVote === p.connectionId">
                         <span>{{ p.name }}</span>
-                        <span *ngIf="myVote === p.connectionId">👁️</span>
+                        <span *ngIf="myVote === p.connectionId"><i class="bi bi-eye-fill" aria-hidden="true"></i></span>
                     </button>
                 </div>
                 <div class="mt-4 text-xs text-gray-500" *ngIf="myVote">Vote Cast. Waiting for others...</div>

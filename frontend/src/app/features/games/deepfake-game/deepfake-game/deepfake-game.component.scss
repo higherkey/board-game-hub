@@ -135,7 +135,7 @@
     }
 
     .is-drawing { border-color: var(--accent); font-weight: 700; }
-    .is-away { opacity: 0.55; }
+    .is-away { color: var(--text-secondary); font-style: italic; }
 }
 
 .is-table .artists li { font-size: 1.2rem; }

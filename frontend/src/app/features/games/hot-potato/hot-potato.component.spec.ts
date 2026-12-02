@@ -93,7 +93,8 @@ describe('HotPotatoComponent', () => {
     const seats = fixture.nativeElement.querySelectorAll('.seat');
     expect(seats.length).toBe(3);
     expect(seats[0].classList).toContain('is-holding');
-    expect(seats[2].textContent).toContain('⭐ 0');
+    expect(seats[2].textContent).toContain('0');
+    expect(seats[2].querySelector('.stars .bi-star-fill')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.tap-zone')).toBeNull();
     expect(chrome.status()).toBe('isaac has the potato');
     expect(component.potatoSpot).toEqual({ x: component.seats[0].x, y: component.seats[0].y });
@@ -124,7 +125,7 @@ describe('HotPotatoComponent', () => {
     expect(chrome.status()).toBe('isaac and Ada win');
     expect(chrome.ended()).toBeTrue();
     expect(chrome.progress()).toBe('');
-    expect(fixture.nativeElement.textContent).toContain('🏆');
+    expect(fixture.nativeElement.querySelector('.bi-trophy-fill')).not.toBeNull();
     show({ winnerIds: ['p3'] });
     expect(chrome.status()).toBe('Ada wins');
   });

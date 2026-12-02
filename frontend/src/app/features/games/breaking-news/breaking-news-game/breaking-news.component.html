@@ -3,14 +3,14 @@
   [attr.data-phase]="game.phase" aria-label="Breaking News">
 
   <header class="desk">
-    <span class="icon" aria-hidden="true">{{ game.scriptIcon || '📰' }}</span>
+    <span class="icon" aria-hidden="true">@if (game.scriptIcon) { {{ game.scriptIcon }} } @else { <i class="bi bi-newspaper"></i> }</span>
     <h2 class="title">{{ game.scriptTitle || 'Breaking News' }}</h2>
     @if (game.phase === 'Broadcast') { <span class="live-bug">LIVE</span> }
     <span class="anchor-tag">Anchor: <b>{{ amAnchor ? 'you' : anchorName }}</b></span>
   </header>
 
   @if (room.isPaused) {
-    <p class="paused" role="status"><span aria-hidden="true">⏸️</span> Paused</p>
+    <p class="paused" role="status"><i class="bi bi-pause-fill" aria-hidden="true"></i> Paused</p>
   }
 
   @switch (game.phase) {
@@ -40,22 +40,22 @@
       } @else {
         <div class="newsroom">
           @if (amAnchor) {
-            <span class="face" aria-hidden="true">🎙️</span>
+            <span class="face" aria-hidden="true"><i class="bi bi-mic-fill"></i></span>
             <p class="shout">You're the anchor!</p>
             <p class="lede">Your writers are sabotaging your script, and they keep going once you're live. The teleprompter scrolls by itself: read every line out loud and keep a straight face.</p>
           } @else if (isViewer) {
-            <span class="face" aria-hidden="true">📝</span>
+            <span class="face" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
             <p class="shout">{{ anchorName }} is tonight's anchor</p>
             <p class="lede">Writers, fill in the blanks on your phones.</p>
           } @else {
-            <span class="face" aria-hidden="true">☕</span>
+            <span class="face" aria-hidden="true"><i class="bi bi-cup-hot-fill"></i></span>
             <p class="shout">Grab a coffee</p>
             <p class="lede">You'll join the newsroom from the next story.</p>
           }
           <ul class="writers" aria-label="Writers">
             @for (id of game.writers; track id) {
               <li [class.done]="game.doneWriters.includes(id)">
-                <span aria-hidden="true">{{ game.doneWriters.includes(id) ? '✅' : '✍️' }}</span> {{ nameOf(id) }}
+                <span aria-hidden="true">@if (game.doneWriters.includes(id)) { <i class="bi bi-check-circle-fill"></i> } @else { <i class="bi bi-pencil-fill"></i> }</span> {{ nameOf(id) }}
                 <span class="visually-hidden">{{ game.doneWriters.includes(id) ? 'is done' : 'is writing' }}</span>
               </li>
             }
@@ -155,8 +155,8 @@
           @if (amWriter) {
             <fieldset class="straight-face">
               <legend>Did {{ anchorName }} keep a straight face?</legend>
-              <button type="button" [class.picked]="straightFaceChoice === true" (click)="straightFaceChoice = true" [attr.aria-pressed]="straightFaceChoice === true">😐 Yes</button>
-              <button type="button" [class.picked]="straightFaceChoice === false" (click)="straightFaceChoice = false" [attr.aria-pressed]="straightFaceChoice === false">😂 No</button>
+              <button type="button" [class.picked]="straightFaceChoice === true" (click)="straightFaceChoice = true" [attr.aria-pressed]="straightFaceChoice === true"><i class="bi bi-emoji-neutral-fill" aria-hidden="true"></i> Yes</button>
+              <button type="button" [class.picked]="straightFaceChoice === false" (click)="straightFaceChoice = false" [attr.aria-pressed]="straightFaceChoice === false"><i class="bi bi-emoji-laughing-fill" aria-hidden="true"></i> No</button>
             </fieldset>
           }
           <p class="lede">{{ amWriter && straightFaceChoice === null ? 'Then tap' : 'Tap' }} the writer who made it funniest.</p>
@@ -187,7 +187,7 @@
         <ol class="board">
           @for (row of board; track row.id) {
             <li [class.me]="row.id === myConnectionId">
-              <span class="name">{{ row.id === myConnectionId ? 'You' : row.name }}{{ row.id === game.anchorConnectionId ? ' 🎙️' : '' }}</span>
+              <span class="name">{{ row.id === myConnectionId ? 'You' : row.name }}@if (row.id === game.anchorConnectionId) { <i class="bi bi-mic-fill ms-1" aria-hidden="true"></i> }</span>
               <span class="gain">{{ row.story > 0 ? '+' + row.story : '' }}</span>
               <span class="points">{{ row.points }}</span>
             </li>
@@ -203,7 +203,7 @@
 
     @case ('GameOver') {
       <div class="results">
-        <span class="face" aria-hidden="true">🏆</span>
+        <span class="face" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
         <p class="shout">{{ status }}</p>
         <ol class="board">
           @for (row of board; track row.id) {

@@ -219,7 +219,7 @@ h2, h3, p, ul, ol { margin: 0; }
   background: var(--st-card);
 
   &.picked { border-color: var(--st-green); }
-  &.away { opacity: 0.65; border-style: dashed; }
+  &.away { filter: grayscale(0.6); border-style: dashed; }
 
   header { display: flex; align-items: center; gap: 0.5rem; }
   h3 { flex: 1; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

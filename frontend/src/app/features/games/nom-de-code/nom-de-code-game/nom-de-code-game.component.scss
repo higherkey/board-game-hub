@@ -312,7 +312,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   }
 
   /* After the game, cards nobody guessed stay faded so the found ones stand out. */
-  [data-phase='GameOver'] &.is-revealed:not(.is-guessed) { opacity: 0.55; }
+  [data-phase='GameOver'] &.is-revealed:not(.is-guessed) { filter: grayscale(1); border-style: dashed; }
 
   &.is-pointed { border-color: var(--ndc-focus); transform: translateY(-2px); box-shadow: 0 0 0 3px var(--ndc-focus); }
   &.is-last.is-revealed { animation: flip 420ms ease; }

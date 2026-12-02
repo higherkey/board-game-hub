@@ -4,7 +4,7 @@
         <!-- Setup: who reads, the preset, and the start button. -->
         @if (game.phase === 'Setup') {
             <div class="setup">
-                <h2 class="title">🧪 Cauldron Chaos</h2>
+                <h2 class="title"><i class="bi bi-droplet-fill" aria-hidden="true"></i> Cauldron Chaos</h2>
 
                 @if (!isScreen) {
                     @if (game.preset === 'Mixed') {
@@ -12,11 +12,11 @@
                         <div class="choice" role="group" aria-label="Reading or pictures">
                             <button type="button" class="choice-btn" [class.is-picked]="choiceFor(myConnectionId) === 'reads'"
                                 [attr.aria-pressed]="choiceFor(myConnectionId) === 'reads'" (click)="chooseReading(true)">
-                                <span class="choice-icon" aria-hidden="true">📖</span> I read
+                                <span class="choice-icon" aria-hidden="true"><i class="bi bi-book-fill"></i></span> I read
                             </button>
                             <button type="button" class="choice-btn" [class.is-picked]="choiceFor(myConnectionId) === 'pictures'"
                                 [attr.aria-pressed]="choiceFor(myConnectionId) === 'pictures'" (click)="chooseReading(false)">
-                                <span class="choice-icon" aria-hidden="true">🖼️</span> Pictures
+                                <span class="choice-icon" aria-hidden="true"><i class="bi bi-image-fill"></i></span> Pictures
                             </button>
                         </div>
                     } @else {
@@ -39,7 +39,7 @@
                     <ul class="roster" aria-label="Players">
                         @for (player of hands; track player.connectionId) {
                             <li [class]="'roster-' + choiceFor(player.connectionId)">
-                                <span aria-hidden="true">{{ choiceFor(player.connectionId) === 'reads' ? '📖' : choiceFor(player.connectionId) === 'pictures' ? '🖼️' : '❔' }}</span>
+                                <span aria-hidden="true">@if (choiceFor(player.connectionId) === 'reads') { <i class="bi bi-book-fill"></i> } @else if (choiceFor(player.connectionId) === 'pictures') { <i class="bi bi-image-fill"></i> } @else { <i class="bi bi-question-circle"></i> }</span>
                                 {{ player.name }}
                                 <span class="sr-only">{{ choiceFor(player.connectionId) === 'reads' ? 'reads' : choiceFor(player.connectionId) === 'pictures' ? 'pictures' : 'has not picked yet' }}</span>
                             </li>
@@ -64,7 +64,7 @@
                     <div class="meter-track"><div class="meter-fill brew" [style.width.%]="fill"></div></div>
                 </div>
                 <div class="meter" aria-label="Cauldron stability">
-                    <span class="meter-label" aria-hidden="true">{{ friendly ? '🫧' : '💥' }}</span>
+                    <span class="meter-label" aria-hidden="true">@if (friendly) { <i class="bi bi-emoji-smile-fill"></i> } @else { <i class="bi bi-lightning-charge-fill"></i> }</span>
                     <div class="meter-track"><div class="meter-fill stability" [class.is-low]="stabilityPercent <= 30" [style.width.%]="stabilityPercent"></div></div>
                 </div>
             </div>
@@ -72,13 +72,13 @@
             @if (isScreen) {
                 <div class="pot" [style.--fill]="fill + '%'" aria-hidden="true">
                     <div class="pot-liquid"></div>
-                    <span class="pot-emoji">🧪</span>
+                    <span class="pot-emoji"><i class="bi bi-droplet-fill"></i></span>
                 </div>
                 <p class="table-line">{{ game.phase === 'LevelUp' ? 'Level ' + game.level + ' brewed! Next level coming…' : 'Shout your orders! ' + game.progress + ' of ' + game.target }}</p>
             }
 
             @if (game.phase === 'LevelUp') {
-                @if (!isScreen) { <p class="level-up" role="status">✨ Level {{ game.level }} brewed! Get ready…</p> }
+                @if (!isScreen) { <p class="level-up" role="status"><i class="bi bi-stars" aria-hidden="true"></i> Level {{ game.level }} brewed! Get ready…</p> }
             } @else if (!isScreen) {
                 <!-- My order: words for readers, a big picture for picture players. -->
                 @if (myOrder; as order) {
@@ -147,7 +147,7 @@
         <!-- Game over -->
         @if (game.phase === 'GameOver') {
             <div class="finale" role="status">
-                <span class="finale-emoji" aria-hidden="true">{{ game.boiledOver ? '💥' : '🎉' }}</span>
+                <span class="finale-emoji" aria-hidden="true">@if (game.boiledOver) { <i class="bi bi-lightning-charge-fill"></i> } @else { <i class="bi bi-stars"></i> }</span>
                 <h2>{{ game.boiledOver ? 'Kaboom! The cauldron boiled over.' : 'Potion complete!' }}</h2>
                 <p>You brewed {{ levelsText(game.levelsCleared) }} and finished {{ game.completed }} {{ game.completed === 1 ? 'order' : 'orders' }}.</p>
                 @if (isScreen || isHost) {

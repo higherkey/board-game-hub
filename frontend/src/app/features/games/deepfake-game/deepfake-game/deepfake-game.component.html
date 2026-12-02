@@ -7,11 +7,11 @@
                 [attr.aria-pressed]="peeking" (click)="togglePeek()">
                 @if (peeking) {
                     @if (amIAi) {
-                        <span class="secret-role">🤖 You are the AI</span>
+                        <span class="secret-role"><i class="bi bi-robot" aria-hidden="true"></i> You are the AI</span>
                         <span class="secret-line">Category: <strong>{{ game.category }}</strong></span>
                         <span class="secret-hint">You don't know the word. Copy the others and blend in.</span>
                     } @else {
-                        <span class="secret-role">🎨 You are an artist</span>
+                        <span class="secret-role"><i class="bi bi-palette-fill" aria-hidden="true"></i> You are an artist</span>
                         <span class="secret-line">{{ game.category }}: <strong class="secret-word">{{ game.prompt }}</strong></span>
                         <span class="secret-hint">Hint at it, but don't give it away.</span>
                     }
