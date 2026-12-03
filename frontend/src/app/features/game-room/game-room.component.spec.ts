@@ -11,6 +11,7 @@ import { GameRoomStateService } from './services/game-room-state.service';
 import { GameRoomComponent } from './game-room.component';
 
 import { ConfirmService } from '../../shared/services/confirm.service';
+import { ToastService } from '../../shared/services/toast.service';
 
 // Stub Components
 
@@ -482,6 +483,15 @@ describe('GameRoomComponent', () => {
       confirm.and.resolveTo(true);
       await component.endRoundEarly();
       expect(mockStateService.endRound).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells the host when ending the round fails', async () => {
+      play({ roundEndTime: at(60000) });
+      spyOn(TestBed.inject(ConfirmService), 'confirm').and.resolveTo(true);
+      const toast = spyOn(TestBed.inject(ToastService), 'showError');
+      mockStateService.endRound.and.resolveTo(false);
+      await component.endRoundEarly();
+      expect(toast).toHaveBeenCalled();
     });
 
     it('has no clock or round controls for untimed games', () => {
