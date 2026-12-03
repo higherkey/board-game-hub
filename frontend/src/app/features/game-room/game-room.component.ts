@@ -27,6 +27,7 @@ import { GameChromeService } from './services/game-chrome.service';
 import { GameBarComponent } from './components/game-bar/game-bar.component';
 import { GameMenuComponent } from './components/game-menu/game-menu.component';
 import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/rules-drawer.component';
+import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'app-game-room',
@@ -69,6 +70,7 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
   readonly soundService = inject(SoundService);
   readonly clock = signal<RoundClock | null>(null);
   private readonly zone = inject(NgZone);
+  private readonly toastService = inject(ToastService);
   private room: Room | null = null;
   private isHost = false;
   /** The round end time the host already acted on, so the end call goes out once per round (round numbers repeat across games). */
@@ -378,7 +380,7 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
       cancelLabel: 'KEEP PLAYING',
       confirmButtonClass: 'btn-danger'
     }, event);
-    if (confirmed) await this.stateService.endRound();
+    if (confirmed && !(await this.stateService.endRound())) this.toastService.showError('Could not end the round. Check your connection and try again.');
   }
 
   /** Between rounds the host's next step sits on the game bar, not two taps deep in the menu. */
