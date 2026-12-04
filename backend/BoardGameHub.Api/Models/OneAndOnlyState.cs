@@ -19,6 +19,8 @@ public class OneAndOnlyState
     /// <summary>1-based number of the card in play.</summary>
     public int CardNumber { get; set; } = 1;
     public int TotalCards { get; set; } = 10;
+    /// <summary>True when clue givers draw their clues instead of typing one word. Set from the room's setting when the game starts.</summary>
+    public bool DrawClues { get; set; }
     /// <summary>Cards used so far, including one burnt by a wrong guess. The game ends when this reaches TotalCards.</summary>
     public int CardsUsed { get; set; }
     /// <summary>Goes up with every card. Clients name it with NEXT_WORD and SKIP_WORD, so a double tap never skips two cards.</summary>
@@ -60,6 +62,8 @@ public class OneAndOnlyClue
 {
     public string PlayerId { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
+    /// <summary>A PNG data URL when the clue is a drawing, otherwise empty.</summary>
+    public string Drawing { get; set; } = string.Empty;
     /// <summary>Crossed out automatically because another clue is the same word.</summary>
     public bool Duplicate { get; set; }
     /// <summary>Who crossed it out by hand during the check, or empty.</summary>

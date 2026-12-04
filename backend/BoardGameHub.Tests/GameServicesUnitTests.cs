@@ -622,7 +622,7 @@ public class GameServicesUnitTests
         var service = new OneAndOnlyService(logger.Object);
         var room = CreateTestRoom(GameType.OneAndOnly, 3);
 
-        await service.StartRound(room, new GameSettings { TotalRounds = 3 });
+        await service.StartRound(room, new GameSettings { TotalRounds = 3, OneAndOnlyDrawClues = false });
         var state = room.GameData as OneAndOnlyState;
         state.Should().NotBeNull();
         state!.Phase.Should().Be(OneAndOnlyPhase.Picking);

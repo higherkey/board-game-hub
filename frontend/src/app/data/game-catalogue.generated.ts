@@ -1,8 +1,8 @@
 // Generated from AppDbContext game seeds. Run npm run catalogue:generate to update.
 export const BUNDLED_GAME_CATALOGUE = {
   "schemaVersion": 1,
-  "version": "20c011cb38779b63deb0e8c5870dd86bc56a88f599f4091222ff6628941b1256",
-  "generatedAt": "2026-12-01T00:37:45.0182582+00:00",
+  "version": "f12492d29a6a0bedf3ef6f543be8a30589e16d95cb0b93058cdd8dbe122e7fb9",
+  "generatedAt": "2026-12-02T03:13:57.9186925+00:00",
   "games": [
     {
       "id": "AnimalSounds",
@@ -233,7 +233,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "id": "OneAndOnly",
       "name": "One & Only",
       "icon": "\uD83C\uDCCF",
-      "description": "Work together to guess the mystery word by writing unique one-word clues.",
+      "description": "Work together to guess the mystery word from unique one-word clues, drawn or written.",
       "status": "Testing",
       "minPlayers": 3,
       "maxPlayers": 7,
@@ -242,7 +242,7 @@ export const BUNDLED_GAME_CATALOGUE = {
       "tags": "Cooperative,Word,Social",
       "timerType": "NotApplicable",
       "defaultRoundLengthSeconds": 0,
-      "settingsMetadataJson": null
+      "settingsMetadataJson": "[{\"id\":\"oneAndOnlyDrawClues\",\"label\":\"Draw clues instead of typing\",\"type\":\"checkbox\",\"default\":true}]"
     },
     {
       "id": "Pictophone",

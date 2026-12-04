@@ -47,6 +47,29 @@ describe('OneAndOnlyPlayerComponent', () => {
     expect(emitted).toEqual([]);
   });
 
+  it('asks clue givers to draw when the host has drawing on, and sends the drawing', () => {
+    const el = render(oaoState({ drawClues: true }), 'p2');
+    expect(el.querySelector('app-canvas-draw')).not.toBeNull();
+    expect(el.querySelector('#oao-clue')).toBeNull();
+    expect(component.canSend).toBeFalse();
+    component.drawing = 'data:image/png;base64,iVBORw0KGgo=';
+    expect(component.canSend).toBeTrue();
+    component.sendClue();
+    expect(emitted).toEqual([{ type: 'SUBMIT_CLUE', payload: { drawing: 'data:image/png;base64,iVBORw0KGgo=' } }]);
+  });
+
+  it('shows the guesser a drawn clue as a picture, not as text', () => {
+    const state = oaoState({
+      phase: 'Guessing',
+      drawClues: true,
+      clues: [{ playerId: 'p2', text: '', drawing: 'data:image/png;base64,AAAA', duplicate: false, struckBy: '' }]
+    });
+    const el = render(state, 'p1');
+    const art = el.querySelector<HTMLImageElement>('img.oao-clue-art');
+    expect(art?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    expect(art?.alt).toBe('Drawing by Grandma');
+  });
+
   it('lets a clue giver cross out a clue, but not a matched one', () => {
     const state = oaoState({
       phase: 'Checking',

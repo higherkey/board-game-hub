@@ -1,19 +1,21 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CanvasDrawComponent } from '../../../../shared/components/canvas-draw/canvas-draw.component';
 import { Room } from '../../../../services/signalr.service';
 import {
-  MAX_CLUE_LENGTH, MAX_GUESS_LENGTH, OPTION_COUNT, OneAndOnlyClue, OneAndOnlyState, canApprove, clueProblem, isConnectedHand,
-  isLastCard, isShown, nameOf, rating, resultHeadline, shownClues, stillWriting, wordKey
+  MAX_CLUE_LENGTH, MAX_DRAWING_LENGTH, MAX_GUESS_LENGTH, OPTION_COUNT, OneAndOnlyClue, OneAndOnlyState, canApprove, clueLabel, clueProblem,
+  isConnectedHand, isLastCard, isShown, nameOf, rating, resultHeadline, shownClues, stillWriting, wordKey
 } from '../one-and-only.models';
+import { shrinkDrawing } from '../one-and-only-drawing';
 
 /**
- * One & Only on a phone. Clue givers see the word and write one clue, then check the clues together.
+ * One & Only on a phone. Clue givers see the word and draw or write one clue, then check the clues together.
  * The guesser never sees the word, and makes one guess from the clues that are left.
  */
 @Component({
   selector: 'app-one-and-only-player',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, CanvasDrawComponent],
   templateUrl: './one-and-only-player.component.html',
   styleUrls: ['../one-and-only.scss'],
   changeDetection: ChangeDetectionStrategy.Eager
@@ -31,9 +33,19 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
 
   clue = '';
   guess = '';
+  /** The clue drawing, shrunk and ready to send. Empty until a stroke is drawn. */
+  drawing = '';
+  /** Why the drawing can't be sent, or empty. */
+  drawProblem = '';
   /** True while a clue giver is changing a clue they already sent. */
   editing = false;
   private turn = -1;
+  private drawingSeq = 0;
+
+  /** Drawn clues (the host's setting). Otherwise clue givers type one word. */
+  get drawClues(): boolean {
+    return !!this.state?.drawClues;
+  }
 
   get state(): OneAndOnlyState | null {
     return (this.room?.gameData as OneAndOnlyState) ?? null;
@@ -61,6 +73,7 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
   }
 
   get canSend(): boolean {
+    if (this.drawClues) return !!this.drawing && this.drawing !== this.myClue?.drawing;
     return !!this.clue.trim() && !this.problem && this.clue.trim() !== this.myClue?.text;
   }
 
@@ -117,6 +130,8 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
       this.turn = turn;
       this.clue = '';
       this.guess = '';
+      this.drawing = '';
+      this.drawProblem = '';
       this.editing = false;
     }
   }
@@ -125,14 +140,37 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
     return nameOf(this.state, this.room, id);
   }
 
+  /** A clue label for lists: the word, or "Drawing by" the clue giver. */
+  clueName(clue: OneAndOnlyClue): string {
+    return clueLabel(clue, this.name(clue.playerId));
+  }
+
+  /** The canvas reports every stroke. The last one is shrunk to fit the server's frame limit. */
+  onDrawing(dataUrl: string): void {
+    const seq = ++this.drawingSeq;
+    shrinkDrawing(dataUrl).then(small => {
+      if (seq !== this.drawingSeq) return;
+      this.drawProblem = small.length > MAX_DRAWING_LENGTH ? 'Too much detail. Try fewer lines.' : '';
+      this.drawing = this.drawProblem ? '' : small;
+    }, () => {
+      if (seq !== this.drawingSeq) return;
+      this.drawing = '';
+      this.drawProblem = "That drawing didn't save. Try again.";
+    });
+  }
+
   sendClue(): void {
     if (!this.canSend) return;
-    this.action.emit({ type: 'SUBMIT_CLUE', payload: { clue: this.clue.trim() } });
+    if (this.drawClues) this.action.emit({ type: 'SUBMIT_CLUE', payload: { drawing: this.drawing } });
+    else this.action.emit({ type: 'SUBMIT_CLUE', payload: { clue: this.clue.trim() } });
     this.editing = false;
   }
 
   changeClue(): void {
     this.clue = this.myClue?.text ?? '';
+    // A fresh canvas: the old drawing stays on the server until a new one is sent.
+    this.drawing = '';
+    this.drawProblem = '';
     this.editing = true;
   }
 
@@ -183,16 +221,17 @@ export class OneAndOnlyPlayerComponent implements OnChanges {
   }
 
   strikeLabel(clue: OneAndOnlyClue): string {
-    if (clue.duplicate) return `${clue.text}: matches another clue, crossed out`;
+    const label = this.clueName(clue);
+    if (clue.duplicate) return `${label}: matches another clue, crossed out`;
     if (clue.struckBy) {
-      return this.iApprove ? `${clue.text}: crossed out by ${this.name(clue.struckBy)}. Tap to keep it` : `${clue.text}: crossed out by ${this.name(clue.struckBy)}`;
+      return this.iApprove ? `${label}: crossed out by ${this.name(clue.struckBy)}. Tap to keep it` : `${label}: crossed out by ${this.name(clue.struckBy)}`;
     }
     if (clue.proposedBy) {
       return clue.proposedBy === this.myConnectionId
-        ? `${clue.text}: you asked to cross it out. Tap to take that back`
-        : `${clue.text}: ${this.name(clue.proposedBy)} asked to cross it out`;
+        ? `${label}: you asked to cross it out. Tap to take that back`
+        : `${label}: ${this.name(clue.proposedBy)} asked to cross it out`;
     }
-    return this.iApprove ? `${clue.text}: tap to cross it out` : `${clue.text}: tap to ask ${this.approverNames} to cross it out`;
+    return this.iApprove ? `${label}: tap to cross it out` : `${label}: tap to ask ${this.approverNames} to cross it out`;
   }
 
   /** The short status under a clue in the check list. */

@@ -133,6 +133,9 @@ public class GameSettings
     /// <summary>Clover-Minded: each Hand may rotate exactly one placed card per resolution round (default true).</summary>
     public bool CloverAllowPerPlayerSingleCardRotation { get; set; } = true;
 
+    /// <summary>One &amp; Only: clue givers draw their clue (default true). Off means they type one word.</summary>
+    public bool OneAndOnlyDrawClues { get; set; } = true;
+
     /// <summary>Round/card count a game starts with when picked, where the shared default doesn't fit; null keeps the current value.</summary>
     public static int? DefaultTotalRoundsFor(GameType gameType) => gameType switch
     {

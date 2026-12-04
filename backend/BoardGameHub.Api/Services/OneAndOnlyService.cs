@@ -20,6 +20,9 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
     public const int MaxGuessLength = 40;
     /// <summary>A clue this long or longer that sits inside the mystery word is a piece of it, so it is not allowed.</summary>
     public const int MinPartLength = 3;
+    /// <summary>A drawn clue is a PNG data URL. SignalR drops frames over 32 KB by default, so the Hand shrinks drawings to fit.</summary>
+    public const int MaxDrawingLength = 30_000;
+    public const string DrawingPrefix = "data:image/png;base64,";
 
     private readonly ILogger<OneAndOnlyService> _logger;
     private readonly Random _random;
@@ -40,7 +43,8 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         var state = new OneAndOnlyState
         {
             // The room's Rounds setting is how many cards are in the stack.
-            TotalCards = Math.Clamp(settings.TotalRounds, GameSettings.MinTotalRounds, GameSettings.MaxTotalRounds)
+            TotalCards = Math.Clamp(settings.TotalRounds, GameSettings.MinTotalRounds, GameSettings.MaxTotalRounds),
+            DrawClues = settings.OneAndOnlyDrawClues
         };
         foreach (var player in room.Players.Where(p => !p.IsScreen))
         {
@@ -76,7 +80,7 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         changed |= action.Type switch
         {
             "PICK_WORD" => hand && PickWord(room, state, connectionId, ReadInt(payload, "number"), ReadInt(payload, "turn")),
-            "SUBMIT_CLUE" => hand && SubmitClue(state, connectionId, ReadString(payload, "clue")),
+            "SUBMIT_CLUE" => hand && SubmitClue(state, connectionId, ReadString(payload, "clue"), ReadString(payload, "drawing")),
             "STRIKE_CLUE" => hand && StrikeClue(state, connectionId, ReadString(payload, "playerId")),
             "REVIEW_STRIKE" => hand && ReviewStrike(state, connectionId, ReadString(payload, "playerId"), ReadBool(payload, "approve")),
             "SHOW_CLUES" => hand && ShowClues(state, connectionId),
@@ -117,22 +121,26 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         return true;
     }
 
-    private bool SubmitClue(OneAndOnlyState state, string connectionId, string? raw)
+    private bool SubmitClue(OneAndOnlyState state, string connectionId, string? raw, string? drawing)
     {
         if (state.Phase != OneAndOnlyPhase.Writing || connectionId == state.GuesserId) return false;
-        var clue = (raw ?? string.Empty).Trim();
-        if (ClueProblem(clue, state.Word) != null) return false;
+        // The card's clue style is fixed when the game starts: a drawing, or one typed word. Never both.
+        var clue = state.DrawClues ? string.Empty : (raw ?? string.Empty).Trim();
+        var art = state.DrawClues ? (drawing ?? string.Empty) : string.Empty;
+        var valid = state.DrawClues ? IsDrawing(art) : ClueProblem(clue, state.Word) == null;
+        if (!valid) return false;
 
         var existing = state.Clues.FirstOrDefault(c => c.PlayerId == connectionId);
         if (existing != null)
         {
             // A clue can be changed until the last one is in.
-            if (existing.Text == clue) return false;
+            if (existing.Text == clue && existing.Drawing == art) return false;
             existing.Text = clue;
+            existing.Drawing = art;
         }
         else
         {
-            state.Clues.Add(new OneAndOnlyClue { PlayerId = connectionId, Text = clue });
+            state.Clues.Add(new OneAndOnlyClue { PlayerId = connectionId, Text = clue, Drawing = art });
         }
         // The list is replaced whole in patches, so a fresh copy keeps every screen in step.
         state.Clues = state.Clues.ToList();
@@ -285,11 +293,11 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         return true;
     }
 
-    /// <summary>Clues that are the same word, ignoring case, accents, spaces and plurals, all cross each other out.</summary>
+    /// <summary>Clues that are the same word, ignoring case, accents, spaces and plurals, all cross each other out. Drawings are never matched: clue givers cross those out by hand.</summary>
     internal static void CrossOutMatches(OneAndOnlyState state)
     {
         foreach (var clue in state.Clues) clue.Duplicate = false;
-        foreach (var group in state.Clues.GroupBy(c => Stem(Key(c.Text))).Where(g => g.Count() > 1))
+        foreach (var group in state.Clues.Where(c => c.Drawing.Length == 0).GroupBy(c => Stem(Key(c.Text))).Where(g => g.Count() > 1))
             foreach (var clue in group) clue.Duplicate = true;
         state.Clues = state.Clues.ToList();
     }
@@ -383,6 +391,11 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
             return "No pieces of the mystery word.";
         return null;
     }
+
+    /// <summary>A drawn clue must be a PNG data URL within the size limit. What it shows is up to the clue giver (honour system).</summary>
+    public static bool IsDrawing(string drawing) =>
+        drawing.Length > DrawingPrefix.Length && drawing.Length <= MaxDrawingLength
+        && drawing.StartsWith(DrawingPrefix, StringComparison.Ordinal);
 
     public static bool SameWord(string a, string b)
     {
