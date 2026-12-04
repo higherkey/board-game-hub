@@ -5,8 +5,8 @@ import { Room, SignalRService } from '../../../../services/signalr.service';
 import { GameChromeService } from '../../../game-room/services/game-chrome.service';
 import { serverNow } from '../../../../shared/server-clock';
 import {
-  BroadcastLine, BroadcastSegment, BreakingNewsState, broadcastElapsedMs, LAUGHS_FOR_BREAKING, LOCKED_AHEAD, nameOf, ScriptSlot,
-  scrollPosition, standings, WriterCard, writerCards
+  activeSpeedWindow, BroadcastLine, BroadcastSegment, BreakingNewsState, broadcastElapsedMs, broadcastGameElapsedMs, LAUGHS_FOR_BREAKING,
+  LOCKED_AHEAD, nameOf, sabotageMeterAt, SPEED_COST, ScriptSlot, scrollPosition, standings, WriterCard, writerCards
 } from './breaking-news.models';
 
 /**
@@ -92,6 +92,22 @@ export class BreakingNewsComponent implements OnInit, OnChanges {
     return game.broadcast.map((line, index) => ({ line, index })).filter(l => l.index >= this.firstEditable).slice(0, 5);
   }
   get onAirLine(): BroadcastLine | undefined { return this.state?.broadcast[this.scrollLine]; }
+
+  /** The shared sabotage meter right now, refilled over real time. */
+  get meterNow(): number { return this.state ? sabotageMeterAt(this.state, serverNow()) : 0; }
+  /** Writers can spend the meter on a speed window while the broadcast is live. */
+  get canSpeed(): boolean { return this.amWriter && this.isPlaying && this.countdown === 0 && this.meterNow >= SPEED_COST; }
+  /** Technical difficulties show on air while a speed-up window is running. */
+  get technicalDifficulties(): boolean {
+    const game = this.state;
+    if (!game || game.phase !== 'Broadcast' || !this.room?.roundEndTime) return false;
+    const gameMs = broadcastGameElapsedMs(game, this.room, serverNow());
+    const window = gameMs === null ? null : activeSpeedWindow(game, gameMs);
+    return !!window && window.speed > 1;
+  }
+  get speedCost(): number { return SPEED_COST; }
+  speedUp(): void { void this.send('SPEED_UP', {}); }
+  slowDown(): void { void this.send('SLOW_DOWN', {}); }
   /** Anyone seated but the anchor can laugh at the line on air, once. */
   get canLaugh(): boolean {
     const game = this.state;

@@ -34,6 +34,17 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
     public const int LeadInMs = 3000;
     /// <summary>Lines past the one being read that are already locked, so a word never changes as it's spoken.</summary>
     public const int LockedAhead = 1;
+    /// <summary>Speed up: the teleprompter runs at 1.5x for a window (technical difficulties on air).</summary>
+    public const double SpeedFast = 1.5;
+    /// <summary>Slow down: the teleprompter runs at 0.6x for a window, so the anchor must fill time.</summary>
+    public const double SpeedSlow = 0.6;
+    /// <summary>How long a speed window lasts, in game time.</summary>
+    public const int SpeedWindowMs = 10_000;
+    /// <summary>What a speed window costs from the shared sabotage meter.</summary>
+    public const double SpeedCost = 50;
+    public const double SabotageMeterMax = 100;
+    /// <summary>Meter points that come back per real second.</summary>
+    public const double SabotageRefillPerSecond = 5;
 
     private readonly ILogger<BreakingNewsGameService> _logger;
     private readonly Func<DateTime> _now;
@@ -72,6 +83,9 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
             state.Points[player.ConnectionId] = 0;
             player.Score = 0;
         }
+        // The shared sabotage meter starts full, and carries over between stories.
+        state.SabotageMeter = SabotageMeterMax;
+        state.SabotageMeterUpdatedAt = _now();
         room.GameData = state;
         room.RoundScores.Clear();
         var firstAnchor = state.PlayerOrder.FirstOrDefault(id => IsConnectedHand(room, id)) ?? state.PlayerOrder.FirstOrDefault();
@@ -88,6 +102,8 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
             return Task.FromResult(false);
 
         var changed = Reconcile(room, state);
+        var now = _now();
+        RefillSabotageMeter(state, now);
         changed |= CloseWritingIfTimeIsUp(room, state);
         changed |= AdvanceBroadcast(room, state);
         var payload = action.Payload;
@@ -100,6 +116,8 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
             "EDIT_WORD" => EditWord(room, state, connectionId, payload),
             "LAUGH" => Laugh(state, connectionId, payload),
             "INTERRUPT" => Interrupt(room, state, connectionId, payload),
+            "SPEED_UP" => StartSpeedWindow(room, state, connectionId, SpeedFast, now),
+            "SLOW_DOWN" => StartSpeedWindow(room, state, connectionId, SpeedSlow, now),
             "VOTE" => Vote(room, state, connectionId, payload),
             "CLOSE_VOTING" => CanDirect(room, state, connectionId) && state.Phase == BreakingNewsPhase.Voting && Tally(room, state),
             "NEXT_STORY" => CanDirect(room, state, connectionId) && NextStory(room, state),
@@ -143,6 +161,8 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         state.Votes.Clear();
         state.StraightFace.Clear();
         state.StoryPoints.Clear();
+        state.SpeedSegments.Clear();
+        state.BroadcastGameMs = 0;
         DealSlots(state);
     }
 
@@ -273,7 +293,9 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         room.IsPaused = false;
         room.TimeRemainingWhenPaused = null;
         room.RoundStartTime = now;
-        room.RoundEndTime = now.AddMilliseconds(LeadInMs + TotalMs(state));
+        state.SpeedSegments.Clear();
+        state.BroadcastGameMs = TotalMs(state);
+        room.RoundEndTime = now.AddMilliseconds(LeadInMs + state.BroadcastGameMs);
         return true;
     }
 
@@ -338,25 +360,103 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
     internal static long TotalMs(BreakingNewsState state) => state.Broadcast.Sum(line => (long)LineMs(state, line));
 
     /// <summary>
-    /// The line on the teleprompter at this moment: the room's RoundEndTime is when the last line ends, and
-    /// while paused the clock stands still at the time that was left. Returns Broadcast.Count once it's over.
+    /// The line on the teleprompter at this moment. Game time comes from the room's clock (the end is when the
+    /// broadcast's game time runs out, and while paused the clock stands still), and speed windows turn game time
+    /// into how far the script has moved. Returns Broadcast.Count once it's over.
     /// </summary>
     internal int LineAt(Room room, BreakingNewsState state)
     {
-        if (room.RoundEndTime is not { } ends) return state.CurrentLine;
-        var total = TotalMs(state);
-        var remaining = room.IsPaused && room.TimeRemainingWhenPaused is { } left
-            ? left.TotalMilliseconds
-            : (ends - _now()).TotalMilliseconds;
-        var elapsed = total - remaining;
-        if (elapsed < 0) return 0;
-        long at = 0;
+        if (room.RoundEndTime is null) return state.CurrentLine;
+        var moved = NormalMsAt(state, GameMsAt(room, state, _now()));
+        if (moved < 0) return 0;
+        double at = 0;
         for (var i = 0; i < state.Broadcast.Count; i++)
         {
             at += LineMs(state, state.Broadcast[i]);
-            if (elapsed < at) return i;
+            if (moved < at) return i;
         }
         return state.Broadcast.Count;
+    }
+
+    /// <summary>Game time into the broadcast (negative during the lead-in), from the room's clock.</summary>
+    internal static double GameMsAt(Room room, BreakingNewsState state, DateTime now)
+    {
+        var remaining = room.IsPaused && room.TimeRemainingWhenPaused is { } left
+            ? left.TotalMilliseconds
+            : room.RoundEndTime is { } ends ? (ends - now).TotalMilliseconds : 0;
+        return state.BroadcastGameMs - remaining;
+    }
+
+    /// <summary>How far the script has moved, at normal speed, after this much game time. Speed windows change the rate.</summary>
+    internal static double NormalMsAt(BreakingNewsState state, double gameMs)
+    {
+        if (gameMs <= 0) return gameMs;
+        double moved = 0, cursor = 0;
+        foreach (var seg in state.SpeedSegments.OrderBy(s => s.StartMs))
+        {
+            if (seg.StartMs > cursor)
+            {
+                var gap = Math.Min(gameMs, seg.StartMs) - cursor;
+                moved += gap;
+                cursor += gap;
+            }
+            if (cursor >= gameMs) break;
+            var span = Math.Min(gameMs, seg.EndMs) - cursor;
+            if (span > 0)
+            {
+                moved += span * seg.Speed;
+                cursor += span;
+            }
+            if (cursor >= gameMs) break;
+        }
+        return moved + (gameMs - cursor);
+    }
+
+    /// <summary>The game time it takes for the script to move normalMs, starting at fromGameMs.</summary>
+    internal static double GameMsToMove(BreakingNewsState state, double fromGameMs, double normalMs)
+    {
+        var cursor = fromGameMs;
+        var left = normalMs;
+        while (left > 1e-9)
+        {
+            var speed = 1.0;
+            double next = double.PositiveInfinity;
+            foreach (var seg in state.SpeedSegments)
+            {
+                if (seg.StartMs <= cursor && cursor < seg.EndMs) speed = seg.Speed;
+                if (seg.StartMs > cursor) next = Math.Min(next, seg.StartMs);
+                if (seg.EndMs > cursor) next = Math.Min(next, seg.EndMs);
+            }
+            var span = next - cursor;
+            if (left <= span * speed) return cursor + left / speed - fromGameMs;
+            left -= span * speed;
+            cursor = next;
+        }
+        return cursor - fromGameMs;
+    }
+
+    /// <summary>
+    /// Re-times the end after a change ahead (a speed window, a longer line, an interrupt). The script keeps the
+    /// place it has reached; only the rest of the broadcast is moved, so lines already read never change.
+    /// </summary>
+    internal static void RescheduleBroadcast(Room room, BreakingNewsState state, DateTime now)
+    {
+        if (room.RoundEndTime is null && room.TimeRemainingWhenPaused is null) return;
+        var at = GameMsAt(room, state, now);
+        var from = Math.Max(0, at);
+        var normalLeft = Math.Max(0, TotalMs(state) - NormalMsAt(state, from));
+        state.BroadcastGameMs = from + GameMsToMove(state, from, normalLeft);
+        var remaining = TimeSpan.FromMilliseconds(state.BroadcastGameMs - at);
+        if (room.IsPaused && room.TimeRemainingWhenPaused is not null) room.TimeRemainingWhenPaused = remaining;
+        else room.RoundEndTime = now + remaining;
+    }
+
+    /// <summary>The sabotage meter comes back over real time, up to its maximum.</summary>
+    internal static void RefillSabotageMeter(BreakingNewsState state, DateTime now)
+    {
+        if (state.SabotageMeterUpdatedAt is { } last && now > last)
+            state.SabotageMeter = Math.Min(SabotageMeterMax, state.SabotageMeter + (now - last).TotalSeconds * SabotageRefillPerSecond);
+        state.SabotageMeterUpdatedAt = now;
     }
 
     /// <summary>Catches the server up with the teleprompter, and opens the vote once the last line has played.</summary>
@@ -380,20 +480,10 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         return true;
     }
 
-    /// <summary>A line ahead got longer or shorter, or a new one went in: move the end, never the lines already read.</summary>
-    private static void ShiftBroadcastEnd(Room room, long deltaMs)
-    {
-        if (deltaMs == 0) return;
-        if (room.IsPaused && room.TimeRemainingWhenPaused is { } left)
-            room.TimeRemainingWhenPaused = left + TimeSpan.FromMilliseconds(deltaMs);
-        else if (room.RoundEndTime is { } ends)
-            room.RoundEndTime = ends.AddMilliseconds(deltaMs);
-    }
-
     // ---------- Broadcast: live sabotage ----------
 
     /// <summary>A writer swaps one word in a line the anchor hasn't reached yet.</summary>
-    private static bool EditWord(Room room, BreakingNewsState state, string connectionId, JsonElement? payload)
+    private bool EditWord(Room room, BreakingNewsState state, string connectionId, JsonElement? payload)
     {
         if (state.Phase != BreakingNewsPhase.Broadcast || !state.Writers.Contains(connectionId)) return false;
         if (state.EditsLeft.GetValueOrDefault(connectionId) <= 0 || payload is not { ValueKind: JsonValueKind.Object } body) return false;
@@ -409,14 +499,13 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         var segment = line.Segments[index];
         if (segment.Text == text) return false;
 
-        var before = LineMs(state, line);
         if (string.IsNullOrEmpty(segment.EditedBy)) segment.Original = segment.Text;
         segment.Text = text;
         segment.EditedBy = connectionId;
         segment.AuthorId = connectionId;
         segment.IsBlank = true;
         state.EditsLeft[connectionId] = state.EditsLeft.GetValueOrDefault(connectionId) - 1;
-        ShiftBroadcastEnd(room, LineMs(state, line) - before);
+        RescheduleBroadcast(room, state, _now());
         return true;
     }
 
@@ -445,7 +534,7 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
     }
 
     /// <summary>A writer who earned it cuts in with Breaking News right after the line being read, once per story.</summary>
-    private static bool Interrupt(Room room, BreakingNewsState state, string connectionId, JsonElement? payload)
+    private bool Interrupt(Room room, BreakingNewsState state, string connectionId, JsonElement? payload)
     {
         if (state.Phase != BreakingNewsPhase.Broadcast || !state.BreakingEarned.Contains(connectionId) || state.BulletinsPlayed.Contains(connectionId)) return false;
         var typed = payload is { ValueKind: JsonValueKind.Object } body && body.TryGetProperty("text", out var textProp) && textProp.ValueKind == JsonValueKind.String
@@ -466,7 +555,27 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         }
         state.Broadcast.Insert(Math.Min(at, state.Broadcast.Count), line);
         state.BulletinsPlayed.Add(connectionId);
-        ShiftBroadcastEnd(room, LineMs(state, line));
+        RescheduleBroadcast(room, state, _now());
+        return true;
+    }
+
+    /// <summary>
+    /// A writer speeds up or slows down the script for one window, paid for from the shared sabotage meter. A new
+    /// window replaces any planned from here on, and the broadcast is re-timed around it.
+    /// </summary>
+    private bool StartSpeedWindow(Room room, BreakingNewsState state, string connectionId, double speed, DateTime now)
+    {
+        if (state.Phase != BreakingNewsPhase.Broadcast || connectionId == state.AnchorConnectionId || !state.Writers.Contains(connectionId)) return false;
+        if (state.SabotageMeter < SpeedCost) return false;
+        var at = GameMsAt(room, state, now);
+        if (at < 0 || at >= state.BroadcastGameMs) return false;
+
+        state.SpeedSegments.RemoveAll(s => s.StartMs >= at);
+        foreach (var seg in state.SpeedSegments.Where(s => s.EndMs > at)) seg.EndMs = at;
+        state.SpeedSegments.Add(new SpeedSegment { StartMs = at, EndMs = at + SpeedWindowMs, Speed = speed });
+        state.SpeedSegments = state.SpeedSegments.OrderBy(s => s.StartMs).ToList();
+        state.SabotageMeter -= SpeedCost;
+        RescheduleBroadcast(room, state, now);
         return true;
     }
 

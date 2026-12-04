@@ -576,6 +576,107 @@ public class BreakingNewsGameServiceTests
         Assert.False(await _service.HandleAction(new Room(), new GameAction("TICK", null), "p1"));
     }
 
+    /// <summary>Remaining real ms for the script to move normalLeft ms at a speed, given one window from now.</summary>
+    private static double ExpectedRemainingMs(double normalLeft, double speed)
+    {
+        const double window = BreakingNewsGameService.SpeedWindowMs;
+        var inWindow = window * speed;
+        return normalLeft <= inWindow ? normalLeft / speed : window + (normalLeft - inWindow);
+    }
+
+    [Fact]
+    public async Task SpeedUp_RunsTheScriptFast_ThenNormalSpeedAgain()
+    {
+        var room = await OnAir();
+        var state = State(room);
+        var start = _now;
+        var total = BreakingNewsGameService.TotalMs(state);
+        _now = start.AddMilliseconds(BreakingNewsGameService.LeadInMs + 1000);
+
+        Assert.True(await Act(room, "SPEED_UP", Writer(state)));
+
+        var remaining = (room.RoundEndTime!.Value - _now).TotalMilliseconds;
+        var expected = ExpectedRemainingMs(total - 1000.0, BreakingNewsGameService.SpeedFast);
+        Assert.InRange(remaining, expected - 1, expected + 1);
+        Assert.Single(state.SpeedSegments);
+        // A 1.5x window of 10 s moves 15 s of script. The 1 s before it moved at normal speed.
+        Assert.Equal(17_000, BreakingNewsGameService.NormalMsAt(state, 12_000), 3);
+    }
+
+    [Fact]
+    public async Task SlowDown_RunsTheScriptSlow_AndTakesTheMeterCost()
+    {
+        var room = await OnAir();
+        var state = State(room);
+        var total = BreakingNewsGameService.TotalMs(state);
+        _now = _now.AddMilliseconds(BreakingNewsGameService.LeadInMs + 1000);
+
+        Assert.True(await Act(room, "SLOW_DOWN", Writer(state)));
+
+        var remaining = (room.RoundEndTime!.Value - _now).TotalMilliseconds;
+        var expected = ExpectedRemainingMs(total - 1000.0, BreakingNewsGameService.SpeedSlow);
+        Assert.InRange(remaining, expected - 1, expected + 1);
+        Assert.Equal(BreakingNewsGameService.SabotageMeterMax - BreakingNewsGameService.SpeedCost, state.SabotageMeter, 3);
+    }
+
+    [Fact]
+    public async Task SpeedWindows_AreForWritersOnly_OnAir_AndNotDuringTheLeadIn()
+    {
+        var room = await Start();
+        var state = State(room);
+        Assert.False(await Act(room, "SPEED_UP", Writer(state)));
+
+        room = await OnAir();
+        state = State(room);
+        Assert.False(await Act(room, "SPEED_UP", state.AnchorConnectionId));
+        Assert.False(await Act(room, "SPEED_UP", Writer(state)));
+    }
+
+    [Fact]
+    public async Task SpeedWindows_NeedTheSharedMeter_AndTheMeterComesBack()
+    {
+        var room = await OnAir();
+        var state = State(room);
+        var writer = Writer(state);
+        var start = _now;
+        _now = start.AddMilliseconds(BreakingNewsGameService.LeadInMs + 500);
+
+        Assert.True(await Act(room, "SPEED_UP", writer));   // 100 -> 50
+        Assert.True(await Act(room, "SLOW_DOWN", writer));  // 50 -> 0
+        Assert.False(await Act(room, "SPEED_UP", writer));  // nothing left to spend
+
+        _now = _now.AddSeconds(10);                          // 5 points a second: back to 50
+        Assert.True(await Act(room, "SPEED_UP", writer));
+    }
+
+    [Fact]
+    public async Task SpeedWindows_HoldStillWhilePaused()
+    {
+        var room = await OnAir();
+        var state = State(room);
+        var start = _now;
+        _now = start.AddMilliseconds(BreakingNewsGameService.LeadInMs + 1000);
+        Assert.True(await Act(room, "SPEED_UP", Writer(state)));
+
+        room.IsPaused = true;
+        room.TimeRemainingWhenPaused = room.RoundEndTime!.Value - _now;
+        _now = _now.AddMinutes(10);
+        Assert.Equal(0, _service.LineAt(room, state));
+    }
+
+    [Fact]
+    public void SpeedWindows_RoundTripThroughTheClock()
+    {
+        var state = new BreakingNewsState();
+        state.SpeedSegments.Add(new SpeedSegment { StartMs = 2000, EndMs = 12000, Speed = 0.6 });
+        state.SpeedSegments.Add(new SpeedSegment { StartMs = 15000, EndMs = 25000, Speed = 1.5 });
+        foreach (var game in new double[] { 0, 1500, 5000, 13000, 20000, 40000 })
+        {
+            var normal = BreakingNewsGameService.NormalMsAt(state, game);
+            Assert.Equal(game, BreakingNewsGameService.GameMsToMove(state, 0, normal), 3);
+        }
+    }
+
     [Fact]
     public void EveryScript_UsesEachOfItsBlanks_AndOnlyBlanksItHas()
     {
