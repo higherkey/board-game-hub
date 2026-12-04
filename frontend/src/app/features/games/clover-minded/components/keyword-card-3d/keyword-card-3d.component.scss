@@ -15,8 +15,8 @@
 }
 
 .card-3d.dimmed {
-    opacity: 0.4;
-    filter: grayscale(0.25);
+    border-style: dashed;
+    filter: grayscale(0.85);
 }
 
 .card-3d.interactive {

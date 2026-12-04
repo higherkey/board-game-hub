@@ -8,7 +8,7 @@
           <span class="bingo-now-emoji" [style.--peek-ms]="revealMs + 'ms'" [style.--peek-delay]="peekDelayMs + 'ms'">{{ picture(game.currentCall).emoji }}</span>
         }
       } @else {
-        <span class="bingo-now-emoji">👀</span>
+        <span class="bingo-now-emoji" aria-hidden="true"><i class="bi bi-eye-fill"></i></span>
       }
     </div>
     <div class="bingo-now-text">

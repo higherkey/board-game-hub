@@ -15,10 +15,10 @@
       <ol class="ranking" aria-label="Final scores">
         @for (seat of ranking; track seat.playerId; let i = $index) {
           <li class="rank" [class.winner]="game.winnerIds?.includes(seat.playerId)" [class.me]="seat.isMe">
-            <span class="rank-place">{{ game.winnerIds?.includes(seat.playerId) ? '🏆' : i + 1 }}</span>
+            <span class="rank-place">@if (game.winnerIds?.includes(seat.playerId)) { <i class="bi bi-trophy-fill" aria-hidden="true"></i> } @else { {{ i + 1 }} }</span>
             <span class="rank-name">{{ seat.playerName }}@if (seat.isMe) { <small> (you)</small> }</span>
             <span class="rank-pudding" [attr.aria-label]="seat.puddings.length + ' puddings, ' + (seat.puddingScore ?? 0) + ' points'">
-              🍮 {{ seat.puddings.length }}
+              <i class="bi bi-cake2-fill" aria-hidden="true"></i> {{ seat.puddings.length }}
               @if (seat.puddingScore) { <b [class.minus]="(seat.puddingScore ?? 0) < 0">{{ (seat.puddingScore ?? 0) > 0 ? '+' : '' }}{{ seat.puddingScore }}</b> }
             </span>
             <span class="rank-score">{{ seat.totalScore }}</span>
@@ -46,7 +46,7 @@
             <p class="recap-total"><span>This round</span><b>{{ seat.roundScore }}</b></p>
             <p class="recap-grand"><span>Total</span><b>{{ seat.totalScore }}</b></p>
             @if (seat.puddings.length) {
-              <p class="recap-pudding">🍮 {{ seat.puddings.length }} saved for the end</p>
+              <p class="recap-pudding"><i class="bi bi-cake2-fill" aria-hidden="true"></i> {{ seat.puddings.length }} saved for the end</p>
             }
           </article>
         }
@@ -69,7 +69,7 @@
         @if (canUseChopsticks || mine.isUsingChopsticks) {
           <button type="button" class="chopsticks" [class.on]="mine.isUsingChopsticks" [attr.aria-pressed]="mine.isUsingChopsticks"
             [disabled]="sending || !isLive" (click)="toggleChopsticks()">
-            🥢 {{ mine.isUsingChopsticks ? 'Using chopsticks: pick 2' : 'Use chopsticks to take 2' }}
+            {{ mine.isUsingChopsticks ? 'Using chopsticks: pick 2' : 'Use chopsticks to take 2' }}
           </button>
         }
 
@@ -95,7 +95,7 @@
         </p>
 
         <div class="plate mine" aria-label="Your plate">
-          <h3>Your plate @if (mine.puddings.length) { <small>· 🍮 {{ mine.puddings.length }} saved</small> }</h3>
+          <h3>Your plate @if (mine.puddings.length) { <small>· <i class="bi bi-cake2-fill" aria-hidden="true"></i> {{ mine.puddings.length }} saved</small> }</h3>
           <ul class="plate-dishes">
             @for (group of mine.groups; track group.type) {
               <li [attr.data-tone]="info(group.type).tone" [class.new]="group.isNew" [attr.aria-label]="groupLabel(group)">
@@ -140,7 +140,7 @@
                 }
               </ul>
               @if (seat.puddings.length) {
-                <p class="plate-pudding">🍮 {{ seat.puddings.length }} saved</p>
+                <p class="plate-pudding"><i class="bi bi-cake2-fill" aria-hidden="true"></i> {{ seat.puddings.length }} saved</p>
               }
             </article>
           }

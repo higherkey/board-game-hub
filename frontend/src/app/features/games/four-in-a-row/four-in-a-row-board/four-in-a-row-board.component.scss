@@ -17,7 +17,7 @@ button:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2p
 .red { background: var(--game-red, var(--contrast-pink)); }
 .yellow { background: var(--game-yellow, var(--accent)); }
 /* A decided board: the winning line rings and pulses, every other disc steps back. */
-.decided .token { opacity: .4; transition: opacity .3s ease; }
+.decided .token { filter: grayscale(.8); transition: filter .3s ease; }
 .decided .winning .token { opacity: 1; box-shadow: 0 0 0 4px var(--bg-surface), 0 0 0 7px var(--primary); animation: win-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes win-pulse { to { transform: scale(1.08); } }
 /* A dropped disc falls from above the rack to its slot; lower slots fall further and a little longer. */
