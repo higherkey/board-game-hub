@@ -6,6 +6,6 @@
     "postinstall": "ai-standards-sync"
   },
   "devDependencies": {
-    "@higherkey/ai-standards": "github:higherkey/ai-standards#v0.3.0"
+    "@higherkey/ai-standards": "github:higherkey/ai-standards#v0.6.1"
   }
 }
