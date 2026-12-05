@@ -69,6 +69,9 @@ public class GameHub : Hub
         // For now, let's prioritize the submitted name, but link the userId.
         var avatarUrl = Context.User?.FindFirst("AvatarUrl")?.Value;
 
+        // A client that moves to a new room without reloading keeps the same connection, so leave the old room first.
+        await LeaveCurrentRoomAsync();
+
         var room = _roomService.CreateRoom(Context.ConnectionId, playerName, isPublic, type, userId, avatarUrl, isScreen);
         
         // Log creation
@@ -325,6 +328,9 @@ public class GameHub : Hub
         roomCode = NormalizeCode(roomCode);
         var userId = ResolveUserId(guestId);
         var avatarUrl = Context.User?.FindFirst("AvatarUrl")?.Value;
+
+        // Joining a different room on the same connection leaves the old one; rejoining the same room keeps the seat.
+        await LeaveCurrentRoomAsync(roomCode);
 
         var room = _roomService.JoinRoom(roomCode, Context.ConnectionId, playerName, userId, avatarUrl, isScreen, sessionId);
         if (room == null) return null;
@@ -627,8 +633,19 @@ public class GameHub : Hub
     public async Task LeaveRoom(string roomCode)
     {
         roomCode = NormalizeCode(roomCode);
-        var room = _roomService.RemovePlayer(Context.ConnectionId);
         // The connection map determines the room being left, even if the supplied code is wrong.
+        await LeaveCurrentRoomAsync();
+    }
+
+    /// <summary>
+    /// Soft-leave the room this connection belongs to (the same as LeaveRoom), unless it is <paramref name="keepRoomCode"/>.
+    /// </summary>
+    private async Task LeaveCurrentRoomAsync(string? keepRoomCode = null)
+    {
+        var currentCode = _roomService.GetRoomCodeForConnection(Context.ConnectionId);
+        if (keepRoomCode != null && currentCode == keepRoomCode) return;
+
+        var room = _roomService.RemovePlayer(Context.ConnectionId);
         if (room != null)
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, room.Code);

@@ -10,6 +10,8 @@ public interface IRoomService
     void RebindPlayerConnection(Room room, string oldConnectionId, string newConnectionId);
     Room? ToggleReady(string code, string connectionId, bool? forcedState = null);
     Room? RemovePlayer(string connectionId);
+    /// <summary>The code of the room this connection currently belongs to, or null.</summary>
+    string? GetRoomCodeForConnection(string connectionId);
     Room? GetRoom(string code);
     List<Room> GetPublicRooms();
     bool IsAuthorizedHost(Room room, string connectionId, string? userId = null);

@@ -580,6 +580,11 @@ public class RoomService : IRoomService, IDisposable
         return null;
     }
 
+    public string? GetRoomCodeForConnection(string connectionId)
+    {
+        return !string.IsNullOrEmpty(connectionId) && _connectionRoomMap.TryGetValue(connectionId, out var code) ? code : null;
+    }
+
     public Room? RemovePlayer(string connectionId)
     {
         if (_connectionRoomMap.TryRemove(connectionId, out var roomCode))
