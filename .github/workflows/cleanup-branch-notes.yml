@@ -1,9 +1,9 @@
 name: Cleanup Branch Notes on Dev
 
 # Branch notes live on feature branches and in their PRs only. Pruning them on
-# dev as soon as a PR merges means they are already gone when dev is promoted
-# to staging and main, so main never needs a bot commit of its own and stays
-# an ancestor of dev.
+# dev as soon as a PR merges means they are gone before release promotions, so
+# main does not need a cleanup-bot commit. A main-to-dev history sync after a
+# promotion is a maintainer PR; this workflow does not perform it.
 
 on:
   push:
