@@ -149,17 +149,31 @@ public class FarkleService : BaseGameService<FarkleState>
         return true;
     }
 
-    internal static int? GetBankableScore(FarkleState state)
+    /// <summary>A player's first bank must be at least this much to get on the score pad.</summary>
+    public const int OpeningThreshold = 500;
+
+    internal static int? GetBankableScore(FarkleState state) =>
+        GetBankBlockedReason(state) == null ? GetPendingTurnScore(state) : null;
+
+    /// <summary>The turn score so far plus the dice kept this roll, or null when a kept die does not score.</summary>
+    internal static int? GetPendingTurnScore(FarkleState state)
     {
         if (state.Phase != FarklePhase.Picking) return null;
         var selected = state.Dice.Where(die => !die.IsHeld && die.IsReserved).Select(die => die.Value).ToList();
         var scoring = CalculateDetailedScore(selected);
         if (scoring.DiceUsed != selected.Count) return null;
-        var score = state.CurrentTurnScore + scoring.Score;
-        if (score == 0) return null;
-        // The first bank must meet the opening threshold.
-        if (state.PlayerStates.GetValueOrDefault(state.ActivePlayerId)?.TotalScore == 0 && score < 500) return null;
-        return score;
+        return state.CurrentTurnScore + scoring.Score;
+    }
+
+    /// <summary>Why the active player cannot bank right now, so the Hand can say so instead of only greying the button.</summary>
+    internal static string? GetBankBlockedReason(FarkleState state)
+    {
+        if (state.Phase != FarklePhase.Picking) return null;
+        if (GetPendingTurnScore(state) is not int score) return FarkleBankBlockedReason.NonScoringDice;
+        if (score == 0) return FarkleBankBlockedReason.NothingToBank;
+        if (state.PlayerStates.GetValueOrDefault(state.ActivePlayerId)?.TotalScore == 0 && score < OpeningThreshold)
+            return FarkleBankBlockedReason.OpeningThreshold;
+        return null;
     }
 
     private bool HandleToggleDie(FarkleState state, JsonElement? payload)

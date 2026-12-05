@@ -47,11 +47,15 @@
   }
 
   <app-action-dock *ngIf="canPick">
+    @if (bankHint; as hint) {
+      <p id="farkle-bank-hint" class="bank-hint" role="status">{{ hint }}</p>
+    }
     <button type="button" class="farkle-btn roll" (click)="roll()">
       {{ getRollCount() > 0 ? 'Roll ' + getRollCount() + ' dice' : 'Roll all six' }}
     </button>
-    <button type="button" class="farkle-btn bank" [disabled]="bankableScore === null" (click)="bank()">
-      Bank {{ (bankableScore ?? state.currentTurnScore) | number }}
+    <button type="button" class="farkle-btn bank" [disabled]="bankableScore === null" (click)="bank()"
+      [attr.aria-describedby]="bankHint ? 'farkle-bank-hint' : null">
+      Bank {{ bankLabelScore | number }}
     </button>
   </app-action-dock>
 </div>

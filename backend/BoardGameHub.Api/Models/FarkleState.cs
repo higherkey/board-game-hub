@@ -46,4 +46,20 @@ public class FarkleState
     public string? WinningPlayerId { get; set; }
 
     public int? BankableScore => FarkleService.GetBankableScore(this);
+    /// <summary>What banking now would score, even when it is not allowed yet.</summary>
+    public int? PendingTurnScore => FarkleService.GetPendingTurnScore(this);
+    /// <summary>One of <see cref="FarkleBankBlockedReason"/>, or null when the active player may bank.</summary>
+    public string? BankBlockedReason => FarkleService.GetBankBlockedReason(this);
+    public int OpeningThreshold => FarkleService.OpeningThreshold;
+}
+
+/// <summary>Why Bank is unavailable. Sent as plain strings so the Hand can explain it.</summary>
+public static class FarkleBankBlockedReason
+{
+    /// <summary>A kept die does not score.</summary>
+    public const string NonScoringDice = "NonScoringDice";
+    /// <summary>Nothing scored this turn yet.</summary>
+    public const string NothingToBank = "NothingToBank";
+    /// <summary>A first bank under the opening threshold.</summary>
+    public const string OpeningThreshold = "OpeningThreshold";
 }

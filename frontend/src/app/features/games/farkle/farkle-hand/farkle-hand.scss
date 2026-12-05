@@ -60,6 +60,17 @@
   &.banked { color: var(--game-accent); }
 }
 
+/* Says why Bank is greyed out, right above it, so the reason sits where the eye already is. */
+.bank-hint {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-wrap: balance;
+  text-align: center;
+  color: var(--game-accent);
+}
+
 .farkle-btn {
   min-block-size: 52px;
   border: 2px solid var(--game-ink);
