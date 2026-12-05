@@ -65,6 +65,9 @@
         </button>
 
 
+        <!-- Theme (Desktop Only; phones get it in the Room Menu) -->
+        <app-theme-switch class="d-none d-md-inline-block header-theme" [compact]="true" label="Theme"></app-theme-switch>
+
         <!-- Profile (Desktop Only) -->
         <div class="d-none d-md-flex align-items-center header-profile">
             <app-user-profile-dropdown [session]="session"></app-user-profile-dropdown>
@@ -98,6 +101,11 @@
                     <i class="bi bi-box-arrow-left fs-4"></i>
                     <span class="fw-bold">Quit Room</span>
                 </button>
+
+                <div class="mt-2">
+                    <div class="small text-uppercase text-secondary mb-2 fw-bold ls-wide">Theme</div>
+                    <app-theme-switch [compact]="true" label="Theme"></app-theme-switch>
+                </div>
 
                 <div class="mt-4 pt-4 border-top border-secondary">
                     <div class="small text-uppercase text-secondary mb-3 fw-bold ls-wide">Profile</div>

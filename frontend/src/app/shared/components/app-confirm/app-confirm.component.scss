@@ -9,7 +9,7 @@
     box-shadow: 6px 6px 0 var(--primary);
     overscroll-behavior: contain;
 
-    &::backdrop { background: color-mix(in oklch, var(--primary-dark) 55%, transparent); }
+    &::backdrop { background: var(--scrim, color-mix(in oklch, var(--primary-dark) 55%, transparent)); }
 
     @media (max-width: 576px) {
         inline-size: 100%;

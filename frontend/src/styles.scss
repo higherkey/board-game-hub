@@ -5,6 +5,7 @@
  */
 
 @use "sass:meta";
+@use "styles/palette";
 @use "bootstrap/scss/bootstrap";
 
 // Share dice geometry once; keep it confined to the Farkle Table and Hand.
@@ -102,55 +103,13 @@
   --brand-hue-accent: 190;  /* Teal Spectrum */
   --brand-hue-pink: 350;    /* Hot Pink Spectrum */
 
-  /* Base OKLCH Brand Tokens */
-  --primary: oklch(28% 0.11 var(--brand-hue-primary));
-  --primary-light: oklch(38% 0.13 var(--brand-hue-primary));
-  --primary-dark: oklch(18% 0.09 var(--brand-hue-primary));
+  @include palette.light;
 
-  --accent: oklch(68% 0.14 var(--brand-hue-accent));
-  --accent-light: oklch(88% 0.08 var(--brand-hue-accent));
-  --accent-dark: oklch(45% 0.12 var(--brand-hue-accent)); /* text on parchment and under white text: APCA Lc 75 */
-  /* Keyboard focus ring: 3:1 or more on white, parchment, tan inputs and the navy footer (#248) */
-  --focus-ring: oklch(58% 0.13 var(--brand-hue-accent));
-
-  --secondary: var(--accent);
-  --neutral: oklch(42% 0.04 250);
-  --success: oklch(46% 0.14 145); /* text on parchment and under white text: APCA Lc 75 */
-  --warning: oklch(72% 0.17 80);
-  --danger: oklch(47% 0.2 25); /* text on parchment and under white text: APCA Lc 75 */
-  --contrast-pink: oklch(54% 0.24 var(--brand-hue-pink)); /* 54% L: Lc 75 as text on white and under white text */
-  --brand-blue: oklch(60% 0.18 250);
-
-  /* Derived Interactive States via CSS color-mix() in OKLCH */
-  --primary-hover: color-mix(in oklch, var(--primary) 85%, black);
-  --accent-hover: color-mix(in oklch, var(--accent) 85%, black);
-  --contrast-pink-hover: color-mix(in oklch, var(--contrast-pink) 85%, black);
-
-  /* Background Tokens (Digital Parchment Theme) */
-  --bg-base: oklch(97% 0.02 85);       /* Warm Parchment */
-  --bg-surface: oklch(100% 0 0);        /* Pure White Surface */
-  --bg-surface-2: oklch(94% 0.03 85);    /* Muted Tan for inputs/borders */
-  --bg-overlay: oklch(100% 0 0 / 0.85);
-
-  /* Typography Tokens (Neutral Hierarchy) */
-  --text-primary: oklch(20% 0.08 var(--brand-hue-primary));
-  --text-secondary: oklch(44% 0.04 250);
-  --text-light: oklch(48% 0.03 250);
-  --text-on-primary: oklch(100% 0 0);
-
-  /* UI Elements */
-  --border-color: oklch(88% 0.02 250);
   /* Corners: square-ish everywhere (board-game-box look). md/lg stay as names so existing uses flatten too. */
   --radius-sm: 4px;
   --radius-md: var(--radius-sm);
   --radius-lg: var(--radius-sm);
   --radius-pill: 9999px;
-
-  /* Neobrutalist Hard Offset Shadows */
-  --shadow-sm: 2px 2px 0px oklch(20% 0.08 var(--brand-hue-primary) / 0.2);
-  --shadow-md: 4px 4px 0px oklch(20% 0.08 var(--brand-hue-primary) / 0.25);
-  --shadow-lg: 6px 6px 0px oklch(20% 0.08 var(--brand-hue-primary) / 0.3);
-  --shadow-inner: inset 2px 2px 4px oklch(0% 0 0 / 0.1);
 
   /* Spacing & Layout Tokens (Logical Dimensions) */
   --space-xs: 0.25rem;
@@ -166,16 +125,7 @@
     --header-height: 54px;
   }
 
-  /* Bootstrap Variable Bridge */
-  --bs-primary: var(--primary);
-  --bs-secondary: var(--secondary);
-  --bs-success: var(--success);
-  --bs-info: var(--accent);
-  --bs-warning: var(--warning);
-  --bs-danger: var(--danger);
-  --bs-secondary-color: var(--text-secondary); /* Bootstrap's #6c757d is 4.3:1 on parchment */
-  --bs-body-bg: var(--bg-base);
-  --bs-body-color: var(--text-primary);
+  /* Bootstrap Variable Bridge (colours come with the palette) */
   --bs-body-font-family: 'Quicksand', sans-serif;
   /* Bootstrap corners (rounded-*, cards, buttons, badges, inputs, dropdowns) follow the same square-ish rule. */
   --bs-border-radius: var(--radius-sm);
@@ -184,6 +134,50 @@
   --bs-border-radius-xl: var(--radius-sm);
   --bs-border-radius-xxl: var(--radius-sm);
   --bs-border-radius-2xl: var(--radius-sm);
+}
+
+/* Dark theme: see styles/_palette.scss. Set by ThemeService and the boot script in index.html. */
+:root[data-theme="dark"] {
+  @include palette.dark;
+}
+
+/* Things printed in the real world keep their light colours in the dark theme: game boxes, QR codes, the hero's
+   illustration. Anything inside .theme-light sees the light palette again. */
+[data-theme="dark"] .theme-light {
+  @include palette.light;
+  /* Bootstrap's light values for what [data-bs-theme="dark"] on <html> changed. */
+  --bs-emphasis-color: #000;
+  --bs-secondary-bg: #e9ecef;
+  --bs-tertiary-bg: #f8f9fa;
+  --bs-border-color: #dee2e6;
+  color-scheme: light;
+  color: var(--text-primary);
+}
+
+/* Bootstrap's light-only utilities, remapped for the dark theme. Inside .theme-light the tokens are light again. */
+[data-theme="dark"] {
+  .bg-white { background-color: var(--bg-surface) !important; }
+  .bg-light, .bg-secondary { background-color: var(--bg-surface-2) !important; }
+  .text-dark, .text-black { color: var(--text-primary) !important; }
+  /* Stock .text-primary blue is 3.5:1 on the dark surface; Bootstrap's dark-tuned tint of it clears 7:1. */
+  .text-primary { color: var(--bs-primary-text-emphasis) !important; }
+  /* Brand fills turn light here and carry dark text; a stray .text-white on one would leave white on parchment. */
+  .btn-primary.text-white, .btn-secondary.text-white { color: var(--bs-btn-color) !important; }
+  .btn-light {
+    --bs-btn-color: var(--text-primary);
+    --bs-btn-bg: var(--bg-surface-2);
+    --bs-btn-border-color: var(--border-color);
+    --bs-btn-hover-color: var(--text-primary);
+    --bs-btn-hover-bg: var(--bg-surface);
+    --bs-btn-hover-border-color: var(--primary);
+    --bs-btn-active-color: var(--text-primary);
+    --bs-btn-active-bg: var(--bg-surface);
+  }
+  .table-light {
+    --bs-table-color: var(--text-primary);
+    --bs-table-bg: var(--bg-surface-2);
+    --bs-table-border-color: var(--border-color);
+  }
 }
 
 /* Base Reset & Fluid Typography */
@@ -222,6 +216,8 @@ body::before {
   background-position: center;
   pointer-events: none;
 }
+
+[data-theme="dark"] body::before { background-image: url('assets/background-poly-dark.svg'); }
 
 /*
  * Fluid Headings & Text Balancing.
@@ -359,7 +355,7 @@ p {
 
 .btn-outline-secondary {
   --bs-btn-color: var(--primary);
-  --bs-btn-bg: oklch(100% 0 0 / 0.85);
+  --bs-btn-bg: color-mix(in oklch, var(--bg-surface) 85%, transparent);
   --bs-btn-border-color: var(--primary);
   --bs-btn-hover-color: var(--text-on-primary);
   --bs-btn-hover-bg: var(--primary);
@@ -367,7 +363,7 @@ p {
   --bs-btn-active-color: var(--text-on-primary);
   --bs-btn-active-bg: var(--primary-dark);
   --bs-btn-active-border-color: var(--primary-dark);
-  background-color: oklch(100% 0 0 / 0.85);
+  background-color: color-mix(in oklch, var(--bg-surface) 85%, transparent);
   color: var(--primary);
   border: 2px solid var(--primary);
   font-weight: 700;

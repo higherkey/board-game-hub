@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild, signal } from '@angular/core';
 import { TableauEntry } from '../../services/game-chrome.service';
 import { TableauRingComponent } from '../../../games/shared/components/tableau-ring/tableau-ring.component';
+import { ThemeSwitchComponent } from '../../../../shared/components/theme-switch/theme-switch.component';
 
 /**
  * The one in-game menu, the same for every game: this game, the room, host controls, leave.
@@ -9,7 +10,7 @@ import { TableauRingComponent } from '../../../games/shared/components/tableau-r
 @Component({
     selector: 'app-game-menu',
     standalone: true,
-    imports: [TableauRingComponent],
+    imports: [TableauRingComponent, ThemeSwitchComponent],
     templateUrl: './game-menu.component.html',
     styleUrls: ['./game-menu.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush

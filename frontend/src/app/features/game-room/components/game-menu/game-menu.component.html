@@ -30,6 +30,10 @@
                     <i class="bi" [class.bi-volume-up]="!isMuted" [class.bi-volume-mute]="isMuted" aria-hidden="true"></i>Sound {{ isMuted ? 'off' : 'on' }}
                 </button>
             </li>
+            <li class="menu-theme">
+                <span class="menu-theme-label"><i class="bi bi-moon-stars" aria-hidden="true"></i>Theme</span>
+                <app-theme-switch label="Theme"></app-theme-switch>
+            </li>
             @if (videoReady) {
                 <li><button type="button" class="menu-item" (click)="pick(startVideo)"><i class="bi bi-camera-video" aria-hidden="true"></i>Video chat</button></li>
             }

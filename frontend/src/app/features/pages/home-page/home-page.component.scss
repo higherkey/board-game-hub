@@ -23,6 +23,12 @@
     }
 }
 .hero-join-pill {
+    /* Cool near-whites in light; in dark the raised navy surfaces. */
+    :host-context([data-theme="dark"]) & {
+        --join-hover-bg: var(--bg-surface-2);
+        --join-cap-bg: var(--bg-surface-2);
+    }
+
     display: inline-flex;
     align-items: center;
     background: transparent;
@@ -58,7 +64,7 @@
     }
 
     .join-left-action {
-        background: oklch(100% 0 0 / 0.95);
+        background: color-mix(in oklch, var(--bg-surface) 95%, transparent);
         border: 2px solid var(--primary);
         border-radius: var(--radius-md) 0 0 var(--radius-md);
         color: var(--primary);
@@ -75,7 +81,7 @@
 
         &:hover {
             color: var(--primary-dark);
-            background: oklch(97% 0.01 230);
+            background: var(--join-hover-bg, oklch(97% 0.01 230));
             border-color: var(--primary-dark);
         }
     }
@@ -83,7 +89,7 @@
     .join-input-expand {
         display: flex;
         align-items: center;
-        background: oklch(100% 0 0 / 0.95);
+        background: color-mix(in oklch, var(--bg-surface) 95%, transparent);
         border-block-start: 2px solid var(--primary);
         border-block-end: 2px solid var(--primary);
         border-inline-start: none;
@@ -99,7 +105,7 @@
         .join-divider {
             inline-size: 1px;
             block-size: 22px;
-            background: rgba(0, 51, 102, 0.25);
+            background: color-mix(in oklch, var(--primary) 25%, transparent);
             flex-shrink: 0;
             margin-inline-end: 0.4rem;
         }
@@ -149,7 +155,7 @@
             inline-size: 48px;
             min-block-size: 48px;
             block-size: 48px;
-            background: oklch(96% 0.01 230);
+            background: var(--join-cap-bg, oklch(96% 0.01 230));
             color: var(--primary);
             border: 2px solid var(--primary);
             border-inline-start: none;

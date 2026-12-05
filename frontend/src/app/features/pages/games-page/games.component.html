@@ -58,7 +58,7 @@
             <ul class="shelf-playlists">
                 @for (list of playlists(); track list.id) {
                     <li>
-                        <button type="button" class="shelf-playlist pl--t{{ list.theme }}" (click)="playlistId.set(list.id)">
+                        <button type="button" class="shelf-playlist theme-light pl--t{{ list.theme }}" (click)="playlistId.set(list.id)">
                             <span class="shelf-playlist-title">{{ list.title }}</span>
                             <span class="shelf-playlist-foot">
                                 <span>{{ list.count }} {{ list.count === 1 ? 'game' : 'games' }}</span>

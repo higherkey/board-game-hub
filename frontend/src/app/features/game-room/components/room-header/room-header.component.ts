@@ -4,11 +4,12 @@ import { RouterModule } from '@angular/router';
 import { UserProfileDropdownComponent } from '../../../../shared/components/user-profile-dropdown/user-profile-dropdown.component';
 import { DeviceService } from '../../../../services/device.service';
 import { SoundService } from '../../../../core/services/sound.service';
+import { ThemeSwitchComponent } from '../../../../shared/components/theme-switch/theme-switch.component';
 
 @Component({
   selector: 'app-room-header',
   standalone: true,
-  imports: [CommonModule, RouterModule, UserProfileDropdownComponent],
+  imports: [CommonModule, RouterModule, UserProfileDropdownComponent, ThemeSwitchComponent],
   templateUrl: './room-header.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./room-header.component.scss']

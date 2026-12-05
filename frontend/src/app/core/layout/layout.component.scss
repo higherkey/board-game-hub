@@ -216,6 +216,34 @@
         }
     }
 
+    /* The theme switch rides in the header bar on wide screens and in the slide-down nav below 993px, where the bar
+       has no room for it beside the session controls. */
+    .header-theme {
+        @media (max-width: 992px) { display: none; }
+    }
+
+    .nav-theme {
+        display: none;
+
+        @media (max-width: 992px) {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-md);
+            padding-block-start: var(--space-md);
+            border-block-start: 1px solid var(--border-color);
+        }
+    }
+
+    .nav-theme-label {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+    }
+
     .auth-actions {
         display: flex;
         gap: clamp(0.5rem, 1vw, 0.75rem); // At least 8px between adjacent tap targets
@@ -253,9 +281,9 @@
     }
 
     .main-footer {
-        background: var(--primary);
+        background: var(--bg-ink);
         --focus-ring: var(--accent); // The brighter teal reads better on navy (#248)
-        color: rgba(255, 255, 255, 0.8);
+        color: var(--text-on-ink-muted);
         padding: 4rem var(--space-lg) 1.5rem;
         margin-top: auto;
         position: relative;
@@ -271,7 +299,7 @@
             left: 0;
             right: 0;
             height: 11px;
-            background-color: var(--primary);
+            background-color: var(--bg-ink);
             clip-path: polygon(0% 100%, 5% 0%, 10% 100%, 15% 0%, 20% 100%, 25% 0%, 30% 100%,
                     35% 0%, 40% 100%, 45% 0%, 50% 100%, 55% 0%, 60% 100%, 65% 0%,
                     70% 100%, 75% 0%, 80% 100%, 85% 0%, 90% 100%, 95% 0%, 100% 100%);
@@ -295,8 +323,18 @@
             }
         }
 
+        .footer-logo { color: var(--text-on-ink); }
+
+        // On the ink panel the switch inverts: outlined in the on-ink colour, the chosen part filled with it.
+        .footer-theme {
+            --primary: var(--text-on-ink);
+            --bg-surface: transparent;
+            --bg-surface-2: color-mix(in oklch, var(--text-on-ink) 12%, transparent);
+            --text-on-primary: var(--bg-ink);
+        }
+
         .col-title {
-            color: #fff;
+            color: var(--text-on-ink);
             font-size: 1.1rem;
             font-weight: 600;
             margin-bottom: 1.25rem;
@@ -314,7 +352,7 @@
                 align-items: center;
                 min-block-size: 44px;
                 min-inline-size: 44px;
-                color: rgba(255, 255, 255, 0.7);
+                color: var(--text-on-ink-muted);
                 text-decoration: none;
                 transition: color 0.2s ease;
                 width: fit-content;
@@ -360,7 +398,7 @@
         }
 
         .footer-bottom {
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid color-mix(in oklch, var(--text-on-ink) 12%, transparent);
             padding-top: 1.5rem;
             text-align: center;
             font-size: 0.85rem;

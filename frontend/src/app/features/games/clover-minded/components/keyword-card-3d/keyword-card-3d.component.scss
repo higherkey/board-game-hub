@@ -1,8 +1,11 @@
+/* A deep clover green at night, so the card's rim stays green instead of turning into a pale frame. */
+:host-context([data-theme="dark"]) { --clover-tint: color-mix(in srgb, #2f7d4f 45%, var(--bg-surface)); }
+
 .card-3d {
     user-select: none;
     position: relative;
     border-radius: var(--radius-sm);
-    background: #e1f2e6; /* clover green tint, as on the game's box */
+    background: var(--clover-tint, #e1f2e6); /* clover green tint, as on the game's box */
     border: 2px solid var(--primary);
     box-shadow: 3px 3px 0 var(--primary);
     aspect-ratio: 1 / 1;

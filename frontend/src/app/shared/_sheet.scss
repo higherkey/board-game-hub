@@ -14,7 +14,7 @@
     color: var(--text-primary);
     overscroll-behavior: contain;
 
-    &::backdrop { background: color-mix(in oklch, var(--primary-dark) 55%, transparent); }
+    &::backdrop { background: var(--scrim, color-mix(in oklch, var(--primary-dark) 55%, transparent)); }
 
     @media (max-width: 576px) {
         inset: auto 0 0;

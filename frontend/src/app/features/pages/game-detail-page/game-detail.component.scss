@@ -226,6 +226,16 @@
     }
 }
 
+/* At night the light tint would glare off the page: the block takes a deep wash of the game's colour instead, with
+   the page's own text (10:1 or more for every theme), and the rail is lifted so a navy game still shows one. */
+:host-context([data-theme="dark"]) .gd-step {
+    border-inline-start-color: color-mix(in oklch, var(--gb-color, var(--primary)), white 35%);
+    background: color-mix(in srgb, var(--gb-color, var(--primary)) 26%, var(--bg-surface));
+
+    p { color: var(--text-primary); }
+    .gd-step-title { color: var(--text-primary); }
+}
+
 .gd-step-head {
     display: flex;
     align-items: center;

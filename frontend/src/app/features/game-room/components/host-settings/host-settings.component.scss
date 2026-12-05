@@ -8,7 +8,7 @@
 }
 
 .settings-panel {
-    background: white;
+    background: var(--bg-surface);
     padding: 1rem;
     border-radius: 0;
     border: none;
@@ -34,7 +34,7 @@
 
         .room-info-col {
             padding-bottom: 0.25rem;
-            border-bottom: 1px solid var(--border-light, #eee);
+            border-bottom: 1px solid var(--border-light, var(--legacy-border, #eee));
         }
 
         .qr-box {
@@ -89,14 +89,14 @@
 }
 
 .room-info-col {
-    border-right: 1px solid var(--border-light, #eee);
+    border-right: 1px solid var(--border-light, var(--legacy-border, #eee));
     padding-right: 1rem;
 
     @media (max-width: 992px) {
         border-right: none;
         padding-right: 0;
         grid-column: span 2;
-        border-bottom: 1px solid #eee;
+        border-bottom: 1px solid var(--legacy-border, #eee);
         padding-bottom: 1.5rem;
     }
 
@@ -151,7 +151,7 @@
     text-transform: uppercase;
     letter-spacing: 1px;
     border: none;
-    background: linear-gradient(135deg, var(--brand-blue) 0%, #1e1e2e 100%);
+    background: linear-gradient(135deg, oklch(60% 0.18 250) 0%, #1e1e2e 100%);
     color: white;
     border-radius: var(--radius-sm);
     transition: all 0.2s;
@@ -183,7 +183,7 @@
 }
 
 .ready-confirmation-overlay {
-    background: rgba(255, 255, 255, 0.98);
+    background: color-mix(in oklch, var(--bg-surface) 98%, transparent);
     border: 2px solid var(--brand-pink, #ff4081);
     animation: fadeIn 0.2s ease-out;
     z-index: 100;
@@ -205,7 +205,7 @@
 }
 
 .category-pill {
-    background: white;
+    background: var(--bg-surface);
     padding: 2px 8px;
     border-radius: var(--radius-sm);
     font-size: 0.65rem;
@@ -245,12 +245,12 @@
     }
 
     .modal-content-wrapper {
-        background: white;
+        background: var(--bg-surface);
         border-radius: inherit;
     }
 
     .btn-primary {
-        background: linear-gradient(135deg, var(--brand-blue) 0%, #1e1e2e 100%);
+        background: linear-gradient(135deg, oklch(60% 0.18 250) 0%, #1e1e2e 100%);
         border: none;
         box-shadow: 0 4px 15px rgba(0, 51, 102, 0.2);
 

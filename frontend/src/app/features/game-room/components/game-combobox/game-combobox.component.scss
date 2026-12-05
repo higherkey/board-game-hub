@@ -25,7 +25,7 @@
   overflow: hidden;
 
   &:hover:not(.disabled) {
-    border-color: #ddd;
+    border-color: var(--legacy-border, #ddd);
   }
 
   &.disabled {
@@ -51,7 +51,7 @@ input {
   outline: none;
 
   &::placeholder {
-    color: #999;
+    color: var(--legacy-ink-muted, #999);
     font-weight: 400;
   }
 }
@@ -63,7 +63,7 @@ input {
   justify-content: center;
   border: none;
   background: transparent;
-  color: #999;
+  color: var(--legacy-ink-muted, #999);
   cursor: pointer;
   transition: all 0.2s;
   font-size: 1rem;
@@ -107,7 +107,7 @@ ul[role="listbox"] {
   margin: 0;
   padding: 5px;
   list-style: none;
-  background-color: white;
+  background-color: var(--bg-surface);
   border-radius: var(--radius-sm);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   display: none;
@@ -131,7 +131,7 @@ li[role="option"] {
   gap: 10px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #444;
+  color: var(--legacy-ink, #444);
   transition: all 0.15s ease;
 
   .option-icon {
@@ -156,7 +156,7 @@ li[role="option"] {
   padding: 12px;
   text-align: center;
   font-size: 0.85rem;
-  color: #999;
+  color: var(--legacy-ink-muted, #999);
   font-style: italic;
 }
 
