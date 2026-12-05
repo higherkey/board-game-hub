@@ -77,6 +77,20 @@
 
 .is-table .paper { inline-size: min(100%, calc((100dvh - 14rem) * 4 / 3)); }
 
+/* A TV cannot scroll, and below a full-height picture the results fell off the bottom of the screen.
+   Show them beside the picture instead. */
+.deepfake.is-table.is-results {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+    align-content: start;
+    align-items: start;
+    column-gap: var(--space-lg, 1.5rem);
+
+    > * { grid-column: 1 / -1; }
+    > .paper { grid-column: 1; grid-row: 2; justify-self: center; }
+    > .results { grid-column: 2; grid-row: 2; }
+}
+
 .canvas {
     display: block;
     inline-size: 100%;
@@ -229,7 +243,9 @@
 
     div { display: flex; justify-content: space-between; gap: var(--space-sm); }
     dt { color: var(--text-secondary); }
-    dd { display: inline-flex; align-items: center; margin: 0; text-align: end; }
+    /* A flex row drops the space between text and an element ("Animals:Snail"); the gap restores it. */
+    dd { display: inline-flex; align-items: center; gap: 0.3em; margin: 0; text-align: end; }
+    dd .dot { margin-inline-end: 0; }
 }
 
 .tally {

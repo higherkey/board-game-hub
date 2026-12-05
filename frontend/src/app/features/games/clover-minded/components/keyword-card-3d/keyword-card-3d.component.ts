@@ -14,6 +14,7 @@ import { CloverCardModel } from '../../clover-minded.types';
             [class.placed]="placed"
             [style.width.px]="sizePx"
             [style.height.px]="sizePx"
+            [style.--card-size.px]="sizePx"
             (click)="interactive && onCardClick($event)">
 
             <div class="card-face" [style.transform]="'rotate(' + (rotation * 90) + 'deg)'">

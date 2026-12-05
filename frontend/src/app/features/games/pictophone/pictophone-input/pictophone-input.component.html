@@ -38,8 +38,9 @@
                 <input type="text" class="form-control border-primary" [(ngModel)]="inputValue" (keyup.enter)="submit()"
                     (ngModelChange)="onInputChange()" [placeholder]="getPlaceholder()" [maxlength]="maxLength"
                     [attr.aria-label]="getInstruction()" autofocus>
-                <button class="btn btn-primary px-4" (click)="submit()" [disabled]="!inputValue.trim()">
-                    <i class="bi bi-send-fill me-2"></i> Submit
+                <!-- On a phone the label would squeeze the text field to a few letters, so the button is icon-only there. -->
+                <button class="btn btn-primary px-3 px-sm-4" (click)="submit()" [disabled]="!inputValue.trim()" aria-label="Submit">
+                    <i class="bi bi-send-fill" aria-hidden="true"></i><span class="d-none d-sm-inline ms-2">Submit</span>
                 </button>
             </div>
         </div>

@@ -287,6 +287,11 @@ p {
   justify-content: center;
 }
 
+/* Flex layout drops the space between an icon and its label ("☆STAR IT"); a gap puts it back, since the label
+   text is its own flex item. A button that already spaces its icon with a margin utility keeps just that. */
+.btn { column-gap: 0.5em; }
+.btn:has(> [class^="me-"], > [class*=" me-"], > [class^="ms-"], > [class*=" ms-"]) { column-gap: 0; }
+
 .btn-primary {
   --bs-btn-color: var(--text-on-primary);
   --bs-btn-bg: var(--primary);

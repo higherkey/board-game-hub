@@ -10,7 +10,8 @@
 
 .word-sheet-header {
     display: flex;
-    align-items: center;
+    /* Top-aligned so the "Letter" and "Time left" labels share one line above their values. */
+    align-items: start;
     justify-content: space-between;
     gap: var(--space-md);
     padding: var(--space-md) var(--space-lg);
