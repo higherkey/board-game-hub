@@ -15,12 +15,12 @@ public class BreakingNewsGameServiceTests
 
     private static readonly NewsScript[] Scripts =
     {
-        new("Test Weather", "🌦️",
+        new("Test Weather", "bi-cloud-sun",
             new[] { "I'm {anchor}, and it's {0} today.", "Watch out for {1} and {2}.", "Stay {0}!" },
-            new[] { new NewsBlank("A describing word", "soggy"), new NewsBlank("An animal", "llamas"), new NewsBlank("A food", "soup") }),
-        new("Test Sports", "🏟️",
+            new[] { new NewsBlank("A describing word", "soggy"), new NewsBlank("An animal", "llamas"), new NewsBlank("A food", "soup") }, "🌦️"),
+        new("Test Sports", "bi-trophy",
             new[] { "{anchor} with sports: the {0} won.", "Final score {1}." },
-            new[] { new NewsBlank("An animal", "Penguins"), new NewsBlank("A number", "47") })
+            new[] { new NewsBlank("An animal", "Penguins"), new NewsBlank("A number", "47") }, "🏟️")
     };
 
     public BreakingNewsGameServiceTests()
@@ -110,6 +110,8 @@ public class BreakingNewsGameServiceTests
         Assert.Equal(1, state.StoryNumber);
         Assert.Equal(45, state.WritingSeconds);
         Assert.Equal("p1", state.AnchorConnectionId);
+        Assert.Equal(Scripts[state.ScriptIndex].LegacyIcon, state.ScriptIcon);
+        Assert.Equal(Scripts[state.ScriptIndex].Icon, state.ScriptIconClass);
         Assert.Equal(new[] { "p2", "p3", "p4" }, state.Writers);
         Assert.NotEmpty(state.Slots);
         Assert.All(state.Slots, slot => Assert.Contains(slot.OwnerId, state.Writers));
@@ -683,6 +685,8 @@ public class BreakingNewsGameServiceTests
         Assert.True(BreakingNewsScripts.All.Count >= 10);
         foreach (var script in BreakingNewsScripts.All)
         {
+            Assert.StartsWith("bi-", script.Icon);
+            Assert.False(string.IsNullOrWhiteSpace(script.LegacyIcon));
             var text = string.Join(" ", script.Lines);
             for (var i = 0; i < script.Blanks.Length; i++) Assert.Contains("{" + i + "}", text);
             Assert.DoesNotContain("{" + script.Blanks.Length + "}", text);

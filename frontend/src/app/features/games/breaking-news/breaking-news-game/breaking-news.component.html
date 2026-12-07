@@ -3,7 +3,7 @@
   [attr.data-phase]="game.phase" aria-label="Breaking News">
 
   <header class="desk">
-    <span class="icon" aria-hidden="true">@if (game.scriptIcon) { {{ game.scriptIcon }} } @else { <i class="bi bi-newspaper"></i> }</span>
+    <span class="icon" aria-hidden="true"><i [ngClass]="['bi', game.scriptIconClass || 'bi-newspaper']"></i></span>
     <h2 class="title">{{ game.scriptTitle || 'Breaking News' }}</h2>
     @if (game.phase === 'Broadcast') { <span class="live-bug">LIVE</span> }
     <span class="anchor-tag">Anchor: <b>{{ amAnchor ? 'you' : anchorName }}</b></span>
