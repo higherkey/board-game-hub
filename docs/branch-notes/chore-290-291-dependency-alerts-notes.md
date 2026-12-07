@@ -2,13 +2,14 @@
 
 ## Discoveries & Deviations
 - Terser 5.51.2 is pinned by the current Angular build package; override to patched 5.51.3.
-- Karma 6 and rimraf 3 declare glob 7 ranges; override to patched glob 14.0.6 to resolve Dependabot #291. CI must verify this cross-major override.
+- The patched glob 14.0.6 API is incompatible with Karma 6.4's legacy `Glob.found`, `glob.sync`, and callback APIs. Add an install-time compatibility patch for Karma's file list, init validation, and completion paths.
 
 ## Blockers & Risks (4a)
-- Local Angular build/test startup did not complete reliably in the scratch workspace; rely on PR CI for compatibility evidence.
+- Initial CI exposed the Karma/glob incompatibility as `Cannot read properties of undefined (reading 'filter')`; a compatibility patch is now pushed and must pass the rerun.
+- Local frontend tests still exit with Node EPIPE in this scratch environment; the earlier build/deploy check passed.
 
 ## Quick Wins (4b)
-- Add npm overrides and update the lockfile for Dependabot #290 (terser) and #291 (glob).
+- Override `terser` to 5.51.3 and `glob` to 14.0.6; refresh the npm lockfile and adapt Karma to the patched glob API.
 
 ## Deferred Items (4c)
-- If Karma compatibility fails, migrate the test runner or its glob 7 dependents before applying a compatible glob update.
+- Remove the compatibility patch when Karma supports the current glob API or after migrating the test runner.
