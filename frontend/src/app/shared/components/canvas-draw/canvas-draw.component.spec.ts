@@ -50,6 +50,18 @@ describe('CanvasDrawComponent', () => {
         expect(component).toBeTruthy();
     });
 
+    it('should expose labelled 48px drawing tool targets', () => {
+        fixture.detectChanges();
+        const buttons = Array.from(fixture.nativeElement.querySelectorAll('.tools button')) as HTMLButtonElement[];
+
+        expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual(['Undo drawing', 'Clear drawing']);
+        for (const button of buttons) {
+            const styles = getComputedStyle(button);
+            expect(styles.getPropertyValue('min-inline-size')).toBe('48px');
+            expect(styles.getPropertyValue('min-block-size')).toBe('48px');
+        }
+    });
+
     it('should initialize context settings', () => {
         component.lineWidth = 10;
         component.color = '#ff0000';
