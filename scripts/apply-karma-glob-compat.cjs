@@ -5,7 +5,7 @@ const path = require('node:path')
 
 let karmaRoot
 try {
-  karmaRoot = path.dirname(require.resolve('karma/package.json'))
+  karmaRoot = path.dirname(require.resolve('karma/package.json', { paths: [process.cwd()] }))
 } catch (error) {
   if (error.code === 'MODULE_NOT_FOUND') process.exit(0)
   throw error
