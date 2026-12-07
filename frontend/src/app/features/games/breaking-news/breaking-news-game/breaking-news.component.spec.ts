@@ -73,7 +73,7 @@ describe('BreakingNewsComponent', () => {
     state = {
       phase: 'Writing', playerOrder: ['p1', 'p2', 'p3'], names: { p1: 'isaac', p2: 'Winter', p3: 'Ada' },
       storyNumber: 1, totalStories: 3, writingSeconds: 60, anchorConnectionId: 'p1',
-      scriptTitle: "Tonight's Weather", scriptIcon: '🌦️', scriptIndex: 0, scriptLines: [],
+      scriptTitle: "Tonight's Weather", scriptIcon: '🌦️', scriptIconClass: 'bi-cloud-sun', scriptIndex: 0, scriptLines: [],
       slots: [
         { id: 0, type: 'A describing word', ownerId: 'p2', currentValue: '', isFallback: false },
         { id: 1, type: 'An animal', ownerId: 'p3', currentValue: '', isFallback: false },
@@ -84,6 +84,12 @@ describe('BreakingNewsComponent', () => {
     };
     fixture.componentRef.setInput('myConnectionId', 'p2');
     show();
+  });
+
+  it('renders the script icon as a decorative Bootstrap Icon', () => {
+    const icon = fixture.nativeElement.querySelector('.desk .icon i') as HTMLElement;
+    expect(icon.classList).toContain('bi-cloud-sun');
+    expect(icon.parentElement?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('gives a writer only their own blanks, and sends a word when they leave the box', async () => {

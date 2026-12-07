@@ -144,7 +144,8 @@ public partial class BreakingNewsGameService : BaseGameService<BreakingNewsState
         state.AnchorConnectionId = anchorId;
         state.ScriptIndex = scriptIndex;
         state.ScriptTitle = script.Title;
-        state.ScriptIcon = script.Icon;
+        state.ScriptIcon = script.LegacyIcon ?? string.Empty;
+        state.ScriptIconClass = script.Icon;
         state.ScriptLines = script.Lines.ToList();
         state.Slots = script.Blanks.Select((blank, i) => new ScriptSlot { Id = i, Type = blank.Prompt }).ToList();
         state.Writers = state.PlayerOrder.Where(id => id != anchorId && IsPresentHand(room, id)).ToList();

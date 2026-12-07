@@ -5,8 +5,8 @@ namespace BoardGameHub.Api.Services.Games;
 /// <summary>One blank in a script: what writers are asked for, and the newsroom's spare word if nobody fills it.</summary>
 public sealed record NewsBlank(string Prompt, string Fallback);
 
-/// <summary>An original news script. {n} in a line is blank n (a blank may be used twice); {anchor} is the anchor's name.</summary>
-public sealed record NewsScript(string Title, string Icon, string[] Lines, NewsBlank[] Blanks);
+/// <summary>An original news script. Icon is a Bootstrap Icons class, and LegacyIcon supports older clients.</summary>
+public sealed record NewsScript(string Title, string Icon, string[] Lines, NewsBlank[] Blanks, string? LegacyIcon = null);
 
 /// <summary>
 /// The scripts writers sabotage. All original and family-friendly. They live in Data/BreakingNewsScripts.json,

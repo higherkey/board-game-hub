@@ -26,7 +26,10 @@ public class BreakingNewsState
 
     public string AnchorConnectionId { get; set; } = string.Empty;
     public string ScriptTitle { get; set; } = string.Empty;
+    /// <summary>Legacy icon value retained for clients that do not support script icon classes.</summary>
     public string ScriptIcon { get; set; } = string.Empty;
+    /// <summary>Bootstrap Icons class for clients that support script icons, such as <c>bi-cloud-sun</c>.</summary>
+    public string ScriptIconClass { get; set; } = string.Empty;
     /// <summary>Index of the script on air in the newsroom's list.</summary>
     public int ScriptIndex { get; set; }
     /// <summary>Lines of the script. {n} marks slot n; {anchor} is the anchor's name.</summary>

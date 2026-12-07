@@ -48,7 +48,9 @@ export interface BreakingNewsState {
   writingSeconds: number;
   anchorConnectionId: string;
   scriptTitle: string;
+  /** Legacy emoji for older clients. New clients render scriptIconClass. */
   scriptIcon: string;
+  scriptIconClass?: string;
   scriptIndex: number;
   scriptLines: string[];
   /** Game time left in the broadcast, from the start of the lines. The room's roundEndTime is this, from now. */
