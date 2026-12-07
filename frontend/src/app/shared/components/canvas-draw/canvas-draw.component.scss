@@ -1,8 +1,23 @@
     .canvas-wrapper {
         overflow: hidden;
         background: #fff;
+        touch-action: none;
+
+        canvas {
+            cursor: crosshair;
+        }
     }
 
     .pointer-events-none {
         pointer-events: none;
+    }
+
+    .tools button {
+        min-inline-size: 48px;
+        min-block-size: 48px;
+    }
+
+    .tools button:focus-visible {
+        outline: 3px solid var(--accent-dark);
+        outline-offset: 2px;
     }

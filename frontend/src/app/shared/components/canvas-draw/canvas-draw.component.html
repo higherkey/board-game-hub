@@ -1,13 +1,13 @@
-<div class="canvas-wrapper rounded bg-white position-relative shadow-sm" style="touch-action: none;">
-    <canvas #canvas class="d-block w-100" [height]="height" style="cursor: crosshair"></canvas>
+<div class="canvas-wrapper rounded bg-white position-relative shadow-sm">
+    <canvas #canvas class="d-block w-100" [height]="height"></canvas>
 
     <!-- TOOL OVERLAY -->
     <div class="tools position-absolute top-0 end-0 p-2 d-flex flex-column gap-2">
-        <button class="btn btn-sm btn-light shadow-sm" (click)="undo()" [disabled]="undoStack.length <= 1" title="Undo">
-            <i class="bi bi-arrow-90deg-left"></i>
+        <button type="button" class="btn btn-sm btn-light shadow-sm" (click)="undo()" [disabled]="undoStack.length <= 1" title="Undo" aria-label="Undo drawing">
+            <i class="bi bi-arrow-90deg-left" aria-hidden="true"></i>
         </button>
-        <button class="btn btn-sm btn-outline-danger shadow-sm" (click)="clear()" title="Clear All">
-            <i class="bi bi-trash"></i>
+        <button type="button" class="btn btn-sm btn-outline-danger shadow-sm" (click)="clear()" title="Clear All" aria-label="Clear drawing">
+            <i class="bi bi-trash" aria-hidden="true"></i>
         </button>
     </div>
 
