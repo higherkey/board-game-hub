@@ -10,7 +10,8 @@
 - Local backend testhost timed out after 90 seconds. GitHub CI must pass before merge; confirm the dev migration/deployment run succeeds after merge.
 
 ## 3. Quick Wins (4b)
-- Specified key and value column types in both `Up` and `Down` data operations.
+- Specified key and value column types in a shared catalogue update used by both `Up` and `Down`.
+- Updated the description and settings metadata together to avoid repeating the migration operation.
 
 ## 4. Deferred Items (4c)
 - None.
