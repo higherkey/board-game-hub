@@ -16,7 +16,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:babble": "playwright test",
     "test:babble:ui": "playwright test --ui",
-    "postinstall": "node scripts/apply-karma-glob-compat.cjs"
+    "postinstall": "node ../scripts/apply-karma-glob-compat.cjs"
   },
   "private": true,
   "dependencies": {
