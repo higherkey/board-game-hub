@@ -3,7 +3,13 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const karmaRoot = path.dirname(require.resolve('karma/package.json'))
+let karmaRoot
+try {
+  karmaRoot = path.dirname(require.resolve('karma/package.json'))
+} catch (error) {
+  if (error.code === 'MODULE_NOT_FOUND') process.exit(0)
+  throw error
+}
 
 function replaceOnce(relativePath, before, after) {
   const filePath = path.join(karmaRoot, relativePath)
