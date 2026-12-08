@@ -135,7 +135,7 @@
     &.active { background: var(--bg-surface-2); border-color: var(--primary); border-end-start-radius: 0; border-end-end-radius: 0; }
     .word-text {
         font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 700; color: var(--primary);
-        &.strike { text-decoration: line-through; opacity: 0.4; }
+        &.strike { text-decoration: line-through; color: var(--text-light); }
         &.text-success { color: var(--accent-dark); }
         &.text-danger { color: var(--contrast-pink); }
     }
@@ -179,3 +179,12 @@
 }
 
 .table-hint { margin: 0; font-weight: 600; color: var(--text-secondary); }
+
+/* Bitwright Webcore: honour reduced motion everywhere in this view. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
+}

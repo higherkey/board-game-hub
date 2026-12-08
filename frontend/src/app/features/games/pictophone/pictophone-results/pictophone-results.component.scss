@@ -20,7 +20,7 @@
 
 .results-sub {
     margin: 0;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--text-secondary);
 }
 
 .results-page {
@@ -52,7 +52,7 @@
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--text-secondary);
 }
 
 .results-page-body {
@@ -83,34 +83,35 @@
 .results-blank {
     margin: 0;
     font-style: italic;
-    color: #6c757d;
+    color: var(--text-secondary);
 }
 
 .results-stars {
     font-weight: 700;
-    color: #b8860b;
+    color: oklch(48% 0.13 75);
 }
 
 .results-mine {
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--text-secondary);
     font-size: 0.9rem;
 }
 
 .btn-star {
-    margin-left: auto;
-    min-height: 48px;
+    margin-inline-start: auto;
+    min-block-size: 48px;
     padding: 0 1.25rem;
-    border-radius: 999px;
+    border-radius: 8px;
     border: 2px solid #ffc107;
     background: transparent;
     color: inherit;
     font-weight: 700;
     transition: transform 0.2s ease, background-color 0.2s ease;
 
-    .bi { color: #e0a800; }
+    /* Star icon: a deeper gold that meets the 3:1 / Lc 45 floor for icons on the light card. */
+    .bi { color: oklch(62% 0.14 75); }
 
     &.starred {
-        background: #ffc107;
+        background: oklch(87% 0.15 88);
         color: #212529;
         animation: burst 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 
@@ -129,7 +130,7 @@
 
 .results-wait {
     margin: auto 0 0;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--text-secondary);
 }
 
 .page-enter {
@@ -144,7 +145,7 @@
     .results-page-body { min-height: 180px; }
     .results-text { font-size: 1.5rem; }
     .results-drawing { max-height: 35vh; }
-    .btn-star { min-height: 56px; flex: 1; justify-content: center; }
+    .btn-star { min-block-size: 56px; flex: 1; justify-content: center; }
 }
 
 @keyframes slideIn {

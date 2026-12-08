@@ -2,11 +2,21 @@
 <section class="hot-potato" *ngIf="state as game" [class.table-view]="isViewer" [class.hand-view]="!isViewer"
   [attr.data-phase]="game.phase" [attr.data-heat]="game.heat" (pointerdown)="sounds.unlock()" aria-label="Hot Potato">
 
+  <!-- The potato drawn once, reused wherever it appears. -->
+  <svg class="potato-defs" aria-hidden="true" focusable="false">
+    <symbol id="potato-art" viewBox="0 0 24 24">
+      <path fill="#b9854f" d="M12 3.5c4.7 0 8.5 3.2 8.5 8.3S16.9 20.5 12 20.5 3.5 17.2 3.5 11.8 7.3 3.5 12 3.5z"/>
+      <circle fill="#6e4a24" cx="8.5" cy="10.5" r="1.1"/>
+      <circle fill="#6e4a24" cx="14.5" cy="14" r="1.3"/>
+      <circle fill="#6e4a24" cx="9.5" cy="15.5" r="0.9"/>
+    </symbol>
+  </svg>
+
   <button type="button" class="mute" (click)="toggleMute()" [attr.aria-pressed]="sounds.muted"
-    [attr.aria-label]="sounds.muted ? 'Turn sound on' : 'Turn sound off'">{{ sounds.muted ? '🔇' : '🔊' }}</button>
+    [attr.aria-label]="sounds.muted ? 'Turn sound on' : 'Turn sound off'">@if (sounds.muted) { <i class="bi bi-volume-mute-fill" aria-hidden="true"></i> } @else { <i class="bi bi-volume-up-fill" aria-hidden="true"></i> }</button>
 
   @if (room.isPaused) {
-    <p class="paused" role="status"><span aria-hidden="true">⏸️</span> Paused</p>
+    <p class="paused" role="status"><i class="bi bi-pause-fill" aria-hidden="true"></i> Paused</p>
   }
 
   @if (isViewer) {
@@ -18,13 +28,13 @@
           [class.is-winner]="game.phase === 'GameOver' && game.winnerIds.includes(seat.id)">
           <span class="badge" aria-hidden="true">{{ seat.initial }}</span>
           <span class="name">{{ seat.name }}</span>
-          <span class="stars" [attr.aria-label]="seat.stars + (seat.stars === 1 ? ' star' : ' stars')">⭐ {{ seat.stars }}</span>
+          <span class="stars" [attr.aria-label]="seat.stars + (seat.stars === 1 ? ' star' : ' stars')"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ seat.stars }}</span>
         </div>
       }
 
       <!-- The potato glides to its holder; the glide is the toss. -->
       <div class="potato" [style.left.%]="potatoSpot.x" [style.top.%]="potatoSpot.y" aria-hidden="true">
-        <span class="spud">{{ game.phase === 'Passing' || game.phase === 'Ready' ? '🥔' : '💥' }}</span>
+        <span class="spud">@if (game.phase === 'Passing' || game.phase === 'Ready') { <svg class="potato-art" focusable="false"><use href="#potato-art"></use></svg> } @else { <i class="bi bi-lightning-charge-fill"></i> }</span>
       </div>
 
       <div class="centre" aria-live="polite">
@@ -33,7 +43,7 @@
           @case ('Passing') { <p class="hint">Tap your phone to toss it!</p> }
           @case ('Popped') { <p class="shout pop">POP!</p><p class="hint">{{ poppedSeat?.name }} got splatted. Everyone else gets a star.</p> }
           @case ('GameOver') {
-            <p class="shout"><span aria-hidden="true">🏆</span> {{ status }}</p>
+            <p class="shout"><i class="bi bi-trophy-fill" aria-hidden="true"></i> {{ status }}</p>
             <p class="hint">Most stars wins. Play again from the menu.</p>
           }
         }
@@ -45,31 +55,31 @@
         @case ('Passing') {
           @if (holdingIt) {
             <button type="button" class="tap-zone" [class.is-tossing]="tossing" (click)="toss()" aria-label="Toss the potato">
-              <span class="big-potato" aria-hidden="true">🥔</span>
+              <span class="big-potato" aria-hidden="true"><svg class="potato-art" focusable="false"><use href="#potato-art"></use></svg></span>
               <span class="tap-word">TAP!</span>
-              <span class="tap-hand" aria-hidden="true">👆</span>
+              <span class="tap-hand" aria-hidden="true"><i class="bi bi-hand-index-thumb-fill"></i></span>
             </button>
           } @else {
             <div class="waiting" [style.--holder]="holderSeat?.colour ?? null">
-              <span class="eyes" aria-hidden="true">👀</span>
-              <span class="holder"><span class="badge" aria-hidden="true">{{ holderSeat?.initial }}</span><span class="small-potato" aria-hidden="true">🥔</span></span>
+              <span class="eyes" aria-hidden="true"><i class="bi bi-eye-fill"></i></span>
+              <span class="holder"><span class="badge" aria-hidden="true">{{ holderSeat?.initial }}</span><span class="small-potato" aria-hidden="true"><svg class="potato-art" focusable="false"><use href="#potato-art"></use></svg></span></span>
               <p>{{ holderSeat?.name ?? 'Someone' }} has it. Get ready to catch!</p>
             </div>
           }
         }
         @case ('Ready') {
-          <div class="ready"><span class="big-potato bounce" aria-hidden="true">🥔</span><p class="shout">Get ready!</p></div>
+          <div class="ready"><span class="big-potato bounce" aria-hidden="true"><svg class="potato-art" focusable="false"><use href="#potato-art"></use></svg></span><p class="shout">Get ready!</p></div>
         }
         @case ('Popped') {
           @if (poppedOnMe) {
-            <div class="splat"><span class="face" aria-hidden="true">💥😝</span><p class="shout">Splat!</p><p>It popped on you. Next potato!</p></div>
+            <div class="splat"><span class="face" aria-hidden="true"><i class="bi bi-emoji-dizzy-fill"></i></span><p class="shout">Splat!</p><p>It popped on you. Next potato!</p></div>
           } @else {
-            <div class="phew"><span class="face" aria-hidden="true">😅</span><p class="shout">Phew!</p><p class="plus">+1 <span aria-hidden="true">⭐</span><span class="visually-hidden">star</span></p></div>
+            <div class="phew"><span class="face" aria-hidden="true"><i class="bi bi-emoji-smile-fill"></i></span><p class="shout">Phew!</p><p class="plus">+1 <span aria-hidden="true"><i class="bi bi-star-fill"></i></span><span class="visually-hidden">star</span></p></div>
           }
         }
         @case ('GameOver') {
           <div class="game-over">
-            <span class="face" aria-hidden="true">{{ mySeat && game.winnerIds.includes(mySeat.id) ? '🏆' : '🎉' }}</span>
+            <span class="face" aria-hidden="true">@if (mySeat && game.winnerIds.includes(mySeat.id)) { <i class="bi bi-trophy-fill"></i> } @else { <i class="bi bi-stars"></i> }</span>
             <p class="shout">{{ status }}</p>
           </div>
         }
@@ -79,7 +89,7 @@
         <footer class="me" [attr.aria-label]="'You have ' + me.stars + (me.stars === 1 ? ' star' : ' stars')">
           <span class="badge" aria-hidden="true">{{ me.initial }}</span>
           <span class="star-row" aria-hidden="true">
-            @for (slot of starSlots(me.stars); track slot) { <span>⭐</span> }
+            @for (slot of starSlots(me.stars); track slot) { <span><i class="bi bi-star-fill"></i></span> }
             @if (me.stars > 10) { <b>{{ me.stars }}</b> }
           </span>
         </footer>

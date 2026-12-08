@@ -62,7 +62,7 @@
   inline-size: min(100%, 30rem);
   margin-inline: auto;
 
-  &.is-resting { animation: bingo-wobble 400ms ease-in-out; opacity: 0.6; }
+  &.is-resting { animation: bingo-wobble 400ms ease-in-out; filter: grayscale(0.6); }
 }
 
 .bingo-square {

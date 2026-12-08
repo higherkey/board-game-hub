@@ -10,9 +10,25 @@ We welcome contributions of all types:
 - **UI/UX**: Help us polish the "Table" and "Hand" experiences.
 - **Bug Fixes**: Help us keep the platform stable and performant.
 
+## Submit Changes Through a Pull Request
+
+The GitHub default branch is `main`, which represents production. Normal feature, bug-fix, documentation, and maintenance pull requests target `dev`; GitHub may preselect `main`, so check the base branch before opening a PR. Only release promotions and production hotfixes target `staging` or `main`.
+
+External contributors should fork the repository, create a prefixed branch from the upstream `dev` branch, push that branch to their fork, and open a PR against `higherkey/board-game-hub:dev`. For example:
+
+```sh
+git clone https://github.com/<your-user>/board-game-hub.git
+cd board-game-hub
+git remote add upstream https://github.com/higherkey/board-game-hub.git
+git fetch upstream
+git switch --create feat/your-feature upstream/dev
+```
+
+After making and committing your changes, push the branch to your fork and open the PR with `dev` selected as its base. Include the relevant checks and review context in the PR description. See the branch, commit, and PR-title rules below before choosing a branch name or title.
+
 ## 🛠️ Developer Workflow & Automated Conventional Semantic Versioning
 
-We follow **Automated Conventional Semantic Versioning** combining [SemVer 2.0.0](https://semver.org/), [Conventional Commits 1.0.0](https://www.conventionalcommits.org/), and a **Three-Tier Environment-Branch Release Train** (`dev` $\rightarrow$ `staging` $\rightarrow$ `main`). Version bumping and release tagging are fully automated by [`.github/workflows/auto-version.yml`](.github/workflows/auto-version.yml).
+We follow **Automated Conventional Semantic Versioning** combining [SemVer 2.0.0](https://semver.org/), [Conventional Commits 1.0.0](https://www.conventionalcommits.org/), and a **Three-Tier Environment-Branch Release Train** (`dev` $\rightarrow$ `staging` $\rightarrow$ `main`). `main` is the GitHub default and production branch; `dev` is the integration branch and the base for normal contribution PRs. Version tagging and deployments are implemented by [`.github/workflows/auto-version.yml`](.github/workflows/auto-version.yml), [`.github/workflows/deploy-backend-render.yml`](.github/workflows/deploy-backend-render.yml), and [`.github/workflows/deploy-frontend-cloudflare.yml`](.github/workflows/deploy-frontend-cloudflare.yml).
 
 ### 1. Version Structure
 Tags follow the standard SemVer format:
@@ -29,20 +45,29 @@ v<MAJOR>.<MINOR>.<PATCH>[-<PRERELEASE>.<COUNTER>]
 | **COUNTER** | Zero-indexed build/merge counter on the pre-release branch | `v0.24.0-dev.0`, `v0.24.0-dev.1` |
 
 ### 2. Feature Branches & Rapid Iteration
-Create branches off `dev` with descriptive prefixes:
+Create contribution branches from `dev` with descriptive prefixes:
 - `feat/your-feature` (user-facing features)
 - `fix/your-bug` (bug fixes)
 - `chore/your-task` or `refactor/your-refactor` (internal plumbing, tests, and maintenance)
 
-All PRs merge into `dev`, automatically producing incremental pre-release builds (e.g. `v0.24.0-dev.0`, `v0.24.0-dev.1`). If a release cycle contains **both features and bug fixes**, the target version is classified as a **MINOR** release (`0.X.0`) because features supersede patches in SemVer.
+Normal contribution PRs merge into `dev`, where pushes produce development deployments and `-dev` pre-release tags. Conventional Commit messages determine the next semantic version; a `feat:` change takes precedence over `fix:` changes in the same release cycle. The repo's default branch remains `main`, so contributors must explicitly choose `dev` as the PR base.
 
 ### 3. Epic & Milestone Releases
-- Features belonging to an Epic/Sprint are bundled together on `dev`.
-- Merging `dev` $\rightarrow$ `staging` cuts a Release Candidate (`v0.24.0-rc.0`, `v0.24.0-rc.1`) for multi-device Table/Hand testing against mirrored staging infrastructure.
-- Merging `staging` $\rightarrow$ `main` cuts a single, cohesive **Milestone Release** (e.g. `v0.24.0`), automatically publishing user-facing release notes to the `/news` page and resetting the baseline for the next dev cycle.
+- Features belonging to an Epic/Sprint are bundled on `dev`.
+- Maintainers promote `dev` $\rightarrow$ `staging` for release-candidate testing. A push to `staging` tags the promoted dev version as `-rc` and deploys to staging.
+- Maintainers promote `staging` $\rightarrow$ `main` for production. A push to `main` creates the stable version and deploys production; application changes also trigger the user-facing `/news` sync.
+- After a promotion reaches `main`, maintainers merge `main` back into `dev` so the promoted history remains an ancestor of the integration branch. This is a history-sync PR with no new product changes. Current workflows do not open it automatically; its push to `dev` runs the dev workflows and does not deploy production.
 
 ### 4. Emergency Hotfixes
-Critical production bug fixes branch directly off `main` as `hotfix/your-fix`, merge directly to `main` with a patch bump (e.g. `v0.24.1`), and are subsequently back-merged into `staging` and `dev`.
+Critical production fixes branch from `main` as `hotfix/your-fix` and use a PR into `main`. After the fix ships, merge `main` into `dev` (and into `staging` if a release candidate is active) to carry the fix forward. The `main`-to-`dev` sync preserves history; it does not reverse the feature-to-release flow.
+
+### CI and Deployment Behavior
+
+- PR-title validation runs on pull requests. SonarCloud runs on pull requests and pushes to `dev`; it runs backend and frontend tests on every PR, while analysis and the quality gate run only when repository secrets are available.
+- Fork and Dependabot PRs still run the build and test checks, but skip SonarCloud analysis and Cloudflare preview deployment because GitHub does not provide repository secrets to those runs. The workflows report these skips in the job summary.
+- Backend PR checks build the API and run deployment guardrail checks; migrations and Render deployment run only after a push to `dev`, `staging`, or `main` (or a manual dispatch).
+- Trusted frontend PRs publish a Cloudflare Pages branch preview. Pushes to `dev`, `staging`, and `main` deploy to their matching environments.
+- The branch names in the workflows select the environment explicitly. Changing GitHub's default branch does not change these CI/CD targets.
 
 ### 5. Commit & PR Standards (Conventional Commits)
 All commit messages and PR titles must follow **Conventional Commits** using **Imperative Tense** for the entire message (header and body). PR titles are strictly enforced by [`.github/workflows/lint-pr.yml`](.github/workflows/lint-pr.yml):
@@ -58,7 +83,7 @@ All commit messages and PR titles must follow **Conventional Commits** using **I
 ### 6. Branch Notes & Lifecycle Policy
 - **Feature & Working Branches**: Work on prefixed branches (`feat/`, `fix/`, `chore/`, etc.) requires maintaining a running Branch Notes doc at `docs/branch-notes/[normalized-branch-name]-notes.md` with sections: Discoveries & Deviations, Blockers & Risks (4a), Quick Wins (4b), and Deferred Items (4c).
 - **PRs**: Branch notes provide review context in the PR diff and history; they are not kept on long-lived branches.
-- **`dev` Cleanup**: On every push to `dev`, the automated workflow [`.github/workflows/cleanup-branch-notes.yml`](.github/workflows/cleanup-branch-notes.yml) prunes merged branch notes from `docs/branch-notes/` (retaining `.gitkeep`). Notes are therefore already gone when `dev` is promoted to `staging` and `main`, so `main` never receives notes or a bot commit of its own and stays an ancestor of `dev`.
+- **`dev` Cleanup**: On every push to `dev`, [`.github/workflows/cleanup-branch-notes.yml`](.github/workflows/cleanup-branch-notes.yml) removes branch-note files from `docs/branch-notes/` and retains `.gitkeep`. This keeps notes out of release promotions and avoids cleanup bot commits on `staging` or `main`. The separate `main`-to-`dev` history sync after a promotion is a maintainer PR, not a CI automation.
 - **Promotion Guard**: [`.github/workflows/guard-branch-notes.yml`](.github/workflows/guard-branch-notes.yml) fails any PR into `staging` or `main` whose merge result still contains branch notes (for example a hotfix that kept its notes, or a promotion opened before the `dev` cleanup finished). Remove the files and push again; the PR keeps them for reference.
 - **Local Exclusions (Contribution Mode)**: External contributors may configure `/docs/branch-notes/` in `.git/info/exclude` to keep transient notes local without committing them upstream.
 

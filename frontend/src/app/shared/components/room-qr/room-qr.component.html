@@ -1,0 +1,17 @@
+<button type="button" class="qr-thumb" (click)="open()"
+  [attr.aria-label]="'Show room ' + roomCode + ' QR code full screen'" title="Tap to enlarge">
+  <img [src]="qrSrc" alt="Room QR Code" width="600" height="600">
+  <span class="qr-hint" aria-hidden="true"><i class="bi bi-arrows-fullscreen"></i></span>
+</button>
+
+<!-- Native modal dialog: Escape, focus trapping and the backdrop come from the browser. -->
+<dialog #dialog class="qr-dialog" [attr.aria-label]="'Room ' + roomCode + ' QR code'" (close)="onClosed()">
+  <!-- The whole sheet is one button, so a tap anywhere closes it. -->
+  <button type="button" class="qr-sheet" aria-label="Close QR code" (click)="close()">
+    <span class="qr-large">
+      <img [src]="qrSrc" alt="Room QR Code" width="600" height="600">
+      <span class="qr-code-label">Scan to join · <span class="font-monospace">{{ roomCode }}</span></span>
+    </span>
+    <span class="qr-close" aria-hidden="true"><i class="bi bi-x-lg"></i></span>
+  </button>
+</dialog>

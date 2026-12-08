@@ -8,8 +8,9 @@ using Microsoft.Extensions.Logging;
 namespace BoardGameHub.Api.Services;
 
 /// <summary>
-/// One &amp; Only, server-authoritative. Each card: the guesser waits while everyone else writes one clue,
-/// matching clues cross each other out, the clue givers check the rest, and the guesser gets one guess.
+/// One &amp; Only, server-authoritative. Each card: the guesser picks one of five words by number without seeing them,
+/// everyone else writes one clue, matching clues cross each other out, the clue givers check the rest
+/// (a host approves anything they cross out), and the guesser gets one guess.
 /// A right guess scores a card for the team. A wrong guess loses the card and the next one; a pass loses only this one.
 /// The whole stack is one platform round. RoomService owns the state lock.
 /// </summary>
@@ -19,6 +20,9 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
     public const int MaxGuessLength = 40;
     /// <summary>A clue this long or longer that sits inside the mystery word is a piece of it, so it is not allowed.</summary>
     public const int MinPartLength = 3;
+    /// <summary>A drawn clue is a PNG data URL. SignalR drops frames over 32 KB by default, so the Hand shrinks drawings to fit.</summary>
+    public const int MaxDrawingLength = 30_000;
+    public const string DrawingPrefix = "data:image/png;base64,";
 
     private readonly ILogger<OneAndOnlyService> _logger;
     private readonly Random _random;
@@ -39,7 +43,8 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         var state = new OneAndOnlyState
         {
             // The room's Rounds setting is how many cards are in the stack.
-            TotalCards = Math.Clamp(settings.TotalRounds, GameSettings.MinTotalRounds, GameSettings.MaxTotalRounds)
+            TotalCards = Math.Clamp(settings.TotalRounds, GameSettings.MinTotalRounds, GameSettings.MaxTotalRounds),
+            DrawClues = settings.OneAndOnlyDrawClues
         };
         foreach (var player in room.Players.Where(p => !p.IsScreen))
         {
@@ -52,6 +57,7 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         // Start with a random guesser, then go round the table.
         var first = state.PlayerOrder.Count == 0 ? null : state.PlayerOrder[_random.Next(state.PlayerOrder.Count)];
         DealCard(state, first);
+        UpdateApprovers(room, state);
         SyncScores(room, state);
         // Nobody races a clock: the team talks it through.
         settings.TimerDurationSeconds = 0;
@@ -68,12 +74,15 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         if (player == null) return Task.FromResult(false);
 
         var changed = Reconcile(room, state);
+        changed |= UpdateApprovers(room, state);
         var hand = !player.IsScreen && state.PlayerOrder.Contains(connectionId);
         var payload = action.Payload;
         changed |= action.Type switch
         {
-            "SUBMIT_CLUE" => hand && SubmitClue(state, connectionId, ReadString(payload, "clue")),
+            "PICK_WORD" => hand && PickWord(room, state, connectionId, ReadInt(payload, "number"), ReadInt(payload, "turn")),
+            "SUBMIT_CLUE" => hand && SubmitClue(state, connectionId, ReadString(payload, "clue"), ReadString(payload, "drawing")),
             "STRIKE_CLUE" => hand && StrikeClue(state, connectionId, ReadString(payload, "playerId")),
+            "REVIEW_STRIKE" => hand && ReviewStrike(state, connectionId, ReadString(payload, "playerId"), ReadBool(payload, "approve")),
             "SHOW_CLUES" => hand && ShowClues(state, connectionId),
             "SUBMIT_GUESS" => hand && SubmitGuess(state, connectionId, ReadString(payload, "guess"), ReadBool(payload, "isPass")),
             "SKIP_WORD" => SkipWord(room, state, ReadInt(payload, "turn")),
@@ -88,45 +97,106 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
 
     // ---- Actions ----
 
-    private bool SubmitClue(OneAndOnlyState state, string connectionId, string? raw)
+    /// <summary>
+    /// The guesser picks a number without seeing the words. When the guesser has dropped out,
+    /// any clue giver can pick at random for them so the game goes on.
+    /// </summary>
+    private bool PickWord(Room room, OneAndOnlyState state, string connectionId, int? number, int? turn)
+    {
+        if (state.Phase != OneAndOnlyPhase.Picking || turn != state.Turn || state.Options.Count == 0) return false;
+        int pick;
+        if (connectionId == state.GuesserId)
+        {
+            if (number is not int n || n < 1 || n > state.Options.Count) return false;
+            pick = n;
+        }
+        else
+        {
+            if (IsConnectedHand(room, state.GuesserId)) return false;
+            pick = _random.Next(state.Options.Count) + 1;
+        }
+        state.PickedNumber = pick;
+        state.Word = state.Options[pick - 1];
+        state.Phase = OneAndOnlyPhase.Writing;
+        return true;
+    }
+
+    private bool SubmitClue(OneAndOnlyState state, string connectionId, string? raw, string? drawing)
     {
         if (state.Phase != OneAndOnlyPhase.Writing || connectionId == state.GuesserId) return false;
-        var clue = (raw ?? string.Empty).Trim();
-        if (ClueProblem(clue, state.Word) != null) return false;
+        // The card's clue style is fixed when the game starts: a drawing, or one typed word. Never both.
+        var clue = state.DrawClues ? string.Empty : (raw ?? string.Empty).Trim();
+        var art = state.DrawClues ? (drawing ?? string.Empty) : string.Empty;
+        var valid = state.DrawClues ? IsDrawing(art) : ClueProblem(clue, state.Word) == null;
+        if (!valid) return false;
 
         var existing = state.Clues.FirstOrDefault(c => c.PlayerId == connectionId);
         if (existing != null)
         {
             // A clue can be changed until the last one is in.
-            if (existing.Text == clue) return false;
+            if (existing.Text == clue && existing.Drawing == art) return false;
             existing.Text = clue;
+            existing.Drawing = art;
         }
         else
         {
-            state.Clues.Add(new OneAndOnlyClue { PlayerId = connectionId, Text = clue });
+            state.Clues.Add(new OneAndOnlyClue { PlayerId = connectionId, Text = clue, Drawing = art });
         }
         // The list is replaced whole in patches, so a fresh copy keeps every screen in step.
         state.Clues = state.Clues.ToList();
         return true;
     }
 
+    /// <summary>
+    /// A host (or anyone, when no host is approving) crosses a clue out or back in directly.
+    /// Other clue givers ask a host to cross it out, and can take the request back.
+    /// </summary>
     private static bool StrikeClue(OneAndOnlyState state, string connectionId, string? playerId)
     {
         if (state.Phase != OneAndOnlyPhase.Checking || connectionId == state.GuesserId) return false;
         var clue = state.Clues.FirstOrDefault(c => c.PlayerId == playerId);
         // Matching clues are crossed out by the rules, not by a vote.
         if (clue == null || clue.Duplicate) return false;
-        clue.StruckBy = string.IsNullOrEmpty(clue.StruckBy) ? connectionId : string.Empty;
+        if (CanApprove(state, connectionId))
+        {
+            clue.StruckBy = string.IsNullOrEmpty(clue.StruckBy) ? connectionId : string.Empty;
+            clue.ProposedBy = string.Empty;
+        }
+        else
+        {
+            if (!string.IsNullOrEmpty(clue.StruckBy)) return false;
+            if (string.IsNullOrEmpty(clue.ProposedBy)) clue.ProposedBy = connectionId;
+            else if (clue.ProposedBy == connectionId) clue.ProposedBy = string.Empty;
+            else return false;
+        }
         state.Clues = state.Clues.ToList();
         return true;
     }
 
+    /// <summary>A host approves a request to cross a clue out, or keeps the clue in.</summary>
+    private static bool ReviewStrike(OneAndOnlyState state, string connectionId, string? playerId, bool approve)
+    {
+        if (state.Phase != OneAndOnlyPhase.Checking || state.Approvers.Count == 0 || !state.Approvers.Contains(connectionId)) return false;
+        var clue = state.Clues.FirstOrDefault(c => c.PlayerId == playerId);
+        if (clue == null || string.IsNullOrEmpty(clue.ProposedBy)) return false;
+        if (approve) clue.StruckBy = clue.ProposedBy;
+        clue.ProposedBy = string.Empty;
+        state.Clues = state.Clues.ToList();
+        return true;
+    }
+
+    /// <summary>With a host approving, only a host shows the clues; requests still waiting keep their clue in.</summary>
     private static bool ShowClues(OneAndOnlyState state, string connectionId)
     {
-        if (state.Phase != OneAndOnlyPhase.Checking || connectionId == state.GuesserId) return false;
+        if (state.Phase != OneAndOnlyPhase.Checking || connectionId == state.GuesserId || !CanApprove(state, connectionId)) return false;
+        foreach (var clue in state.Clues) clue.ProposedBy = string.Empty;
+        state.Clues = state.Clues.ToList();
         state.Phase = OneAndOnlyPhase.Guessing;
         return true;
     }
+
+    private static bool CanApprove(OneAndOnlyState state, string connectionId) =>
+        state.Approvers.Count == 0 || state.Approvers.Contains(connectionId);
 
     private bool SubmitGuess(OneAndOnlyState state, string connectionId, string? raw, bool isPass)
     {
@@ -160,6 +230,7 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         if (state.CardsUsed >= state.TotalCards)
         {
             state.Phase = OneAndOnlyPhase.GameOver;
+            state.Approvers = new List<string>();
             // The stack, not the room's round count, decides when the game is over.
             room.State = GameState.Finished;
             room.ResultPhase = ResultPhase.GameOver;
@@ -168,6 +239,7 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         }
         state.CardNumber = state.CardsUsed + 1;
         DealCard(state, NextGuesser(room, state));
+        UpdateApprovers(room, state);
         return true;
     }
 
@@ -221,11 +293,11 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         return true;
     }
 
-    /// <summary>Clues that are the same word, ignoring case, accents, spaces and plurals, all cross each other out.</summary>
+    /// <summary>Clues that are the same word, ignoring case, accents, spaces and plurals, all cross each other out. Drawings are never matched: clue givers cross those out by hand.</summary>
     internal static void CrossOutMatches(OneAndOnlyState state)
     {
         foreach (var clue in state.Clues) clue.Duplicate = false;
-        foreach (var group in state.Clues.GroupBy(c => Stem(Key(c.Text))).Where(g => g.Count() > 1))
+        foreach (var group in state.Clues.Where(c => c.Drawing.Length == 0).GroupBy(c => Stem(Key(c.Text))).Where(g => g.Count() > 1))
             foreach (var clue in group) clue.Duplicate = true;
         state.Clues = state.Clues.ToList();
     }
@@ -233,21 +305,38 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
     private void DealCard(OneAndOnlyState state, string? guesserId)
     {
         state.Turn++;
-        state.Phase = OneAndOnlyPhase.Writing;
+        state.Phase = OneAndOnlyPhase.Picking;
         state.GuesserId = guesserId ?? string.Empty;
-        state.Word = PickWord(state);
+        state.Options = DrawOptions(state);
+        state.PickedNumber = 0;
+        state.Word = string.Empty;
         state.Clues = new List<OneAndOnlyClue>();
         state.Guess = string.Empty;
         state.Result = string.Empty;
         state.BurnedCard = false;
     }
 
-    private string PickWord(OneAndOnlyState state)
+    /// <summary>Five different words for the card, avoiding words already played or on the last card.</summary>
+    private List<string> DrawOptions(OneAndOnlyState state)
     {
-        var used = state.History.Select(h => h.Word).Append(state.Word).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var used = state.History.Select(h => h.Word).Concat(state.Options).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var fresh = OneAndOnlyWords.All.Where(w => !used.Contains(w)).ToList();
-        var pool = fresh.Count > 0 ? fresh : OneAndOnlyWords.All.ToList();
-        return pool[_random.Next(pool.Count)];
+        var pool = fresh.Count >= OneAndOnlyState.OptionCount ? fresh : OneAndOnlyWords.All.ToList();
+        return pool.OrderBy(_ => _random.Next()).Take(OneAndOnlyState.OptionCount).ToList();
+    }
+
+    /// <summary>Connected host Hands, other than the guesser, approve cross-outs. Returns true when the list changed.</summary>
+    private static bool UpdateApprovers(Room room, OneAndOnlyState state)
+    {
+        var approvers = room.Players
+            .Where(p => !p.IsScreen && p.IsConnected && p.ConnectionId != state.GuesserId
+                && state.PlayerOrder.Contains(p.ConnectionId)
+                && (p.IsHost || p.ConnectionId == room.HostPlayerId || p.ConnectionId == room.CreatorConnectionId))
+            .Select(p => p.ConnectionId)
+            .ToList();
+        if (approvers.SequenceEqual(state.Approvers)) return false;
+        state.Approvers = approvers;
+        return true;
     }
 
     /// <summary>The next connected player after the current guesser, round the table.</summary>
@@ -302,6 +391,11 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
             return "No pieces of the mystery word.";
         return null;
     }
+
+    /// <summary>A drawn clue must be a PNG data URL within the size limit. What it shows is up to the clue giver (honour system).</summary>
+    public static bool IsDrawing(string drawing) =>
+        drawing.Length > DrawingPrefix.Length && drawing.Length <= MaxDrawingLength
+        && drawing.StartsWith(DrawingPrefix, StringComparison.Ordinal);
 
     public static bool SameWord(string a, string b)
     {
@@ -383,10 +477,12 @@ public class OneAndOnlyService : BaseGameService<OneAndOnlyState>
         state.PlayerOrder.RebindItems(oldConnectionId, newConnectionId);
         state.Names.RebindKey(oldConnectionId, newConnectionId);
         if (state.GuesserId == oldConnectionId) state.GuesserId = newConnectionId;
+        state.Approvers.RebindItems(oldConnectionId, newConnectionId);
         foreach (var clue in state.Clues)
         {
             if (clue.PlayerId == oldConnectionId) clue.PlayerId = newConnectionId;
             if (clue.StruckBy == oldConnectionId) clue.StruckBy = newConnectionId;
+            if (clue.ProposedBy == oldConnectionId) clue.ProposedBy = newConnectionId;
         }
         foreach (var card in state.History.Where(h => h.GuesserId == oldConnectionId))
             card.GuesserId = newConnectionId;

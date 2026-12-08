@@ -2,16 +2,24 @@ import { Room } from '../../../services/signalr.service';
 import { TableauEntry } from '../../game-room/services/game-chrome.service';
 
 /** Mirrors OneAndOnlyState in the backend (camelCase over the wire). */
-export type OneAndOnlyPhase = 'Writing' | 'Checking' | 'Guessing' | 'Reveal' | 'GameOver';
+export type OneAndOnlyPhase = 'Picking' | 'Writing' | 'Checking' | 'Guessing' | 'Reveal' | 'GameOver';
+
+/** How many words each card holds; the guesser picks one by number. */
+export const OPTION_COUNT = 5;
 export type OneAndOnlyResult = '' | 'Correct' | 'Wrong' | 'Passed';
 
 export interface OneAndOnlyClue {
   playerId: string;
+  /** The typed word. Empty for a drawn clue. */
   text: string;
+  /** A PNG data URL when the clue is a drawing, otherwise empty. */
+  drawing?: string;
   /** Crossed out by the rules: another clue is the same word. */
   duplicate: boolean;
   /** Who crossed it out by hand during the check, or empty. */
   struckBy: string;
+  /** A clue giver asking a host to cross it out, or empty. */
+  proposedBy?: string;
 }
 
 export interface OneAndOnlyCardResult {
@@ -30,9 +38,18 @@ export interface OneAndOnlyState {
   totalCards: number;
   cardsUsed: number;
   turn: number;
+  /** True when clue givers draw their clue instead of typing one word. Set when the game starts. */
+  drawClues?: boolean;
+  /** The card's five words. Never shown to the guesser or on the Table. */
+  options?: string[];
+  /** The number the guesser picked (1 to 5), or 0 while picking. */
+  pickedNumber?: number;
+  /** Empty until the guesser picks. */
   word: string;
   guesserId: string;
   clues: OneAndOnlyClue[];
+  /** Host Hands who approve cross-outs this card. Empty: clue givers cross out directly. */
+  approvers?: string[];
   guess: string;
   result: OneAndOnlyResult;
   burnedCard: boolean;
@@ -44,6 +61,10 @@ export interface OneAndOnlyState {
 
 export const MAX_CLUE_LENGTH = 24;
 export const MAX_GUESS_LENGTH = 40;
+/** Matches OneAndOnlyService.MaxDrawingLength: a drawn clue must fit one SignalR frame. */
+export const MAX_DRAWING_LENGTH = 30_000;
+/** The longest side a drawn clue is shrunk to before it is sent. Clue art is small, and this keeps it under the limit. */
+export const DRAWING_SIDE = 200;
 /** Matches OneAndOnlyService.MinPartLength: a clue this long that sits inside the word is a piece of it. */
 const MIN_PART_LENGTH = 3;
 
@@ -81,8 +102,19 @@ export function clueProblem(clue: string, word: string): string | null {
   return null;
 }
 
+/** True when this player crosses clues out directly and can show the clues: a host, or anyone when no host is approving. */
+export function canApprove(state: OneAndOnlyState | null | undefined, id: string): boolean {
+  const approvers = state?.approvers ?? [];
+  return approvers.length === 0 || approvers.includes(id);
+}
+
 export function isShown(clue: OneAndOnlyClue): boolean {
   return !clue.duplicate && !clue.struckBy;
+}
+
+/** A clue's words for labels and screen readers: the typed word, or a description of the drawing. */
+export function clueLabel(clue: OneAndOnlyClue, byName: string): string {
+  return clue.drawing ? `Drawing by ${byName}` : clue.text;
 }
 
 export function shownClues(state: OneAndOnlyState | null | undefined): OneAndOnlyClue[] {
@@ -144,6 +176,7 @@ export function statusFor(state: OneAndOnlyState | null | undefined, room: Room 
   const guesser = nameOf(state, room, state.guesserId);
   const iGuess = !isViewer && state.guesserId === myId;
   switch (state.phase) {
+    case 'Picking': return iGuess ? 'Pick a number' : `${guesser} is picking a word`;
     case 'Writing': return iGuess ? 'You are guessing' : `Write a clue for ${guesser}`;
     case 'Checking': return iGuess ? 'Clues are being checked' : 'Check the clues';
     case 'Guessing': return iGuess ? 'Make your guess' : `${guesser} is guessing`;

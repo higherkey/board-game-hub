@@ -17,3 +17,12 @@
     .animate-in {
         animation: zoom-in 0.3s ease-out;
     }
+
+/* Bitwright Webcore: honour reduced motion everywhere in this view. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
+}

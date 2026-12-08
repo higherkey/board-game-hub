@@ -100,8 +100,10 @@ Run commands from repo root unless noted.
 
 ## Release & Versioning Standards
 - **Automated Conventional Semantic Versioning**: Full specification in [`CONTRIBUTING.md`](file:///c:/Programming/board%20game%20hub/CONTRIBUTING.md#️-developer-workflow--automated-conventional-semantic-versioning).
+- **Default vs. Integration Branch**: `main` is the GitHub default and production branch; `dev` is the integration branch. Normal contribution PRs target `dev`, so set the PR base explicitly even if GitHub preselects `main`.
 - **Feature Branches $\rightarrow$ `dev`**: Day-to-day PRs merge into `dev` as pre-releases (`v0.X.Y-dev.Z`). Use `chore:`, `refactor:`, or `test:` for internal plumbing to prevent inflating minor versions prematurely.
 - **Milestone Bundles $\rightarrow$ `main`**: Feature slices under an Epic are bundled on `dev` and promoted to `main` as cohesive Milestone Releases (e.g. `v0.24.0`).
+- **History Sync**: After a release promotion, maintainers merge `main` back into `dev` to preserve ancestry. This is a PR and is not automated by the workflows.
 - **Changelog & News**: User-facing notes are automatically synced to the `/news` page via GitHub Actions upon merge to `main`.
 
 ## Engineering Standards to honor
@@ -127,4 +129,4 @@ Run commands from repo root unless noted.
 - Shared skills in [`higherkey/ai-standards`](https://github.com/higherkey/ai-standards) (`skills/`): `github-commands`, `sonarqube-review`, `peer-review-with-quality`, `testing-workflow`, and `feature-tracking` replace the former `.agent/workflows/*.md` files.
 - Branch Notes (`docs/branch-notes/[normalized-branch-name]-notes.md`, per the `feature-tracking` skill):
   - **MANDATORY**: Running branch notes document required for all work on **prefixed branches** (e.g., `feat/`, `fix/`, `chore/`). Sections: Discoveries & Deviations, Blockers & Risks (4a), Quick Wins (4b), Deferred Items (4c).
-  - Merged branch notes are automatically pruned on `dev` by [`.github/workflows/cleanup-branch-notes.yml`](.github/workflows/cleanup-branch-notes.yml), so they never reach `staging` or `main` and `main` gets no bot commits. `.github/workflows/guard-branch-notes.yml` fails PRs into `staging`/`main` that still contain notes, so remove notes from hotfix branches before merging them into `main`.
+  - Branch notes are pruned on `dev` by [`.github/workflows/cleanup-branch-notes.yml`](.github/workflows/cleanup-branch-notes.yml), so they should not reach `staging` or `main` and cleanup bots do not commit to release branches. `.github/workflows/guard-branch-notes.yml` fails promotions into `staging`/`main` that still contain notes; remove notes from hotfix branches before merging them into `main`.

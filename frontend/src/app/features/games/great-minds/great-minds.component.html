@@ -10,7 +10,7 @@
       <div class="stat">
         <span class="stat-label">Lives</span>
         <span class="tokens" [attr.aria-label]="game.lives + (game.lives === 1 ? ' life' : ' lives')">
-          @for (slot of slots(game.lives); track slot) { <span class="token life" aria-hidden="true">♥</span> }
+          @for (slot of slots(game.lives); track slot) { <span class="token life" aria-hidden="true"><i class="bi bi-heart-fill"></i></span> }
           @if (game.lives > 12) { <b>{{ game.lives }}</b> }
         </span>
       </div>
@@ -44,7 +44,7 @@
     <!-- What just happened -->
     @if (game.phase !== 'GameOver') {
       @if (game.lastMiss) {
-        <p class="banner miss" role="status">💔 {{ missLine }}</p>
+        <p class="banner miss" role="status"><i class="bi bi-heartbreak-fill" aria-hidden="true"></i> {{ missLine }}</p>
       }
       @if (syncCards.length) {
         <div class="banner sync" role="status">
@@ -57,9 +57,9 @@
         </div>
       }
       @if (game.rewardForLevel) {
-        <p class="banner reward" role="status">🎁 Level {{ game.rewardForLevel }} cleared: +1 life and +1 Sync!</p>
+        <p class="banner reward" role="status"><i class="bi bi-gift-fill" aria-hidden="true"></i> Level {{ game.rewardForLevel }} cleared: +1 life and +1 Sync!</p>
       } @else if (game.phase === 'Focus' && game.lastMoment === 'LevelCleared') {
-        <p class="banner cleared" role="status">✨ Level {{ game.currentLevel - 1 }} cleared!</p>
+        <p class="banner cleared" role="status"><i class="bi bi-stars" aria-hidden="true"></i> Level {{ game.currentLevel - 1 }} cleared!</p>
       }
     }
 

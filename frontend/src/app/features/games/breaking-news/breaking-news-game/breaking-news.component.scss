@@ -3,10 +3,10 @@
   --news-surface: oklch(22% 0.03 260);
   --news-panel: oklch(29% 0.04 260);
   --news-ink: oklch(96% 0.01 260);
-  --news-muted: oklch(75% 0.03 260);
+  --news-muted: oklch(87% 0.03 260);
   --news-red: oklch(58% 0.22 27);
-  --news-gold: oklch(85% 0.15 85);
-  --news-blue: oklch(62% 0.16 250);
+  --news-gold: oklch(87% 0.14 85);
+  --news-blue: oklch(54% 0.16 250);
   display: block;
   block-size: 100%;
   min-block-size: 0;
@@ -138,21 +138,260 @@ button {
 
 .count { margin: 0; color: var(--news-muted); }
 
-.teleprompter {
+.prompter {
+  /* Classic teleprompter: white on black. Every text pair here meets APCA Lc 75 (body) or 60 (large). */
+  --pr-bg: oklch(0% 0 0);
+  --pr-ink: oklch(100% 0 0);
+  --pr-read: oklch(82% 0 0);
+  --pr-band: oklch(100% 0 0 / 0.08);
+  --pr-blank: oklch(85% 0.12 200);
+  --pr-edit-bg: oklch(90% 0.17 100);
+  --pr-edit-ink: oklch(15% 0 0);
+  --pr-breaking: oklch(50% 0.2 27);
+  --pr-size: clamp(2rem, 5vw, 4rem);
+
+  position: relative;
   display: flex;
-  flex: 1;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-sm, 0.5rem);
+  flex: 1;
+  min-block-size: 16rem;
+  border-radius: 8px;
+  background: var(--pr-bg);
+  color: var(--pr-ink);
+  overflow: hidden;
 
-  .line { margin: 0; font-size: clamp(1.2rem, 3vw, 1.8rem); line-height: 1.4; transition: opacity 0.3s ease, font-size 0.3s ease; }
-  .line.past { opacity: 0.45; }
-  .line.current { font-size: clamp(1.6rem, 5vw, 3rem); font-weight: 700; }
-  .line.is-bulletin { padding: 0.4rem 0.8rem; border-inline-start: 0.4rem solid var(--news-red); background: oklch(58% 0.22 27 / 0.15); }
+  &.is-anchor { --pr-size: clamp(2.25rem, 9vw, 3.5rem); min-block-size: 60dvh; }
+  &.is-compact { --pr-size: 1.5rem; flex: none; block-size: 11rem; min-block-size: 0; }
+}
 
-  mark { padding: 0 0.2em; border-radius: 0.25em; background: var(--news-gold); color: var(--news-surface); }
-  mark.mine { outline: 0.15rem dashed var(--news-ink); }
-  .bulletin-tag { margin-inline-end: 0.4em; color: var(--news-red); font-weight: 800; }
+.prompter-window {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  /* The line on air sits a third of the way down; what's coming fills the rest. */
+  padding-block-start: 30%;
+}
+
+.is-compact .prompter-window { padding-block-start: 1rem; }
+
+.reading-band {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(30% - 0.25rem);
+  block-size: calc(var(--pr-size) * 1.6);
+  border-block: 2px solid oklch(100% 0 0 / 0.35);
+  background: var(--pr-band);
+  pointer-events: none;
+}
+
+.is-compact .reading-band { inset-block-start: 0.75rem; }
+
+.prompter-track {
+  padding-inline: clamp(1rem, 4vw, 3rem);
+  will-change: transform;
+}
+
+.pline {
+  margin: 0;
+  padding-block: 0.25em;
+  color: var(--pr-ink);
+  font-family: 'Outfit', sans-serif;
+  font-size: var(--pr-size);
+  font-weight: 700;
+  line-height: 1.25;
+
+  &.read { color: var(--pr-read); }
+
+  &.is-bulletin {
+    margin-block: 0.25em;
+    padding: 0.25em 0.5em;
+    border-radius: 8px;
+    background: var(--pr-breaking);
+    color: var(--pr-ink);
+    animation: pr-breaking-in 600ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+}
+
+.breaking-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  margin-inline-end: 0.5em;
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: var(--pr-ink);
+  color: var(--pr-breaking);
+  font-size: 0.6em;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+}
+
+/* Writers' words from the setup: underlined in cyan. */
+.w.blank { color: var(--pr-blank); text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.15em; }
+
+/* A live swap: a yellow highlighter card that glitches into place. */
+.w.edited {
+  display: inline-block;
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--pr-edit-bg);
+  color: var(--pr-edit-ink);
+  animation: pr-swap-in 700ms steps(1, end), pr-pop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.w.mine { outline: 0.08em dashed currentColor; outline-offset: 0.08em; }
+
+.laughs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  margin-inline-start: 0.5em;
+  color: var(--pr-edit-bg);
+  font-size: 0.5em;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  background: var(--pr-bg);
+  color: var(--pr-ink);
+  font-size: clamp(1.5rem, 5vw, 3rem);
+  text-align: center;
+
+  b { display: block; font-size: 2.5em; }
+}
+
+@keyframes pr-swap-in {
+  0% { transform: skewX(-12deg); filter: hue-rotate(160deg); }
+  25% { transform: skewX(10deg) translateY(-0.05em); }
+  50% { transform: skewX(-4deg); filter: none; }
+  100% { transform: none; }
+}
+
+@keyframes pr-pop {
+  0% { scale: 1.35; }
+  100% { scale: 1; }
+}
+
+@keyframes pr-breaking-in {
+  0% { transform: translateX(-110%); }
+  100% { transform: none; }
+}
+
+/* ---------- Writers' edit desk ---------- */
+.desk-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.edits-left { margin: 0; color: var(--news-ink); font-size: 1.1rem; }
+
+/* Sabotage: one shared meter, and a speed button per direction. Solid colours and 48px targets, as Webcore asks. */
+.sabotage { flex-wrap: wrap; }
+.meter { inline-size: 100%; block-size: 0.9rem; accent-color: var(--news-gold); }
+.speed {
+  min-block-size: 3rem;
+  padding-inline: 0.9rem;
+  border: 2px solid var(--news-gold);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--news-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.speed:disabled { border-style: dashed; color: oklch(60% 0.02 260); cursor: not-allowed; }
+.cost { font-variant-numeric: tabular-nums; }
+
+/* On air: the same banner for everyone watching the teleprompter. */
+.tech-banner {
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+  background: oklch(42% 0.17 30);
+  color: white;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.laugh {
+  min-block-size: 3rem;
+  min-inline-size: 3rem;
+  padding-inline: 1rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--news-gold);
+  color: oklch(15% 0.02 260);
+  font: inherit;
+  font-weight: 800;
+
+  &:disabled { background: var(--news-panel); color: var(--news-muted); }
+}
+
+.upcoming {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; border-radius: 8px; background: var(--news-panel); }
+  li.is-bulletin { border-inline-start: 0.4rem solid var(--news-red); }
+}
+
+.word {
+  min-block-size: 3rem;
+  min-inline-size: 3rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--news-muted);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--news-ink);
+  font: inherit;
+  font-weight: 600;
+
+  &.edited { border-color: var(--news-gold); background: var(--news-gold); color: oklch(15% 0.02 260); }
+  &:focus-visible { outline: 3px solid var(--news-gold); outline-offset: 2px; }
+}
+
+.swap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 1.1rem; }
+  input {
+    min-block-size: 3rem;
+    padding-inline: 0.75rem;
+    border: 2px solid var(--news-muted);
+    border-radius: 8px;
+    background: var(--news-panel);
+    color: var(--news-ink);
+    font: inherit;
+    font-size: 1.3rem;
+  }
+}
+
+.breaking-box {
+  padding: 0.75rem;
+  border: 2px dashed var(--news-muted);
+  border-radius: 8px;
+
+  &.is-ready { border: 2px solid var(--news-red); }
 }
 
 .controls { display: flex; flex-direction: column; gap: var(--space-sm, 0.5rem); }
@@ -240,5 +479,5 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .live-bug { animation: none; }
-  .teleprompter .line { transition: none; }
+  .pline.is-bulletin, .w.edited { animation: none; }
 }

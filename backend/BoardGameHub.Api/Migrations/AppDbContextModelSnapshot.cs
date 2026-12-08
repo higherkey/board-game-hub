@@ -233,11 +233,12 @@ namespace BoardGameHub.Api.Migrations
                             AveragePlayTime = 20,
                             Complexity = 1,
                             DefaultRoundLengthSeconds = 0,
-                            Description = "Work together to guess the mystery word by writing unique one-word clues.",
+                            Description = "Work together to guess the mystery word from unique one-word clues, drawn or written.",
                             Icon = "🃏",
                             MaxPlayers = 7,
                             MinPlayers = 3,
                             Name = "One & Only",
+                            SettingsMetadataJson = "[{\"id\":\"oneAndOnlyDrawClues\",\"label\":\"Draw clues instead of typing\",\"type\":\"checkbox\",\"default\":true}]",
                             Status = 1,
                             Tags = "Cooperative,Word,Social",
                             TimerType = 0

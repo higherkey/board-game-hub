@@ -48,18 +48,28 @@ jobs:
         run: dotnet tool install --global dotnet-sonarscanner --version 12.1.0 --allow-roll-forward
 
       - name: Begin unified backend and frontend analysis
+        if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
         run: |
           set -euo pipefail
           dotnet sonarscanner begin /k:"higherkey_board-game-hub" /o:"higherkey" \
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.scanner.scanAll=true \
-            /d:sonar.exclusions="**/node_modules/**,**/obj/**,**/bin/**,**/*.spec.ts,backend/BoardGameHub.Tests/**,frontend/e2e/**,frontend/dist/**,frontend/coverage/**,**/wwwroot/**,scripts/**,docs/**,.github/**,frontend/playwright*.ts" \
+            /d:sonar.exclusions="**/node_modules/**,**/obj/**,**/bin/**,**/*.spec.ts,backend/BoardGameHub.Tests/**,frontend/e2e/**,frontend/dist/**,frontend/coverage/**,**/wwwroot/**,scripts/**,frontend/scripts/**,docs/**,.github/**,frontend/playwright*.ts" \
             /d:sonar.coverage.exclusions="**/Migrations/**,backend/BoardGameHub.Api/Program.cs,**/*.spec.ts,backend/BoardGameHub.Api/Models/Dtos/**,backend/BoardGameHub.Api/Services/ScatterbrainData.cs,backend/BoardGameHub.Api/Services/RoomService.cs" \
             /d:sonar.cpd.exclusions="**/*.spec.ts,**/*.html,**/Migrations/*.Designer.cs,**/Migrations/AppDbContextModelSnapshot.cs" \
             /d:sonar.cs.opencover.reportsPaths="coverage.opencover.xml" \
             /d:sonar.javascript.lcov.reportPaths="frontend/coverage/frontend/lcov.info" \
             /d:sonar.qualitygate.wait=true /d:sonar.qualitygate.timeout=300
+
+      - name: Explain skipped Sonar analysis for untrusted PRs
+        if: github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]')
+        run: |
+          echo "::notice::SonarCloud analysis is skipped for fork and Dependabot PRs because GitHub does not provide repository secrets to those runs."
+          {
+            echo "## SonarCloud analysis skipped"
+            echo "Backend and frontend tests still run. SonarCloud analysis requires repository secrets, which are unavailable to fork and Dependabot PRs."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Backend Build, Tests and Coverage
         run: |
@@ -73,12 +83,13 @@ jobs:
           npm --prefix frontend test -- --code-coverage --no-watch --no-progress --browsers=ChromeHeadless
 
       - name: Finish analysis and enforce quality gate
+        if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
         run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Report current and dev reliability findings
-        if: always()
+        if: always() && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
         env:
           SONAR_PR: ${{ github.event.pull_request.number }}
           SONAR_BRANCH: ${{ github.ref_name }}

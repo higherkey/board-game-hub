@@ -17,6 +17,17 @@
       <p class="oao-kicker">Welcome!</p>
       <h2 class="oao-big">You're in from the next card</h2>
     </div>
+  } @else if (iGuess && game.phase === 'Picking') {
+    <div class="oao-hero">
+      <p class="oao-kicker">You're guessing</p>
+      <h2 class="oao-big">Pick a number</h2>
+      <p class="oao-hint">Your card has {{ numbers.length }} secret words. Pick one without looking. Everyone else will see it.</p>
+    </div>
+    <ul class="oao-picks" aria-label="Pick a word by number">
+      @for (n of numbers; track n) {
+        <li><button type="button" class="oao-pick" [attr.aria-label]="'Pick word ' + n" (click)="pick(n)">{{ n }}</button></li>
+      }
+    </ul>
   } @else if (iGuess && (game.phase === 'Writing' || game.phase === 'Checking')) {
     <!-- The guesser waits without the word. -->
     <div class="oao-hero">
@@ -32,19 +43,44 @@
     </div>
   } @else {
     @switch (game.phase) {
+      @case ('Picking') {
+        <div class="oao-hero">
+          <p class="oao-kicker">{{ guesserName }} is guessing</p>
+          <h2 class="oao-big">Picking a word</h2>
+          <p class="oao-hint">{{ guesserName }} is picking a number from 1 to {{ numbers.length }}. You'll see the word next.</p>
+        </div>
+        @if (guesserAway) {
+          <button type="button" class="oao-btn oao-btn-quiet" (click)="pickForGuesser()">{{ guesserName }} is away: pick for them</button>
+        }
+      }
       @case ('Writing') {
         <div class="oao-word-card">
-          <p class="oao-kicker">The word for {{ guesserName }}</p>
+          <p class="oao-kicker">{{ guesserName }} picked #{{ game.pickedNumber }}. The word is</p>
           <h2 class="oao-big oao-word">{{ game.word }}</h2>
         </div>
         @if (myClue && !editing) {
           <div class="oao-sent">
-            <p>Your clue: <strong>{{ myClue.text }}</strong></p>
+            @if (myClue.drawing) {
+              <p>Your drawing:</p>
+              <img class="oao-clue-art" [src]="myClue.drawing" alt="Your drawn clue">
+            } @else {
+              <p>Your clue: <strong>{{ myClue.text }}</strong></p>
+            }
             <button type="button" class="oao-btn oao-btn-quiet" (click)="changeClue()">Change it</button>
           </div>
           @if (waitingFor.length) {
             <p class="oao-hint">Waiting for {{ waitingFor.join(', ') }}</p>
           }
+        } @else if (drawClues) {
+          <!-- The canvas sits outside the form: its undo and clear buttons must not submit anything. -->
+          <div class="oao-draw" role="group" aria-labelledby="oao-draw-label">
+            <p id="oao-draw-label" class="oao-label">Draw one clue for {{ guesserName }}</p>
+            <app-canvas-draw class="oao-canvas" [height]="240" (imageGenerated)="onDrawing($event)"></app-canvas-draw>
+            <p class="oao-help" [class.is-problem]="!!drawProblem" aria-live="polite">
+              {{ drawProblem || 'No letters or numbers in your drawing. Matching drawings are crossed out by hand.' }}
+            </p>
+            <button type="button" class="oao-btn" [disabled]="!canSend" (click)="sendClue()">{{ myClue ? 'Send new drawing' : 'Send drawing' }}</button>
+          </div>
         } @else {
           <form class="oao-form" (ngSubmit)="sendClue()">
             <label class="oao-label" for="oao-clue">One word to help {{ guesserName }}</label>
@@ -63,19 +99,45 @@
           <p class="oao-kicker">The word</p>
           <h2 class="oao-word">{{ game.word }}</h2>
         </div>
-        <p class="oao-hint">Cross out any clue that's really the same as another, like Color and Colour. Matching clues are already out.</p>
+        <p class="oao-hint">
+          @if (!hostApproves) {
+            Cross out any clue that's really the same as another, like Color and Colour. Matching clues are already out.
+          } @else if (iApprove) {
+            You're the host: cross out clues that are too alike and answer requests. Matching clues are already out.
+          } @else {
+            Tap a clue that's too like another to ask {{ approverNames }} to cross it out. Matching clues are already out.
+          }
+        </p>
         <ul class="oao-check" aria-label="Clues to check">
           @for (clue of game.clues; track clue.playerId) {
-            <li>
-              <button type="button" class="oao-check-item" [class.is-out]="!isShown(clue)" [disabled]="clue.duplicate"
-                [attr.aria-pressed]="!isShown(clue)" [attr.aria-label]="strikeLabel(clue)" (click)="toggleStrike(clue)">
-                <span class="oao-clue-text">{{ clue.text }}</span>
-                <span class="oao-clue-by">{{ name(clue.playerId) }}{{ clue.duplicate ? ' · matched' : '' }}</span>
+            <li class="oao-check-row" [class.is-asked]="!!clue.proposedBy">
+              <button type="button" class="oao-check-item" [class.is-out]="!isShown(clue)" [disabled]="clue.duplicate || strikeLocked(clue)"
+                [attr.aria-pressed]="!isShown(clue) || (!!clue.proposedBy && clue.proposedBy === myConnectionId)"
+                [attr.aria-label]="strikeLabel(clue)" (click)="toggleStrike(clue)">
+                @if (clue.drawing) {
+                  <img class="oao-clue-art" [src]="clue.drawing" [alt]="'Drawing by ' + name(clue.playerId)">
+                } @else {
+                  <span class="oao-clue-text">{{ clue.text }}</span>
+                }
+                <span class="oao-clue-by">{{ name(clue.playerId) }}@if (strikeNote(clue)) { · {{ strikeNote(clue) }}}</span>
               </button>
+              @if (clue.proposedBy && iApprove && hostApproves) {
+                <div class="oao-review" role="group" [attr.aria-label]="name(clue.proposedBy) + ' asked to cross out ' + clueName(clue)">
+                  <button type="button" class="oao-btn oao-btn-small" (click)="review(clue, true)">Cross out</button>
+                  <button type="button" class="oao-btn oao-btn-small oao-btn-quiet" (click)="review(clue, false)">Keep it</button>
+                </div>
+              }
             </li>
           }
         </ul>
-        <button type="button" class="oao-btn" (click)="showClues()">Show {{ guesserName }} the clues</button>
+        @if (iApprove) {
+          @if (pendingForMe) {
+            <p class="oao-help">{{ pendingForMe }} {{ pendingForMe === 1 ? 'request is' : 'requests are' }} waiting. Showing the clues keeps those clues in.</p>
+          }
+          <button type="button" class="oao-btn" (click)="showClues()">Show {{ guesserName }} the clues</button>
+        } @else {
+          <p class="oao-hint" role="status">Waiting for {{ approverNames }} to show {{ guesserName }} the clues.</p>
+        }
       }
       @case ('Guessing') {
         @if (iGuess) {
@@ -83,7 +145,13 @@
           @if (shown.length) {
             <ul class="oao-clues" aria-label="Clues">
               @for (clue of shown; track clue.playerId) {
-                <li class="oao-clue"><span class="oao-clue-text">{{ clue.text }}</span></li>
+                <li class="oao-clue">
+                  @if (clue.drawing) {
+                    <img class="oao-clue-art" [src]="clue.drawing" [alt]="'Drawing by ' + name(clue.playerId)">
+                  } @else {
+                    <span class="oao-clue-text">{{ clue.text }}</span>
+                  }
+                </li>
               }
             </ul>
           } @else {
@@ -107,7 +175,13 @@
           </div>
           <ul class="oao-clues oao-clues-small" aria-label="Clues the guesser sees">
             @for (clue of shown; track clue.playerId) {
-              <li class="oao-clue"><span class="oao-clue-text">{{ clue.text }}</span></li>
+              <li class="oao-clue">
+                @if (clue.drawing) {
+                  <img class="oao-clue-art" [src]="clue.drawing" [alt]="'Drawing by ' + name(clue.playerId)">
+                } @else {
+                  <span class="oao-clue-text">{{ clue.text }}</span>
+                }
+              </li>
             }
           </ul>
           <p class="oao-hint">No hints out loud!</p>
@@ -129,7 +203,11 @@
         <ul class="oao-clues oao-clues-small" aria-label="All clues">
           @for (clue of game.clues; track clue.playerId) {
             <li class="oao-clue" [class.is-out]="!isShown(clue)">
-              <span class="oao-clue-text">{{ clue.text }}</span>
+              @if (clue.drawing) {
+                <img class="oao-clue-art" [src]="clue.drawing" [alt]="'Drawing by ' + name(clue.playerId)">
+              } @else {
+                <span class="oao-clue-text">{{ clue.text }}</span>
+              }
               <span class="oao-clue-by">{{ name(clue.playerId) }}</span>
             </li>
           }

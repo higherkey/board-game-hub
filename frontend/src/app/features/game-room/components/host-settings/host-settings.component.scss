@@ -38,12 +38,7 @@
         }
 
         .qr-box {
-            padding: 0.25rem !important;
-        }
-
-        .qr-img {
-            width: 60px;
-            height: 60px;
+            --room-qr-cap: 112px;
         }
 
         .ready-button {
@@ -181,11 +176,6 @@
 
 .qr-box {
     flex-shrink: 0;
-
-    img {
-        display: block;
-        max-width: 100%;
-    }
 }
 
 .shadow-pink {
@@ -299,10 +289,6 @@
     min-block-size: 44px;
 }
 
-.qr-img {
-    width: 100px;
-    height: 100px;
-}
 
 .max-w-80px {
     max-width: 80px;

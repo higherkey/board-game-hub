@@ -179,6 +179,26 @@ describe('GameRoomStateService', () => {
       expect(service.needsName).toBeFalse();
     }));
 
+    it('shows Rejoining instead of the lobby until a reload has its seat back', fakeAsync(() => {
+      let finishJoin!: (joined: boolean) => void;
+      signalRMock.joinRoom.and.returnValue(new Promise<boolean>(resolve => finishJoin = resolve));
+      void service.initializeRoom('ABCD', false);
+      expect(service.rejoining).toBeTrue();
+      tick();
+      expect(service.rejoining).toBeTrue();
+      expect(service.needsName).toBeFalse();
+
+      finishJoin(true);
+      tick();
+      expect(service.rejoining).toBeFalse();
+    }));
+
+    it('stops showing Rejoining when the connection fails', async () => {
+      signalRMock.startConnection.and.rejectWith('offline');
+      await service.initializeRoom('ABCD', false);
+      expect(service.rejoining).toBeFalse();
+    });
+
     it('asks for name and role on a new room even with a stored name', async () => {
       signalRMock.getActiveRooms.and.returnValue([{ code: 'OLD1', gameType: 'Babble', lastPlayed: '' }]);
       await service.initializeRoom('ABCD', false);

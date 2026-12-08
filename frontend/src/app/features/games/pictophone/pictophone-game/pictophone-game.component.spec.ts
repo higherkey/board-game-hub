@@ -62,7 +62,7 @@ describe('PictophoneGameComponent', () => {
 
     it('finishes from the last page and shows the favourite page', () => {
         let el = show(revealState({ showcaseBookIndex: 2, showcasePageIndex: 2 }));
-        const finish = Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Finish game'))!;
+        const finish = Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Show final scores'))!;
         finish.click();
         expect(signalR.sendGameAction).toHaveBeenCalledWith('FINISH', null);
 

@@ -3,7 +3,7 @@
     --df-paper: #fffdf7;
     --df-line: color-mix(in oklch, var(--text-primary) 14%, transparent);
     --df-ai: oklch(62% 0.2 25);
-    --df-win: oklch(62% 0.16 150);
+    --df-win: oklch(54% 0.16 150);
     display: block;
     block-size: 100%;
     overflow: auto;
@@ -110,7 +110,7 @@
     &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
-.btn-main { border-color: transparent; background: var(--accent); color: var(--text-on-primary); }
+.btn-main { border-color: transparent; background: var(--accent-dark); color: var(--text-on-primary); }
 .btn-quiet { background: var(--bg-surface); color: var(--text-primary); }
 .skip { margin-block-start: var(--space-xs); }
 
@@ -135,7 +135,7 @@
     }
 
     .is-drawing { border-color: var(--accent); font-weight: 700; }
-    .is-away { opacity: 0.55; }
+    .is-away { color: var(--text-secondary); font-style: italic; }
 }
 
 .is-table .artists li { font-size: 1.2rem; }

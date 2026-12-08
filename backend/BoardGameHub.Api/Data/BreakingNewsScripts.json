@@ -1,7 +1,8 @@
 [
   {
     "title": "Tonight's Weather",
-    "icon": "🌦️",
+    "icon": "bi-cloud-sun",
+    "legacyIcon": "🌦️",
     "lines": [
       "Good evening, I'm {anchor}, and tonight's forecast is looking {0}.",
       "A huge cloud of {1} is drifting in from {2}, so grab your {3} before you leave the house.",
@@ -37,7 +38,8 @@
   },
   {
     "title": "The Sports Desk",
-    "icon": "🏟️",
+    "icon": "bi-trophy",
+    "legacyIcon": "🏟️",
     "lines": [
       "This is {anchor} with sports, where tonight's big game ended in total {0}.",
       "The {1} beat the {2} by a score of {3} to nothing.",
@@ -73,7 +75,8 @@
   },
   {
     "title": "Live From the Zoo",
-    "icon": "🦁",
+    "icon": "bi-binoculars",
+    "legacyIcon": "🦁",
     "lines": [
       "{anchor} here, reporting live from the zoo, where a {0} has escaped from its enclosure.",
       "Witnesses say it was last seen {1} near the {2}.",
@@ -109,7 +112,8 @@
   },
   {
     "title": "Mystery at City Hall",
-    "icon": "🏛️",
+    "icon": "bi-bank",
+    "legacyIcon": "🏛️",
     "lines": [
       "Breaking news! I'm {anchor}, and the mayor has just been replaced by a {0}.",
       "The new mayor's first law: everyone must carry a {1} at all times.",
@@ -145,7 +149,8 @@
   },
   {
     "title": "Cooking Corner",
-    "icon": "🍳",
+    "icon": "bi-egg-fried",
+    "legacyIcon": "🍳",
     "lines": [
       "Welcome to Cooking Corner with {anchor}. Tonight we're making {0} pie.",
       "First, take three cups of {1} and stir them with a {2}.",
@@ -181,7 +186,8 @@
   },
   {
     "title": "News From Space",
-    "icon": "🚀",
+    "icon": "bi-rocket-takeoff",
+    "legacyIcon": "🚀",
     "lines": [
       "{anchor} here with news from space, where astronauts found a {0} floating near the moon.",
       "Scientists believe it was left behind by aliens who love {1}.",
@@ -213,7 +219,8 @@
   },
   {
     "title": "The Traffic Report",
-    "icon": "🚗",
+    "icon": "bi-signpost-split",
+    "legacyIcon": "🚗",
     "lines": [
       "Good morning, it's {anchor} with your traffic. The highway is backed up because of a {0}.",
       "Drivers are passing the time by {1} and eating {2}.",
@@ -249,7 +256,8 @@
   },
   {
     "title": "Celebrity Buzz",
-    "icon": "🌟",
+    "icon": "bi-stars",
+    "legacyIcon": "🌟",
     "lines": [
       "This is {anchor} with celebrity news. Superstar {0} was spotted at the {1} today.",
       "Fans went wild when the star started {2} on top of a table.",
@@ -285,7 +293,8 @@
   },
   {
     "title": "School News",
-    "icon": "🏫",
+    "icon": "bi-mortarboard",
+    "legacyIcon": "🏫",
     "lines": [
       "{anchor} here with news from the local school, where lunch today was {0} on a stick.",
       "The principal announced that recess will now include {1} lessons.",
@@ -321,7 +330,8 @@
   },
   {
     "title": "Pets Tonight",
-    "icon": "🐶",
+    "icon": "bi-house-heart",
+    "legacyIcon": "🐶",
     "lines": [
       "Good evening, I'm {anchor}. A local dog has learned to {0}.",
       "Its owner says it all started when the dog ate a {1}.",
@@ -353,7 +363,8 @@
   },
   {
     "title": "Holiday Special",
-    "icon": "🎉",
+    "icon": "bi-gift",
+    "legacyIcon": "🎉",
     "lines": [
       "{anchor} here with a holiday special. This year, the town decorated a giant {0} instead of a tree.",
       "It's covered in {1} and smells like {2}.",
@@ -389,7 +400,8 @@
   },
   {
     "title": "The Business Report",
-    "icon": "📈",
+    "icon": "bi-graph-up-arrow",
+    "legacyIcon": "📈",
     "lines": [
       "This is {anchor} with business news. Shares of {0} Incorporated went up {1} percent today.",
       "The company's new product is a {2} that can also {3}.",

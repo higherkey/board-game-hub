@@ -15,8 +15,8 @@
 }
 
 .card-3d.dimmed {
-    opacity: 0.4;
-    filter: grayscale(0.25);
+    border-style: dashed;
+    filter: grayscale(0.85);
 }
 
 .card-3d.interactive {
@@ -55,26 +55,26 @@
 
 .word.top {
     top: 2px;
-    left: 50%;
+    inset-inline-start: 50%;
     transform: translateX(-50%);
 }
 
 .word.right {
     top: 50%;
-    right: 2px;
+    inset-inline-end: 2px;
     transform: translateY(-50%) rotate(90deg);
     transform-origin: right center;
 }
 
 .word.bottom {
     bottom: 2px;
-    left: 50%;
+    inset-inline-start: 50%;
     transform: translateX(-50%);
 }
 
 .word.left {
     top: 50%;
-    left: 2px;
+    inset-inline-start: 2px;
     transform: translateY(-50%) rotate(-90deg);
     transform-origin: left center;
 }
@@ -87,7 +87,7 @@
 ::ng-content .owner-symbol {
     position: absolute;
     top: 50%;
-    left: 50%;
+    inset-inline-start: 50%;
     transform: translate(-50%, -50%) translateZ(15px);
     font-size: 2.5rem;
     font-weight: 900;
@@ -96,3 +96,11 @@
     z-index: 10;
 }
 
+/* Bitwright Webcore: honour reduced motion everywhere in this view. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
+}

@@ -11,6 +11,7 @@ import { GameRoomStateService } from './services/game-room-state.service';
 import { GameRoomComponent } from './game-room.component';
 
 import { ConfirmService } from '../../shared/services/confirm.service';
+import { ToastService } from '../../shared/services/toast.service';
 
 // Stub Components
 
@@ -322,13 +323,22 @@ describe('GameRoomComponent', () => {
     expect(mockStateService.endGame).toHaveBeenCalled();
   });
 
-  it('END GAME between rounds offers to finish, and does nothing when cancelled', async () => {
+  it('Back to lobby between rounds of an unfinished game asks first, and does nothing when cancelled', async () => {
     const confirm = spyOn(TestBed.inject(ConfirmService), 'confirm').and.resolveTo(false);
-    roomSubject.next({ state: 'Intermission' });
+    roomSubject.next({ state: 'Finished', resultPhase: 'RoundResults', roundNumber: 1, totalRounds: 5 });
     mockStateService.endGame.calls.reset();
     await component.onEndGame();
-    expect(confirm.calls.mostRecent().args[0].title).toBe('Finish Game?');
+    expect(confirm.calls.mostRecent().args[0].title).toBe('Back to the lobby?');
     expect(mockStateService.endGame).not.toHaveBeenCalled();
+  });
+
+  it('Back to lobby after the game is over goes straight there, in one step', async () => {
+    const confirm = spyOn(TestBed.inject(ConfirmService), 'confirm');
+    roomSubject.next({ state: 'Finished', resultPhase: 'GameOver' });
+    mockStateService.endGame.calls.reset();
+    await component.onEndGame();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(mockStateService.endGame).toHaveBeenCalled();
   });
 
   it('should show entry-stage when needsName is true', () => {
@@ -473,6 +483,15 @@ describe('GameRoomComponent', () => {
       confirm.and.resolveTo(true);
       await component.endRoundEarly();
       expect(mockStateService.endRound).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells the host when ending the round fails', async () => {
+      play({ roundEndTime: at(60000) });
+      spyOn(TestBed.inject(ConfirmService), 'confirm').and.resolveTo(true);
+      const toast = spyOn(TestBed.inject(ToastService), 'showError');
+      mockStateService.endRound.and.resolveTo(false);
+      await component.endRoundEarly();
+      expect(toast).toHaveBeenCalled();
     });
 
     it('has no clock or round controls for untimed games', () => {

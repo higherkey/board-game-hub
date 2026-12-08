@@ -217,12 +217,12 @@
 .pool-card-slot {
     position: relative;
     &.occupied {
-        opacity: 0.5;
         pointer-events: none;
         filter: grayscale(0.5);
     }
     &.dragging {
-        opacity: 0.2;
+        border-style: dashed;
+        filter: grayscale(1);
     }
 }
 
@@ -396,7 +396,7 @@
     font-family: 'Outfit', sans-serif;
     font-weight: 700;
     letter-spacing: 0.08em;
-    background: var(--accent);
+    background: var(--accent-light);
     color: var(--primary);
     box-shadow: 3px 3px 0 var(--primary);
 }

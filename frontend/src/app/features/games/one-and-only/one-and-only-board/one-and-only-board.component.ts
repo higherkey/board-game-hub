@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { Room } from '../../../../services/signalr.service';
 import {
-  OneAndOnlyClue, OneAndOnlyState, clueGivers, isConnectedHand, isLastCard, isShown, nameOf, rating, resultHeadline, shownClues
+  OPTION_COUNT, OneAndOnlyClue, OneAndOnlyState, clueGivers, isConnectedHand, isLastCard, isShown, nameOf, rating, resultHeadline, shownClues
 } from '../one-and-only.models';
 
 /** One & Only on the TV. Everyone can see it, the guesser included, so it never shows the word until the reveal. */
@@ -53,6 +53,17 @@ export class OneAndOnlyBoardComponent {
 
   get lastCard(): boolean {
     return isLastCard(this.state);
+  }
+
+  /** Face-down cards for the guesser to choose from. The Table never shows the words. */
+  get numbers(): number[] {
+    const count = this.state?.options?.length || OPTION_COUNT;
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }
+
+  /** Names of the hosts approving cross-outs this card, if any. */
+  get approverNames(): string {
+    return (this.state?.approvers ?? []).map(id => this.name(id)).join(' or ');
   }
 
   name(id: string): string {

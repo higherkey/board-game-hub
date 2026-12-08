@@ -622,13 +622,15 @@ public class GameServicesUnitTests
         var service = new OneAndOnlyService(logger.Object);
         var room = CreateTestRoom(GameType.OneAndOnly, 3);
 
-        await service.StartRound(room, new GameSettings { TotalRounds = 3 });
+        await service.StartRound(room, new GameSettings { TotalRounds = 3, OneAndOnlyDrawClues = false });
         var state = room.GameData as OneAndOnlyState;
         state.Should().NotBeNull();
-        state!.Phase.Should().Be(OneAndOnlyPhase.Writing);
+        state!.Phase.Should().Be(OneAndOnlyPhase.Picking);
         state.TotalCards.Should().Be(3);
 
         var guesser = state.GuesserId;
+        (await service.HandleAction(room, new GameAction("PICK_WORD", JsonDocument.Parse($"{{\"number\": 2, \"turn\": {state.Turn}}}").RootElement), guesser)).Should().BeTrue();
+        state.Phase.Should().Be(OneAndOnlyPhase.Writing);
         var clueGivers = room.Players.Where(p => p.ConnectionId != guesser).Select(p => p.ConnectionId).ToList();
 
         // The guesser can't write a clue

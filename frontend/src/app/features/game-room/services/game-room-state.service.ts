@@ -165,10 +165,12 @@ export class GameRoomStateService {
     const rejoining = this.signalRService.getActiveRooms().some(r => r.code === roomCode);
     const autoJoin = !!guestName && rejoining;
     this.needsName = !autoJoin;
+    this.rejoining = autoJoin;
 
     try {
       await this.signalRService.startConnection();
     } catch (err) {
+      this.rejoining = false;
       this.logger.error('Failed to connect to room', err);
       this.toastService.showError('Failed to connect. Please try again.');
       return;
@@ -179,9 +181,18 @@ export class GameRoomStateService {
     }
   }
 
+  /** True while a reload is taking the seat back, so the page waits instead of showing the lobby. */
+  rejoining = false;
+
+  /** Start a fresh connection and take the seat back (the connection banner's Reconnect). */
+  reconnect(): Promise<void> {
+    return this.signalRService.resumeConnection(true);
+  }
+
   private autoJoin(roomCode: string, name: string) {
     const currentRoom = this.signalRService.currentRoomSubject.value;
     if (currentRoom?.code !== roomCode) {
+      this.rejoining = true;
       const savedRole = typeof localStorage !== 'undefined' ? localStorage.getItem('bgh_preferred_role') : null;
       const isScreen = savedRole ? savedRole === 'table' : this.isScreen;
       this.isScreen = isScreen;
@@ -202,9 +213,11 @@ export class GameRoomStateService {
           this.logger.error(`[GameRoomStateService] Auto-join failed for ${roomCode}`, err);
           this.toastService.showError('Failed to join room automatically.');
           this.router.navigate(['/shelf']).catch(err => this.logger.error('Failed to navigate to the shelf', err));
-        });
+        })
+        .finally(() => this.rejoining = false);
     } else {
       this.needsName = false;
+      this.rejoining = false;
     }
   }
 

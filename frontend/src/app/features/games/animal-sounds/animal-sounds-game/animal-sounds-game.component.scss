@@ -21,7 +21,7 @@
 
 .barn { inline-size: min(100%, 32rem); }
 .barn-head { display: flex; justify-content: space-between; font-weight: 700; margin-block-end: var(--space-xs); }
-.barn-meter { block-size: 0.9rem; border-radius: 999px; background: var(--bg-surface, rgba(127, 127, 127, 0.2)); overflow: hidden; }
+.barn-meter { block-size: 0.9rem; border-radius: 8px; background: var(--bg-surface, rgba(127, 127, 127, 0.2)); overflow: hidden; }
 .barn-fill { block-size: 100%; background: linear-gradient(90deg, var(--barn-hay), var(--barn-red)); transition: inline-size 0.6s ease; }
 .barn.is-full .barn-count { color: var(--success, var(--primary)); }
 .barn-animals { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem; margin-block-start: var(--space-sm); font-size: 1.6rem; }
@@ -31,7 +31,7 @@
     min-block-size: 44px;
     padding-inline: var(--space-md);
     border: 2px solid var(--border-color, rgba(127, 127, 127, 0.4));
-    border-radius: 999px;
+    border-radius: 8px;
     background: transparent;
     color: var(--text-primary);
     font-weight: 700;
@@ -45,7 +45,7 @@
     padding: var(--space-sm) var(--space-md);
     border-radius: 1rem;
     background: var(--barn-hay);
-    color: oklch(25% 0.05 60);
+    color: oklch(22% 0.05 60);
     font-size: 1.15rem;
 }
 .twist-emoji { font-size: 1.8rem; }
@@ -77,7 +77,7 @@
 .grid.is-little .pick-emoji { font-size: 4.5rem; }
 .pick-name { margin-block-start: 0.25rem; font-size: 0.85rem; font-weight: 600; }
 .pick.is-picked { border-color: var(--primary); }
-.pick.is-dim { opacity: 0.35; }
+.pick.is-dim { color: var(--text-secondary); border-style: dashed; filter: grayscale(1); }
 
 .turn-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); }
 .turn-actions .btn { min-block-size: 44px; }
@@ -86,3 +86,12 @@
 
 .is-table .barn { inline-size: min(100%, 48rem); font-size: 1.3rem; }
 .is-table .barn-meter { block-size: 1.4rem; }
+
+/* Bitwright Webcore: honour reduced motion everywhere in this view. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
+}

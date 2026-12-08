@@ -5,6 +5,7 @@ import { GameDataService } from '../../../../services/game-data.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { ConfirmService } from '../../../../shared/services/confirm.service';
 import { of } from 'rxjs';
+import { SimpleChange } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
@@ -135,7 +136,10 @@ describe('HostSettingsComponent', () => {
                 button.click();
                 expect(resultPhase === 'GameOver' ? component.playAgain.emit : component.nextRound.emit).toHaveBeenCalledWith(component.settings);
                 expect(component.endGame.emit).not.toHaveBeenCalled();
-                if (resultPhase === 'GameOver') expect(fixture.nativeElement.textContent).toContain(compactMode ? 'END GAME' : 'END SESSION');
+                if (resultPhase === 'GameOver') {
+                    expect(fixture.nativeElement.textContent).toContain('BACK TO LOBBY');
+                    expect(fixture.nativeElement.textContent).not.toContain('END GAME');
+                }
             });
         }
     }
@@ -149,6 +153,7 @@ describe('HostSettingsComponent', () => {
             spyOn(component.endGame, 'emit');
             component.confirmStart();
             expect(component.endGame.emit).toHaveBeenCalled();
+            expect(component.startLabel).toBe('BACK TO LOBBY');
         });
     }
 
@@ -175,14 +180,15 @@ describe('HostSettingsComponent', () => {
         expect(component.exitGame.emit).not.toHaveBeenCalled();
     });
 
-    it('between rounds compact END GAME returns the room to the lobby', () => {
+    it('between rounds compact BACK TO LOBBY returns the room to the lobby', () => {
         component.compactMode = true;
         component.isIntermission = true;
         component.resultPhase = 'RoundResults';
         spyOn(component.endGame, 'emit');
         spyOn(component.exitGame, 'emit');
         fixture.detectChanges();
-        buttonByText('END GAME')!.click();
+        expect(buttonByText('END GAME')).toBeUndefined();
+        buttonByText('BACK TO LOBBY')!.click();
         expect(component.exitGame.emit).toHaveBeenCalled();
         expect(component.endGame.emit).not.toHaveBeenCalled();
     });
@@ -273,6 +279,32 @@ describe('HostSettingsComponent', () => {
             expect(start.disabled).toBeTrue();
             expect(start.getAttribute("aria-describedby")).toBe("start-blocker");
             expect(fixture.nativeElement.querySelector("#start-blocker").textContent).toContain("needs 2 players");
+        });
+    });
+
+    describe('One and Only card default', () => {
+        const pick = (previous: string, next: string) => {
+            component.currentGameType = next;
+            component.ngOnChanges({ currentGameType: new SimpleChange(previous, next, false) });
+        };
+
+        it('starts with 12 cards when One and Only is picked', () => {
+            component.settings.totalRounds = 5;
+            pick('Babble', 'OneAndOnly');
+            expect(component.settings.totalRounds).toBe(12);
+        });
+
+        it('leaves the count alone for other games', () => {
+            component.settings.totalRounds = 7;
+            pick('OneAndOnly', 'Babble');
+            expect(component.settings.totalRounds).toBe(7);
+        });
+
+        it('keeps the count when the component first loads into a room', () => {
+            component.settings.totalRounds = 8;
+            component.currentGameType = 'OneAndOnly';
+            component.ngOnChanges({ currentGameType: new SimpleChange(undefined, 'OneAndOnly', true) });
+            expect(component.settings.totalRounds).toBe(8);
         });
     });
 });

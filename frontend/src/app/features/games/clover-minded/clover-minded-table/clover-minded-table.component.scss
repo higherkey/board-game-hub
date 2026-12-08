@@ -180,7 +180,7 @@
 
 .leaf-card {
     position: absolute;
-    left: 50%;
+    inset-inline-start: 50%;
     top: 58%;
     transform: translate(-50%, -50%);
     display: flex;
@@ -191,7 +191,7 @@
 
 .clue-zone {
     position: absolute;
-    left: 50%;
+    inset-inline-start: 50%;
     top: 42%;
     transform: translate(-50%, -50%);
     inline-size: 92%;
@@ -288,9 +288,8 @@
     path {
         fill: none;
         stroke: var(--primary);
-        stroke-width: 2;
+        stroke-width: 1;
         stroke-dasharray: 4 4;
-        opacity: 0.5;
     }
 }
 
@@ -366,5 +365,14 @@
         color: var(--bg-surface);
         font-family: 'Outfit', sans-serif;
         text-transform: uppercase;
+    }
+}
+
+/* Bitwright Webcore: honour reduced motion everywhere in this view. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
     }
 }

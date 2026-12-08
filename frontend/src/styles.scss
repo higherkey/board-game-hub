@@ -109,16 +109,16 @@
 
   --accent: oklch(68% 0.14 var(--brand-hue-accent));
   --accent-light: oklch(88% 0.08 var(--brand-hue-accent));
-  --accent-dark: oklch(48% 0.12 var(--brand-hue-accent));
+  --accent-dark: oklch(45% 0.12 var(--brand-hue-accent)); /* text on parchment and under white text: APCA Lc 75 */
   /* Keyboard focus ring: 3:1 or more on white, parchment, tan inputs and the navy footer (#248) */
   --focus-ring: oklch(58% 0.13 var(--brand-hue-accent));
 
   --secondary: var(--accent);
   --neutral: oklch(42% 0.04 250);
-  --success: oklch(62% 0.16 145);
+  --success: oklch(46% 0.14 145); /* text on parchment and under white text: APCA Lc 75 */
   --warning: oklch(72% 0.17 80);
-  --danger: oklch(58% 0.22 25);
-  --contrast-pink: oklch(62% 0.25 var(--brand-hue-pink));
+  --danger: oklch(47% 0.2 25); /* text on parchment and under white text: APCA Lc 75 */
+  --contrast-pink: oklch(54% 0.24 var(--brand-hue-pink)); /* 54% L: Lc 75 as text on white and under white text */
   --brand-blue: oklch(60% 0.18 250);
 
   /* Derived Interactive States via CSS color-mix() in OKLCH */
@@ -173,6 +173,7 @@
   --bs-info: var(--accent);
   --bs-warning: var(--warning);
   --bs-danger: var(--danger);
+  --bs-secondary-color: var(--text-secondary); /* Bootstrap's #6c757d is 4.3:1 on parchment */
   --bs-body-bg: var(--bg-base);
   --bs-body-color: var(--text-primary);
   --bs-body-font-family: 'Quicksand', sans-serif;
@@ -222,12 +223,16 @@ body::before {
   pointer-events: none;
 }
 
-/* Fluid Headings & Text Balancing */
+/*
+ * Fluid Headings & Text Balancing.
+ * Headings inherit their colour: body already sets --text-primary, and a game on a dark stage sets light text,
+ * so a heading there stays readable instead of turning navy on navy.
+ */
 h1, h2, h3, h4, h5, h6,
 .display-1, .display-2, .display-3, .display-4, .display-5 {
   font-family: 'Outfit', sans-serif;
   font-weight: 600;
-  color: var(--text-primary);
+  color: inherit;
   letter-spacing: -0.015em;
   margin-block-start: 0.25rem;
   margin-block-end: 0.5rem;

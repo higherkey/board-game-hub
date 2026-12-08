@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
+import { HubConnection, HubConnectionBuilder, HubConnectionState, RetryContext } from '@microsoft/signalr';
 import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
 import { ToastService } from '../shared/services/toast.service';
 import { AuthService } from './auth.service';
@@ -18,6 +18,8 @@ export interface GameSettings {
   generativeSeed?: string;
   /** Clover-Minded: each Hand may rotate one card per resolution round (default true). */
   cloverAllowPerPlayerSingleCardRotation?: boolean;
+  /** One & Only: clue givers draw their clue instead of typing one word (default true). */
+  oneAndOnlyDrawClues?: boolean;
   [key: string]: any;
 }
 
@@ -80,10 +82,24 @@ export interface Room {
   isHostOverride?: boolean;
 }
 
+/** Quick retries first, then every 15s for as long as it takes: a phone can sleep for minutes. */
+const RETRY_DELAYS_MS = [0, 1000, 2000, 5000, 10000];
+const MAX_RETRY_DELAY_MS = 15000;
+export function nextRetryDelay(context: Pick<RetryContext, 'previousRetryCount'>): number {
+  return RETRY_DELAYS_MS[context.previousRetryCount] ?? MAX_RETRY_DELAY_MS;
+}
+/**
+ * Away this long (tab hidden, screen off) and the socket may be dead without the client knowing yet:
+ * the server drops a silent client after 30s. Start a fresh connection instead of waiting for it to time out.
+ */
+export const STALE_AFTER_MS = 30000;
+/** Away at least this long and still connected: re-sync the room in case an update was missed. */
+export const RESYNC_AFTER_MS = 5000;
+
 @Injectable({
   providedIn: 'root'
 })
-export class SignalRService {
+export class SignalRService implements OnDestroy {
   private readonly hubConnection: HubConnection;
   public players$ = new BehaviorSubject<Player[]>([]);
   public connectionStatus$ = new BehaviorSubject<string>('Disconnected');
@@ -126,8 +142,10 @@ export class SignalRService {
       .withUrl(environment.hubUrl, {
         accessTokenFactory: () => this.authService.getToken() || ''
       })
-      .withAutomaticReconnect()
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: nextRetryDelay })
       .build();
+
+    this.watchPageLifecycle();
 
     // Watch room and connection changes to update isHost status
     this.currentRoom$.subscribe(room => this.updateIsHostStatus());
@@ -154,6 +172,9 @@ export class SignalRService {
     this.hubConnection.onclose((err) => {
       this.logger.warn('SignalR Connection Closed', err);
       this.connectionStatus$.next('Disconnected');
+      // Automatic reconnect never gives up, so a close means it was stopped or failed to start.
+      // While in a room, keep trying so a dropped phone finds its way back without a reload.
+      if (this.inRoom && !this.restartingStale) void this.recover();
     });
 
     this.hubConnection.onreconnecting((err) => {
@@ -617,6 +638,96 @@ export class SignalRService {
       console.error('Failed to validate room code', err);
       return false;
     }
+  }
+
+  // --- Staying connected through sleep, background tabs and network changes ---
+
+  private hiddenAt: number | null = null;
+  private recovering: Promise<void> | null = null;
+  /** True while a stale socket is being replaced, so its close event doesn't start a second recovery. */
+  private restartingStale = false;
+
+  private get inRoom(): boolean {
+    return !!this.currentRoomSubject.value && !!this.lastPlayerName;
+  }
+
+  private readonly lifecycle = new AbortController();
+
+  ngOnDestroy(): void {
+    this.lifecycle.abort();
+  }
+
+  private watchPageLifecycle(): void {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const { signal } = this.lifecycle;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.hiddenAt ??= Date.now();
+      } else {
+        void this.resumeConnection();
+      }
+    }, { signal });
+    window.addEventListener('online', () => void this.resumeConnection(), { signal });
+    // Switching back from another desktop window doesn't change visibility; catch a dropped connection then too.
+    window.addEventListener('focus', () => void this.resumeConnection(), { signal });
+    // Restored from the back/forward cache: the old socket is gone.
+    window.addEventListener('pageshow', event => {
+      if ((event as PageTransitionEvent).persisted) void this.resumeConnection(true);
+    }, { signal });
+  }
+
+  /**
+   * Called when the page comes back (visible, online, restored). Reconnects a dropped connection and
+   * catches the room up. Also the Reconnect button's action, with force to start a fresh connection.
+   */
+  public async resumeConnection(force = false): Promise<void> {
+    const awayMs = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+    this.hiddenAt = null;
+    const state = this.hubConnection.state;
+    // Outside a room there's nothing to catch up on; the next page that needs the hub connects it.
+    if (!this.inRoom) return;
+
+    if (state === HubConnectionState.Connected) {
+      if (force || awayMs >= STALE_AFTER_MS) {
+        // The socket may be dead without the client knowing; replace it rather than wait for a timeout.
+        this.restartingStale = true;
+        try {
+          await this.hubConnection.stop();
+        } catch (err) {
+          this.logger.warn('Failed to stop a stale connection', err);
+        } finally {
+          this.restartingStale = false;
+        }
+        await this.recover();
+      } else if (awayMs >= RESYNC_AFTER_MS) {
+        await this.reconnectRoom();
+      }
+      return;
+    }
+
+    if (state === HubConnectionState.Disconnected) {
+      await this.recover();
+    }
+    // Connecting or Reconnecting: SignalR is already on it, and timers resume now the page is visible.
+  }
+
+  /** Start the connection again (backing off) and, when in a room, take the seat back. */
+  private recover(): Promise<void> {
+    this.recovering ??= (async () => {
+      for (let attempt = 0; this.hubConnection.state === HubConnectionState.Disconnected; attempt++) {
+        try {
+          await this.startConnection();
+        } catch {
+          if (!this.inRoom) return;
+          this.connectionStatus$.next('Reconnecting');
+          await new Promise(resolve => setTimeout(resolve, nextRetryDelay({ previousRetryCount: attempt + 1 })));
+        }
+      }
+      if (this.hubConnection.state === HubConnectionState.Connected && this.inRoom) {
+        await this.reconnectRoom();
+      }
+    })().finally(() => this.recovering = null);
+    return this.recovering;
   }
 
   private lastPlayerName: string | null = null;
