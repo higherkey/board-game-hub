@@ -184,6 +184,14 @@
     }
 }
 
+// The lobby and entry screens scroll inside the stage. Without this a phone could not reach the end of the
+// Hand's lobby (the Sound Effects setting sat under the tab bar with no way to scroll to it).
+.stage-scroll {
+    min-block-size: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 .section-container {
     // Ensure we don't overflow the page, keep scroll internal if needed
     flex-grow: 1;

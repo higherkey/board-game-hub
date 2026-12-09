@@ -161,7 +161,7 @@
                     title="{{ isBigScreen ? 'Exit Big Screen (Shift+F)' : 'Big Screen Mode (Shift+F)' }}">
                     <i class="bi" [class.bi-fullscreen]="!isBigScreen" [class.bi-fullscreen-exit]="isBigScreen"></i>
                 </button>
-                <div class="flex-grow-1 d-flex flex-column">
+                <div class="stage-scroll flex-grow-1 d-flex flex-column">
 
                     <!-- ENTRY STAGE (Name / Room Creation) -->
                     <app-room-entry *ngIf="stateService.needsName" class="flex-grow-1"

@@ -1,5 +1,5 @@
 <!-- Deepfake: the Table shows the shared picture and the reveal; each Hand also has its secret card and its own controls. -->
-<section class="deepfake" [class.is-table]="isScreen">
+<section class="deepfake" [class.is-table]="isScreen" [class.is-results]="state?.phase === 'Results'">
     @if (state; as game) {
         <!-- Secret card: Hands only, hidden until tapped so neighbours can't read it. -->
         @if (seated && game.phase !== 'Results') {

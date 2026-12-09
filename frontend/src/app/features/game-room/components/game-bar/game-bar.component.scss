@@ -40,6 +40,19 @@
     color: var(--primary);
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    // A phone has no room for the whole instruction on one line, and the cut-off end is usually the part that says
+    // what to do ("...then tap Ready"). Wrap to two even lines instead of truncating.
+    @media (max-width: 576px) {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        font-size: 1rem;
+        line-height: 1.15;
+        white-space: normal;
+        text-wrap: balance;
+    }
 }
 
 .game-bar-progress {

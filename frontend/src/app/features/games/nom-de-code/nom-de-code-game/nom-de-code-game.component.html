@@ -16,8 +16,10 @@
               @for (member of members(team); track member.id) {
                 <li [class.is-me]="member.id === myConnectionId">
                   <span class="initial" aria-hidden="true">{{ member.initial }}</span>
-                  <span class="name">{{ member.name }}</span>
-                  @if (member.isSpymaster) { <span class="role-tag"><i class="bi bi-eyeglasses" aria-hidden="true"></i> Spymaster</span> }
+                  <span class="who">
+                    <span class="name">{{ member.name }}</span>
+                    @if (member.isSpymaster) { <span class="role-tag"><i class="bi bi-eyeglasses" aria-hidden="true"></i> Spymaster</span> }
+                  </span>
                 </li>
               } @empty {
                 <li class="empty">Nobody yet</li>

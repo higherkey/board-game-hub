@@ -42,41 +42,48 @@
     font-weight: 800;
     letter-spacing: 0.02em;
     color: var(--bg-surface);
-    font-size: 0.72rem;
+    /* Scales with the card so a small card still fits four words. */
+    font-size: clamp(0.6rem, calc(var(--card-size, 120px) * 0.085), 0.8rem);
     line-height: 1;
     padding: 2px 5px;
     border-radius: 4px;
     background: var(--primary);
-    max-width: 85%;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
-.word.top {
-    top: 2px;
+/* Each word keeps clear of the corners, where the side words run, so no two words on a card touch. */
+.word.top,
+.word.bottom {
     inset-inline-start: 50%;
+    max-width: calc(100% - 3.4em);
     transform: translateX(-50%);
+}
+
+.word.top { top: 2px; }
+.word.bottom { bottom: 2px; }
+
+/* Side words run vertically. Vertical writing (rather than rotating a horizontal tag) keeps each tag inside the
+   card: a rotated tag swung half its length past the card's edge and covered the neighbouring card. */
+.word.right,
+.word.left {
+    top: 50%;
+    max-height: calc(100% - 3.4em);
+    padding: 5px 2px;
+    writing-mode: vertical-rl;
 }
 
 .word.right {
-    top: 50%;
-    inset-inline-end: 2px;
-    transform: translateY(-50%) rotate(90deg);
-    transform-origin: right center;
-}
-
-.word.bottom {
-    bottom: 2px;
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
+    /* Physical sides on purpose: logical insets would resolve in the tag's own vertical writing mode. */
+    right: 2px;
+    transform: translateY(-50%);
 }
 
 .word.left {
-    top: 50%;
-    inset-inline-start: 2px;
-    transform: translateY(-50%) rotate(-90deg);
-    transform-origin: left center;
+    left: 2px;
+    /* Reads bottom to top, as the card's left edge does when it is turned to face you. */
+    transform: translateY(-50%) rotate(180deg);
 }
 
 .card-3d.placed,
