@@ -362,6 +362,45 @@ public class FarkleServiceTests
         state.PlayerStates["p1"].TotalScore.Should().Be(0);
     }
 
+    [Theory]
+    // Kept a lone 1 on a first turn: 100 is short of the opening 500.
+    [InlineData(0, 0, new[] { 1 }, FarkleBankBlockedReason.OpeningThreshold, 100)]
+    // Already on the board, so 100 banks.
+    [InlineData(500, 0, new[] { 1 }, null, 100)]
+    // A kept 2 does not score, so there is no total to bank.
+    [InlineData(500, 0, new[] { 1, 2 }, FarkleBankBlockedReason.NonScoringDice, null)]
+    // Nothing kept and nothing scored yet this turn.
+    [InlineData(500, 0, new int[0], FarkleBankBlockedReason.NothingToBank, 0)]
+    // Carried 400 plus a kept 1 reaches the opening 500 exactly.
+    [InlineData(0, 400, new[] { 1 }, null, 500)]
+    public void BankBlockedReason_ExplainsWhyBankIsUnavailable(int totalScore, int turnScore, int[] kept, string? reason, int? pending)
+    {
+        var state = new FarkleState { Phase = FarklePhase.Picking, ActivePlayerId = "p1", CurrentTurnScore = turnScore };
+        state.PlayerStates["p1"] = new FarklePlayerState { PlayerId = "p1", TotalScore = totalScore };
+        state.Dice = kept.Select(v => new FarkleDie { Value = v, IsReserved = true })
+            .Concat(Enumerable.Repeat(new FarkleDie { Value = 6 }, 6 - kept.Length).Select(d => new FarkleDie { Value = d.Value }))
+            .ToList();
+
+        state.BankBlockedReason.Should().Be(reason);
+        state.PendingTurnScore.Should().Be(pending);
+        state.BankableScore.Should().Be(reason == null ? pending : null);
+        state.OpeningThreshold.Should().Be(500);
+    }
+
+    [Fact]
+    public void BankBlockedReason_IsSerializedForTheHand()
+    {
+        var state = new FarkleState { Phase = FarklePhase.Picking, ActivePlayerId = "p1" };
+        state.PlayerStates["p1"] = new FarklePlayerState { PlayerId = "p1", TotalScore = 0 };
+        state.Dice = new List<FarkleDie> { new() { Value = 1, IsReserved = true } };
+
+        var json = JsonSerializer.Serialize(state, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        json.Should().Contain("\"bankBlockedReason\":\"OpeningThreshold\"")
+            .And.Contain("\"pendingTurnScore\":100")
+            .And.Contain("\"openingThreshold\":500");
+    }
+
     [Fact]
     public async Task HandleAction_Roll_RequiresScoringDie()
     {

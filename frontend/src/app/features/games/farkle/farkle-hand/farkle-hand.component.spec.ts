@@ -75,6 +75,36 @@ describe('FarkleHandComponent', () => {
     expect(mockSignalRService.sendGameAction).toHaveBeenCalledWith('BANK', { rollId: 2 });
   });
 
+  it('explains a first bank under the opening threshold next to the greyed-out Bank button', () => {
+    Object.assign(component.room.gameData as any, {
+      currentTurnScore: 0, bankableScore: null, pendingTurnScore: 100,
+      bankBlockedReason: 'OpeningThreshold', openingThreshold: 500
+    });
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    const bank = el.querySelector<HTMLButtonElement>('.farkle-btn.bank')!;
+    const hint = el.querySelector('#farkle-bank-hint')!;
+    expect(bank.disabled).toBeTrue();
+    expect(bank.textContent).toContain('Bank 100');
+    expect(hint.textContent).toContain('Your first bank needs 500 to get on the board. You have 100, so try to get 400 more.');
+    expect(bank.getAttribute('aria-describedby')).toBe('farkle-bank-hint');
+  });
+
+  it('explains a kept die that does not score', () => {
+    Object.assign(component.room.gameData as any, { bankableScore: null, pendingTurnScore: null, bankBlockedReason: 'NonScoringDice' });
+    fixture.detectChanges();
+    expect(component.bankHint).toBe('A die you kept does not score. Tap it again to put it back.');
+  });
+
+  it('shows no hint when Bank is available', () => {
+    Object.assign(component.room.gameData as any, { bankableScore: 350, pendingTurnScore: 350, bankBlockedReason: null });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('#farkle-bank-hint')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.farkle-btn.bank')!.getAttribute('aria-describedby')).toBeNull();
+  });
+
   it('should call toggleDie action', () => {
     component.toggleDie(2);
     expect(mockSignalRService.sendGameAction).toHaveBeenCalledWith('TOGGLE_DIE', { index: 2, rollId: 2 });

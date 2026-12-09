@@ -17,6 +17,8 @@ export enum FarklePhase {
   GameOver = 'GameOver'
 }
 
+export type FarkleBankBlockedReason = 'NonScoringDice' | 'NothingToBank' | 'OpeningThreshold';
+
 interface FarkleDie {
   value: number;
   isHeld: boolean;
@@ -38,6 +40,12 @@ interface FarkleState {
   activePlayerId: string;
   currentTurnScore: number;
   bankableScore?: number | null;
+  /** What banking now would score, even when the server will not allow it yet. */
+  pendingTurnScore?: number | null;
+  /** Why Bank is unavailable, or null when the active player may bank. */
+  bankBlockedReason?: FarkleBankBlockedReason | null;
+  /** A player's first bank must reach this to get on the score pad. */
+  openingThreshold?: number;
   dice: FarkleDie[];
   phase: FarklePhase;
   playerStates: { [key: string]: FarklePlayerState };
@@ -87,6 +95,33 @@ export class FarkleHandComponent implements OnInit, OnChanges {
     const state = this.state;
     if (!state) return null;
     return state.bankableScore === undefined ? state.currentTurnScore || null : state.bankableScore;
+  }
+
+  /** The total the Bank button shows: what would be banked, even before it is allowed. */
+  get bankLabelScore(): number {
+    const state = this.state;
+    if (!state) return 0;
+    return this.bankableScore ?? state.pendingTurnScore ?? state.currentTurnScore;
+  }
+
+  /** Plain words for why Bank is greyed out, so a player is never left guessing. */
+  get bankHint(): string | null {
+    const state = this.state;
+    if (!state || this.bankableScore !== null) return null;
+    switch (state.bankBlockedReason) {
+      case 'OpeningThreshold': {
+        const threshold = state.openingThreshold ?? 500;
+        const pending = state.pendingTurnScore ?? state.currentTurnScore;
+        return `Your first bank needs ${threshold.toLocaleString()} to get on the board. ` +
+          `You have ${pending.toLocaleString()}, so try to get ${(threshold - pending).toLocaleString()} more.`;
+      }
+      case 'NonScoringDice':
+        return 'A die you kept does not score. Tap it again to put it back.';
+      case 'NothingToBank':
+        return 'Tap a scoring die to keep it.';
+      default:
+        return null;
+    }
   }
 
   get entries() {
