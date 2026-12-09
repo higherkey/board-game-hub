@@ -97,13 +97,18 @@
   overflow-wrap: anywhere;
 }
 
-.oao-table .oao-big { font-size: clamp(2.5rem, 8vw, 6rem); }
+.oao-table .oao-big { font-size: clamp(2.5rem, 8vw, 6rem); line-height: 1.12; }
+
+/* A phone keeps the hero in thumb reach at the bottom; a TV centres the hero and what follows it as one group,
+   so nothing sits against the bottom edge of the screen. */
+.oao-table > :last-child:not(.oao-top) { margin-block-end: auto; }
 
 .oao-hidden-word { letter-spacing: 0.3em; color: var(--oao-muted); }
 
 .oao-hint, .oao-empty {
   margin: 0;
   max-inline-size: 40rem;
+  text-wrap: balance;
   color: var(--oao-muted);
   font-size: 1.05rem;
 }

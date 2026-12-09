@@ -1,3 +1,6 @@
+/* Clover green tint, as on the game's box; a deep clover green at night so the ink on it still reads. */
+:host-context([data-theme="dark"]) { --clover-tint: color-mix(in srgb, #2f7d4f 32%, var(--bg-surface)); }
+
 .hand-root {
     block-size: 100%;
     inline-size: 100%;
@@ -53,8 +56,8 @@
 
 .prep-grid-2x2 {
     display: grid;
-    grid-template-columns: repeat(2, 95px);
-    grid-template-rows: repeat(2, 95px);
+    grid-template-columns: repeat(2, 150px);
+    grid-template-rows: repeat(2, 150px);
     gap: 6px;
 }
 
@@ -77,7 +80,7 @@
 }
 
 .pair-words {
-    background: #e1f2e6;
+    background: var(--clover-tint, #e1f2e6);
     color: var(--primary);
     border: 2px solid var(--primary);
     border-radius: var(--radius-sm);

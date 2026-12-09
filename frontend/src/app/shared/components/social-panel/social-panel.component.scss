@@ -3,7 +3,7 @@
 }
 
 .social-card {
-    background: white;
+    background: var(--bg-surface);
     border-radius: var(--radius-sm);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     overflow: hidden;
@@ -63,7 +63,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.75rem;
-    background: #f8f9fa;
+    background: var(--legacy-surface, #f8f9fa);
     border-radius: var(--radius-sm);
     margin-bottom: 0.5rem;
 }
@@ -89,7 +89,7 @@
 
 .name {
     font-weight: 600;
-    color: #333;
+    color: var(--legacy-ink, #333);
 }
 
 .request-actions {
@@ -117,8 +117,8 @@
 }
 
 .btn-decline {
-    background: #f3f4f6;
-    color: #1f2937;
+    background: var(--legacy-surface, #f3f4f6);
+    color: var(--legacy-ink, #1f2937);
     /* Darker gray for pass */
 }
 
@@ -128,7 +128,7 @@
 
 .btn-decline:hover {
     background: #e5e7eb;
-    color: #374151;
+    color: var(--legacy-ink, #374151);
 }
 
 /* Chat */
@@ -140,7 +140,7 @@
     flex: 1;
     overflow-y: auto;
     padding: 0.5rem;
-    background: #f8f9fa;
+    background: var(--legacy-surface, #f8f9fa);
     border-radius: var(--radius-sm);
     margin-bottom: 1rem;
     min-height: 250px;
@@ -169,7 +169,7 @@
 }
 
 .message-content {
-    background: white;
+    background: var(--bg-surface);
     padding: 0.75rem 1rem;
     border-radius: var(--radius-sm);
     border-top-left-radius: 4px;
@@ -186,7 +186,7 @@
 
 .message-text {
     margin: 0;
-    color: #333;
+    color: var(--legacy-ink, #333);
     font-size: 0.95rem;
     line-height: 1.4;
 }
@@ -197,7 +197,7 @@
     align-items: center;
     justify-content: center;
     height: 100%;
-    color: #9ca3af;
+    color: var(--legacy-ink-muted, #9ca3af);
     text-align: center;
     padding: 2rem;
 }
@@ -210,7 +210,7 @@
 .empty-state p {
     margin: 0;
     font-weight: 600;
-    color: #6b7280;
+    color: var(--legacy-ink-muted, #6b7280);
 }
 
 .empty-state span {
@@ -225,7 +225,7 @@
 .chat-input input {
     flex: 1;
     padding: 0.875rem 1rem;
-    border: 2px solid #e5e7eb;
+    border: 2px solid var(--legacy-border, #e5e7eb);
     border-radius: var(--radius-sm);
     font-size: 0.95rem;
     transition: all 0.2s;
@@ -259,7 +259,7 @@
 
 /* Add Friend */
 .helper-text {
-    color: #6b7280;
+    color: var(--legacy-ink-muted, #6b7280);
     font-size: 0.9rem;
     margin-bottom: 1rem;
 }
@@ -273,8 +273,8 @@
 .input-wrapper {
     display: flex;
     align-items: center;
-    background: #f8f9fa;
-    border: 2px solid #e5e7eb;
+    background: var(--legacy-surface, #f8f9fa);
+    border: 2px solid var(--legacy-border, #e5e7eb);
     border-radius: var(--radius-sm);
     padding: 0 1rem;
     transition: all 0.2s;
@@ -282,12 +282,12 @@
 
 .input-wrapper:focus-within {
     border-color: #10b981;
-    background: white;
+    background: var(--bg-surface);
     box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
 }
 
 .input-wrapper i {
-    color: #9ca3af;
+    color: var(--legacy-ink-muted, #9ca3af);
     font-size: 1.1rem;
 }
 

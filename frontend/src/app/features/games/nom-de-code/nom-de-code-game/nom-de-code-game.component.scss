@@ -140,8 +140,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     font-weight: 800;
   }
 
+  /* The role sits under the name, so a phone's narrow team card never squeezes the spymaster's name to "Bar...". */
+  .who { display: flex; flex-direction: column; min-inline-size: 0; line-height: 1.2; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .role-tag { flex: none; margin-inline-start: auto; color: var(--ndc-muted); font-size: 0.8rem; }
+  .role-tag { color: var(--ndc-muted); font-size: 0.8rem; }
 }
 
 .setup-actions {

@@ -1,0 +1,43 @@
+:host { display: inline-block; }
+
+/* A segmented control in the board-game-box style: one outlined strip, the chosen part filled with ink. */
+.theme-switch {
+    display: inline-flex;
+    border: 2px solid var(--primary);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    overflow: hidden;
+}
+
+.theme-opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    min-block-size: var(--theme-switch-size, 44px);
+    padding-inline: 0.85rem;
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+
+    & + & { border-inline-start: 2px solid var(--primary); }
+
+    &:hover { background: var(--bg-surface-2); }
+
+    &[aria-checked="true"] {
+        background: var(--primary);
+        color: var(--text-on-primary);
+    }
+
+    &:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -5px; }
+}
+
+.is-compact .theme-opt {
+    min-inline-size: var(--theme-switch-size, 44px);
+    padding-inline: 0;
+    font-size: 1.05rem;
+}

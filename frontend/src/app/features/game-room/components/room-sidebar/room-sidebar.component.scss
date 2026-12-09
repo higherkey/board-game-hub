@@ -50,8 +50,9 @@
     border-top-right-radius: 0;
 }
 
+/* The light brand blue in both themes: white text sits on it. */
 .bg-brand-blue {
-    background-color: var(--brand-blue);
+    background-color: oklch(60% 0.18 250);
 }
 
 .avatar-sm {

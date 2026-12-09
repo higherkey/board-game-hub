@@ -13,6 +13,20 @@
   <!-- PWA -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#00285c">
+  <!-- Apply the saved light/dark choice before anything paints, so the page never flashes the wrong theme.
+       ThemeService (bgh_theme) keeps it current once the app runs. -->
+  <script>
+    (function () {
+      var pref = null;
+      try { pref = localStorage.getItem('bgh_theme'); } catch (e) {}
+      var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      var root = document.documentElement, theme = dark ? 'dark' : 'light';
+      root.setAttribute('data-theme', theme);
+      root.setAttribute('data-bs-theme', theme);
+      root.style.colorScheme = theme;
+      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#091423');
+    })();
+  </script>
   <meta name="apple-mobile-web-app-title" content="BGHub">
   <!-- Fonts -->
   <link rel="preload" href="/assets/fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>

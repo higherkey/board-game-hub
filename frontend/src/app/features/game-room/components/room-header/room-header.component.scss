@@ -161,6 +161,11 @@
         opacity: 0.45;
     }
 
+    :host-context([data-theme="dark"]) &::backdrop {
+        background: var(--scrim);
+        opacity: 1;
+    }
+
     &.open {
         opacity: 1;
         pointer-events: auto;
@@ -218,3 +223,6 @@
         &:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
     }
 }
+
+/* Desktop only, where a pointer needs no 44px target and the header is 52px tall. */
+.header-theme { --theme-switch-size: 38px; }

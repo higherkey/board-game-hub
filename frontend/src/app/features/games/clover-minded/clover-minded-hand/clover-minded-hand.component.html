@@ -22,7 +22,7 @@
                                     *ngIf="getPrepCardForSlot(s, idx) as card"
                                     [card]="card"
                                     [rotation]="getPrepCardRotation(s, idx)"
-                                    [sizePx]="90"
+                                    [sizePx]="150"
                                     [placed]="true">
                                 </app-keyword-card-3d>
                             </div>
@@ -88,7 +88,7 @@
                                         [card]="c"
                                         [rotation]="0"
                                         [interactive]="true"
-                                        [sizePx]="75">
+                                        [sizePx]="100">
                                     </app-keyword-card-3d>
                                 </button>
                                 <div class="occupied-indicator" *ngIf="isOccupiedByOthers(s, c.id)">

@@ -46,6 +46,8 @@ export function playerRange(game: Pick<GameDefinition, 'minPlayers' | 'maxPlayer
 @Component({
     selector: 'app-game-box',
     standalone: true,
+    // A box is a printed object: it looks the same on a dark shelf as on a light one.
+    host: { class: 'theme-light' },
     templateUrl: './game-box.component.html',
     styleUrls: ['./game-box.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush

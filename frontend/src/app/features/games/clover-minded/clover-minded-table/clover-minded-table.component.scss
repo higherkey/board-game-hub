@@ -87,6 +87,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
+
+    /* On a TV the 380px board sat small in the middle of an empty screen; scale the whole board, clues and
+       cards together so their proportions hold. */
+    @media (min-width: 1400px) and (min-height: 900px) { zoom: 1.6; }
 }
 
 .clover-grid-2x2 {

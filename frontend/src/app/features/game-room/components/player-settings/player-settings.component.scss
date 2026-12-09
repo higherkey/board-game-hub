@@ -1,7 +1,7 @@
 .player-settings-panel {
     max-width: 900px;
     margin: 0.5rem auto;
-    background: #ffffff;
+    background: var(--bg-surface);
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-sm, 2px 2px 0px rgba(0, 0, 0, 0.05));
 
@@ -42,7 +42,7 @@
 
 .category-pill {
     padding: 0.2rem 0.6rem;
-    background: white;
+    background: var(--bg-surface);
     border: 2px solid var(--primary);
     border-radius: var(--radius-sm);
     font-size: 0.65rem;

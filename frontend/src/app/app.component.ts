@@ -6,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { ToastComponent } from './shared/components/toast/toast.component';
 import { SignalRService } from './services/signalr.service';
 import { GameDataService } from './services/game-data.service';
+import { ThemeService } from './core/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -16,6 +17,8 @@ import { GameDataService } from './services/game-data.service';
 })
 export class AppComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  /** Created at boot so the theme follows the device from the first page. */
+  private readonly theme = inject(ThemeService);
 
   constructor(
     private readonly router: Router,
