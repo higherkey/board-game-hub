@@ -1,0 +1,20 @@
+<section class="seat-rail" aria-label="Phones in this room">
+    <div class="seat-room">
+        <span class="seat-room-label">Room</span>
+        <span class="seat-room-code">{{ roomCode }}</span>
+    </div>
+
+    <ul *ngIf="players.length; else noPhones" class="seat-list">
+        <li *ngFor="let p of players" class="seat">
+            <img [src]="p.avatarUrl || '/assets/avatars/default.webp'" alt="" width="28" height="28"
+                class="seat-avatar">
+            <span class="seat-name">{{ p.name }}</span>
+            <i *ngIf="p.isHost" class="bi bi-lightning-fill seat-flag" title="Host"></i>
+            <span *ngIf="p.isReady" class="seat-ready" title="Ready"><span class="visually-hidden">Ready</span></span>
+        </li>
+    </ul>
+
+    <ng-template #noPhones>
+        <p class="seat-empty mb-0">Waiting for phones. Scan the code to join.</p>
+    </ng-template>
+</section>

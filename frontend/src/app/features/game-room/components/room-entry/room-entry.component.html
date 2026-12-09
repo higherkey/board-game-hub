@@ -62,6 +62,33 @@
             </div>
         </div>
 
+        <div *ngIf="joinType === 'table'" class="mb-3 text-start">
+            <label id="tableLayoutLabel" class="form-label fw-bold text-primary mb-2">Table Layout:</label>
+            <div class="d-flex gap-2 gap-sm-3" role="radiogroup" aria-labelledby="tableLayoutLabel">
+                <div class="flex-grow-1">
+                    <input type="radio" class="btn-check" name="tableLayout" id="layoutScreen"
+                        value="screen" [(ngModel)]="tableLayout">
+                    <label
+                        class="btn btn-outline-primary w-100 py-2 d-flex flex-column align-items-center gap-1 join-type-card"
+                        for="layoutScreen">
+                        <i class="bi bi-tv fs-4"></i>
+                        <span class="fw-bold small">TV OR LAPTOP</span>
+                    </label>
+                </div>
+                <div class="flex-grow-1">
+                    <input type="radio" class="btn-check" name="tableLayout" id="layoutTablet"
+                        value="tablet" [(ngModel)]="tableLayout">
+                    <label
+                        class="btn btn-outline-primary w-100 py-2 d-flex flex-column align-items-center gap-1 join-type-card"
+                        for="layoutTablet">
+                        <i class="bi bi-tablet-landscape fs-4"></i>
+                        <span class="fw-bold small">TABLET IN THE MIDDLE</span>
+                        <small class="fw-bold text-secondary">Phones around it</small>
+                    </label>
+                </div>
+            </div>
+        </div>
+
         <div *ngIf="isCreating" class="mb-3 text-start">
             <div class="form-check form-switch m-0">
                 <input class="form-check-input" type="checkbox" id="publicSwitch"

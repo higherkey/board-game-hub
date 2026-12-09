@@ -1,0 +1,56 @@
+:host {
+    display: block;
+    flex-shrink: 0;
+}
+
+.table-edge-band {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    min-block-size: 40px;
+    padding-inline: var(--space-sm);
+    background: var(--bg-surface);
+    border-block-end: 2px solid var(--primary);
+}
+
+// Rotated, the band's start edge is the one nearest the play surface.
+:host(.rotated) .table-edge-band {
+    border-block-end: 0;
+    border-block-start: 2px solid var(--primary);
+    transform: rotate(180deg);
+}
+
+.table-edge-status {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.table-edge-progress {
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.table-edge-clock {
+    padding: 0.1rem 0.5rem;
+    border: 2px solid var(--primary);
+    border-radius: var(--radius-sm);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary);
+    white-space: nowrap;
+
+    &.is-urgent {
+        border-color: var(--danger);
+        background: var(--danger);
+        color: var(--bg-surface);
+    }
+}

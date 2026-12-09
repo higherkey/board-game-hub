@@ -1,0 +1,5 @@
+<div class="table-edge-band">
+    <output class="table-edge-status">{{ status }}</output>
+    <span *ngIf="progress" class="table-edge-progress">{{ progress }}</span>
+    <span *ngIf="clock && clock.state !== 'idle'" class="table-edge-clock" [class.is-urgent]="clock.urgent">{{ clock.text }}</span>
+</div>

@@ -600,6 +600,110 @@ describe('GameRoomComponent', () => {
       expect(component.isSidebarCollapsed).toBeTrue();
     });
   });
+
+  describe('tablet Table', () => {
+    const lobbyRoom = { code: 'ABCD', gameType: 'None', state: 'Lobby', players: [] };
+
+    it('shuts the players panel when this device becomes a tablet Table', () => {
+      component.isSidebarCollapsed = false;
+      mockStateService.isTabletTable = true;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeTrue();
+    });
+
+    it('leaves a players panel the player opened alone until the mode changes again', () => {
+      mockStateService.isTabletTable = true;
+      roomSubject.next(lobbyRoom);
+      component.isSidebarCollapsed = false;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeFalse();
+    });
+
+    it('does not shut the players panel for a plain screen Table', () => {
+      mockStateService.isTabletTable = false;
+      component.isSidebarCollapsed = false;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeFalse();
+    });
+  });
+
+  describe('tablet Table in play', () => {
+    const el = () => fixture.nativeElement as HTMLElement;
+    const playing = (tablet: boolean) => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = tablet;
+      roomSubject.next({ code: 'ABCD', state: 'Playing', gameType: 'Babble', roundNumber: 1, isPaused: false, players: [] });
+      mockStateService.gameStarted$.next(true);
+      fixture.detectChanges();
+    };
+    /** DOCUMENT_POSITION_FOLLOWING is set when `other` comes after `node` in the page. */
+    const before = (node: Element, other: Element) => !!(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('puts a rotated status band at the top end and the full game bar at the bottom, below the seats', () => {
+      playing(true);
+      const band = el().querySelector('app-table-edge')!;
+      const seats = el().querySelector('app-seat-rail')!;
+      const bar = el().querySelector('app-game-bar')!;
+      expect(band).not.toBeNull();
+      expect(seats).not.toBeNull();
+      expect(bar).not.toBeNull();
+      expect(before(band, seats)).toBeTrue();
+      expect(before(seats, bar)).toBeTrue();
+      expect(band.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('shows the game status on the band as well as the bar', () => {
+      playing(true);
+      component.chrome.publish({ status: "Guesty's turn", progress: 'Round 2 / 5' });
+      fixture.detectChanges();
+      const band = el().querySelector('app-table-edge')!;
+      const bar = el().querySelector('app-game-bar')!;
+      expect(band.querySelector('.table-edge-status')!.textContent!.trim()).toBe("Guesty's turn");
+      expect(bar.querySelector('.game-bar-status')!.textContent!.trim()).toBe("Guesty's turn");
+    });
+
+    it('keeps the game bar at the top, with no band, on a plain screen Table', () => {
+      playing(false);
+      expect(el().querySelector('app-table-edge')).toBeNull();
+      expect(el().querySelector('app-seat-rail')).toBeNull();
+      expect(el().querySelector('app-game-bar')).not.toBeNull();
+    });
+
+    it('shows the room code on the top band and the room header at the bottom in the lobby', () => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = true;
+      roomSubject.next({ code: 'ABCD', state: 'Lobby', gameType: 'None', players: [] });
+      fixture.detectChanges();
+      const band = el().querySelector('app-table-edge')!;
+      const seats = el().querySelector('app-seat-rail')!;
+      const header = el().querySelector('app-room-header')!;
+      expect(band.querySelector('.table-edge-status')!.textContent!.trim()).toBe('Room ABCD');
+      expect(before(band, seats)).toBeTrue();
+      expect(before(seats, header)).toBeTrue();
+      expect(el().querySelector('app-game-bar')).toBeNull();
+    });
+
+    it('splits the paused overlay on a tablet Table, one copy for each end', () => {
+      playing(true);
+      component.clock.set({ state: 'paused', text: 'Paused', urgent: false });
+      fixture.detectChanges();
+      const far = el().querySelector('.room-overlay.is-far')!;
+      const near = el().querySelector('.room-overlay.is-near')!;
+      expect(el().querySelectorAll('.room-overlay').length).toBe(2);
+      expect(far.textContent).toContain('Paused');
+      expect(near.textContent).toContain('Paused');
+      expect(far.getAttribute('aria-hidden')).toBe('true');
+      expect(near.getAttribute('aria-hidden')).toBeNull();
+    });
+
+    it('keeps a single paused overlay on a plain screen Table', () => {
+      playing(false);
+      component.clock.set({ state: 'paused', text: 'Paused', urgent: false });
+      fixture.detectChanges();
+      expect(el().querySelectorAll('.room-overlay').length).toBe(1);
+      expect(el().querySelector('.is-far')).toBeNull();
+    });
+  });
 });
 
 @Component({ selector: 'app-publishing-game', template: '', standalone: true })

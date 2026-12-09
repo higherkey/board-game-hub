@@ -26,7 +26,10 @@ import { serverNow } from '../../shared/server-clock';
 import { GameChromeService } from './services/game-chrome.service';
 import { GameBarComponent } from './components/game-bar/game-bar.component';
 import { GameMenuComponent } from './components/game-menu/game-menu.component';
+import { SeatRailComponent } from './components/seat-rail/seat-rail.component';
+import { TableEdgeComponent } from './components/table-edge/table-edge.component';
 import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/rules-drawer.component';
+import { TableLayout } from '../../core/platform/table-hand.types';
 import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
@@ -48,6 +51,8 @@ import { ToastService } from '../../shared/services/toast.service';
     RoomEntryComponent,
     GameBarComponent,
     GameMenuComponent,
+    SeatRailComponent,
+    TableEdgeComponent,
     RulesDrawerComponent
   ],
   providers: [GameChromeService],
@@ -89,6 +94,14 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
   public videoLayout: 'sidebar' | 'docked-top' | 'docked-bottom' = 'sidebar';
   public isVideoActive = false;
   public isNavMenuOpen = false;
+
+  /** A tablet in the middle of the table: full-width play, with a seat per phone along the bottom. */
+  get isTabletTable(): boolean {
+    return !this.stateService.needsName && this.stateService.isTabletTable;
+  }
+
+  /** Whether the last room update showed a tablet Table, so the players panel only shuts when that changes. */
+  private wasTabletTable = false;
 
   get selectedGame(): GameDefinition | undefined {
     const type = this.stateService.selectedGameType.toLowerCase();
@@ -251,6 +264,7 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     this.stateService.currentRoom$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(room => {
       this.room = room;
       this.tick();
+      this.syncTabletSidebar();
     });
     this.stateService.currentRoom$.pipe(
       map(room => room?.gameType),
@@ -277,7 +291,18 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     }
   }
 
-  async submitEntry(entryData: { name: string, joinType: 'player' | 'table', isPublic: boolean }) {
+  /**
+   * When this device becomes a tablet Table, shut the players panel: the seat rail shows the phones.
+   * Only a change of mode does this, so a panel the player opened stays open until the next change.
+   */
+  private syncTabletSidebar() {
+    const tablet = this.isTabletTable;
+    if (tablet === this.wasTabletTable) return;
+    this.wasTabletTable = tablet;
+    this.isSidebarCollapsed = tablet;
+  }
+
+  async submitEntry(entryData: { name: string, joinType: 'player' | 'table', isPublic: boolean, tableLayout: TableLayout }) {
     this.stateService.needsName = false;
 
     // Briefly disable transitions when switching from entry to lobby
@@ -396,6 +421,19 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
   /** Games that predate result phases finish after their last round. */
   private isLegacyFinish(room: Room | null): boolean {
     return room?.resultPhase == null && (room?.roundNumber ?? 0) >= (room?.totalRounds ?? room?.settings?.totalRounds ?? 5);
+  }
+
+  /** The big and small lines of the paused and countdown overlays, or null while the round runs. */
+  overlay(amHost: boolean): { big: string; small: string } | null {
+    const state = this.clock()?.state;
+    if (state === 'paused') return { big: 'Paused', small: amHost ? 'Resume from the game menu.' : 'The host will resume the round.' };
+    if (state === 'leadIn') return { big: this.clock()?.text ?? '', small: 'Get ready' };
+    return null;
+  }
+
+  /** The status line the game bar and the top-end band both show. */
+  gameBarStatus(room: Room | null): string {
+    return room?.resultPhase === 'GameOver' && !this.chrome.ended() ? 'Game over' : this.chrome.status();
   }
 
   /** How long players wait past the buzzer for the host before ending a timed-out round themselves. */
