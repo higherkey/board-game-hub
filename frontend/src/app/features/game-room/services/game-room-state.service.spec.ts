@@ -346,6 +346,37 @@ describe('GameRoomStateService', () => {
     }
   });
 
+  describe('tablet Table layout', () => {
+    afterEach(() => localStorage.removeItem('bgh_table_layout'));
+
+    it('is a tablet Table only when this device is a Table in tablet layout', () => {
+      service.isScreen = true;
+      service.setTableLayout('tablet');
+      expect(service.isTabletTable).toBeTrue();
+
+      service.setTableLayout('screen');
+      expect(service.isTabletTable).toBeFalse();
+
+      service.setTableLayout('tablet');
+      service.isScreen = false;
+      expect(service.isTabletTable).toBeFalse();
+    });
+
+    it('remembers the layout chosen when joining as a Table', async () => {
+      const entry = { name: 'Sam', joinType: 'table' as const, isPublic: true, tableLayout: 'tablet' as const };
+      await service.submitEntry('ABCD', false, entry, 'Scatterbrain');
+      expect(service.tableLayout).toBe('tablet');
+      expect(localStorage.getItem('bgh_table_layout')).toBe('tablet');
+    });
+
+    it('keeps the stored layout when joining as a Player', async () => {
+      service.setTableLayout('screen');
+      const entry = { name: 'Sam', joinType: 'player' as const, isPublic: true, tableLayout: 'tablet' as const };
+      await service.submitEntry('ABCD', false, entry, 'Scatterbrain');
+      expect(service.tableLayout).toBe('screen');
+    });
+  });
+
   describe('State Syncing', () => {
     it('should select tableComponent when isScreen is true', (done) => {
       const roomWithHandGame: Room = {

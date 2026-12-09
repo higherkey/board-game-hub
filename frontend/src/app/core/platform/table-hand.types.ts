@@ -14,6 +14,12 @@ export function isHandRole(isScreen: boolean | undefined | null): boolean {
 }
 
 /**
+ * How a Table is laid out. `screen` is a TV, projector or laptop on the wall. `tablet` is a tablet
+ * lying in the middle of the table, with each player's phone as a Hand around it.
+ */
+export type TableLayout = 'screen' | 'tablet';
+
+/**
  * Common inputs passed from GameRoomComponent into game shells via ngComponentOutlet.
  */
 export interface GameShellInputs {
