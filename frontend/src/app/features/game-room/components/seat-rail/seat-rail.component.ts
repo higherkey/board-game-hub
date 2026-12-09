@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Player } from '../../../../services/signalr.service';
 
@@ -18,4 +18,6 @@ export class SeatRailComponent {
   @Input() roomCode = '';
   /** The phones in the room. The Table itself is not a seat. */
   @Input() players: Player[] = [];
+  /** Opens the players panel: the only way to the host controls and video chat on a narrow tablet. */
+  @Output() openPlayers = new EventEmitter<void>();
 }

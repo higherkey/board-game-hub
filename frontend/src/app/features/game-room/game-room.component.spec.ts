@@ -619,6 +619,15 @@ describe('GameRoomComponent', () => {
       expect(component.isSidebarCollapsed).toBeFalse();
     });
 
+    it('does not reopen the players panel when the device stops being a tablet Table', () => {
+      mockStateService.isTabletTable = true;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeTrue();
+      mockStateService.isTabletTable = false;
+      roomSubject.next(lobbyRoom);
+      expect(component.isSidebarCollapsed).toBeTrue();
+    });
+
     it('does not shut the players panel for a plain screen Table', () => {
       mockStateService.isTabletTable = false;
       component.isSidebarCollapsed = false;
@@ -694,6 +703,56 @@ describe('GameRoomComponent', () => {
       expect(near.textContent).toContain('Paused');
       expect(far.getAttribute('aria-hidden')).toBe('true');
       expect(near.getAttribute('aria-hidden')).toBeNull();
+    });
+
+    it('puts the connection banner at the bottom end on a tablet Table, below the seats and above the bar', () => {
+      playing(true);
+      const banners = el().querySelectorAll('app-connection-banner');
+      expect(banners.length).toBe(1);
+      const banner = banners[0];
+      expect(before(el().querySelector('app-seat-rail')!, banner)).toBeTrue();
+      expect(before(banner, el().querySelector('app-game-bar')!)).toBeTrue();
+    });
+
+    it('keeps the connection banner at the top on a plain screen Table', () => {
+      playing(false);
+      const banner = el().querySelector('app-connection-banner')!;
+      expect(before(banner, el().querySelector('app-game-bar')!)).toBeTrue();
+    });
+
+    it('shows no phone tab bar on a tablet Table, but a way back from the players view', () => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = true;
+      roomSubject.next({ code: 'ABCD', state: 'Lobby', gameType: 'None', players: [] });
+      fixture.detectChanges();
+      expect(el().querySelector('app-mobile-tab-bar')).toBeNull();
+      expect(el().querySelector('.back-to-game')).not.toBeNull();
+    });
+
+    it('still shows the phone tab bar on a plain screen Table lobby', () => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = false;
+      roomSubject.next({ code: 'ABCD', state: 'Lobby', gameType: 'None', players: [] });
+      fixture.detectChanges();
+      expect(el().querySelector('app-mobile-tab-bar')).not.toBeNull();
+    });
+
+    it('opens the players panel from the seat rail on a tablet Table', () => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = true;
+      roomSubject.next({ code: 'ABCD', state: 'Lobby', gameType: 'None', players: [] });
+      fixture.detectChanges();
+      const openPlayers = spyOn(component, 'openPlayers');
+      (el().querySelector('app-seat-rail .seat-players') as HTMLButtonElement).click();
+      expect(openPlayers).toHaveBeenCalled();
+    });
+
+    it('asks people to scan the code in the lobby band', () => {
+      mockStateService.needsName = false;
+      mockStateService.isTabletTable = true;
+      roomSubject.next({ code: 'ABCD', state: 'Lobby', gameType: 'None', players: [] });
+      fixture.detectChanges();
+      expect(el().querySelector('app-table-edge .table-edge-progress')!.textContent!.trim()).toBe('Scan the code to join');
     });
 
     it('keeps a single paused overlay on a plain screen Table', () => {

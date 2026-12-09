@@ -30,6 +30,7 @@ import { SeatRailComponent } from './components/seat-rail/seat-rail.component';
 import { TableEdgeComponent } from './components/table-edge/table-edge.component';
 import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/rules-drawer.component';
 import { TableLayout } from '../../core/platform/table-hand.types';
+import { joinsAsTableByDefault, readPreferredRole } from '../../core/platform/table-layout';
 import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
@@ -281,9 +282,9 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
     const clockTimer = this.zone.runOutsideAngular(() => setInterval(() => this.tick(), 500));
     this.destroyRef.onDestroy(() => clearInterval(clockTimer));
 
-    const isMobile = this.deviceService.isMobileValue;
-    const savedRole = typeof localStorage !== 'undefined' ? localStorage.getItem('bgh_preferred_role') : null;
-    this.stateService.isScreen = savedRole ? savedRole === 'table' : !isMobile;
+    // Same default as the join screen, so the role is right before the player submits.
+    const savedRole = readPreferredRole();
+    this.stateService.isScreen = savedRole ? savedRole === 'table' : joinsAsTableByDefault(this.deviceService.isMobileValue);
 
     const guestName = this.authService.getGuestName() || this.authService.currentUserValue?.displayName;
     if (!this.promptPlayerName && guestName) {
@@ -294,12 +295,13 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
   /**
    * When this device becomes a tablet Table, shut the players panel: the seat rail shows the phones.
    * Only a change of mode does this, so a panel the player opened stays open until the next change.
+   * Leaving tablet mode does not reopen the panel: that would undo a collapse the player or the game made.
    */
   private syncTabletSidebar() {
     const tablet = this.isTabletTable;
     if (tablet === this.wasTabletTable) return;
     this.wasTabletTable = tablet;
-    this.isSidebarCollapsed = tablet;
+    if (tablet) this.isSidebarCollapsed = true;
   }
 
   async submitEntry(entryData: { name: string, joinType: 'player' | 'table', isPublic: boolean, tableLayout: TableLayout }) {
