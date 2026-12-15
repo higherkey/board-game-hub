@@ -32,6 +32,7 @@
             </li>
             @if (videoReady) {
                 <li><button type="button" class="menu-item" (click)="pick(startVideo)"><i class="bi bi-camera-video" aria-hidden="true"></i>Video chat</button></li>
+                <li><button type="button" class="menu-item" (click)="pick(startVoice)"><i class="bi bi-mic" aria-hidden="true"></i>{{ isTable ? 'Voice chat (Table)' : 'Voice chat (private)' }}</button></li>
             }
             @if (canUndo) {
                 <li><button type="button" class="menu-item" (click)="pick(undo)"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Undo last move</button></li>

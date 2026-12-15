@@ -26,6 +26,8 @@ export class GameMenuComponent {
     @Output() players = new EventEmitter<void>();
     @Output() toggleSound = new EventEmitter<void>();
     @Output() startVideo = new EventEmitter<void>();
+    @Output() startVoice = new EventEmitter<void>();
+    @Input() isTable = false;
     @Output() undo = new EventEmitter<void>();
     @Output() leave = new EventEmitter<void>();
 

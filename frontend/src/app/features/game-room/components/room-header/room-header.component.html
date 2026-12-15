@@ -32,6 +32,10 @@
             *ngIf="videoChatReady && !isVideoActive" title="Start Video" aria-label="Start Video">
             <i class="bi bi-camera-video"></i>
         </button>
+        <button type="button" class="header-icon-btn" (click)="startVoiceChat.emit()"
+            *ngIf="videoChatReady && !isVideoActive" [title]="voiceTitle" [attr.aria-label]="voiceTitle">
+            <i class="bi bi-mic"></i>
+        </button>
 
     </div>
 
@@ -62,6 +66,10 @@
         <button class="header-icon-btn d-md-none" (click)="startVideoChat.emit()"
             *ngIf="videoChatReady && !isVideoActive" title="Start Video" aria-label="Start Video">
             <i class="bi bi-camera-video"></i>
+        </button>
+        <button class="header-icon-btn d-md-none" (click)="startVoiceChat.emit()"
+            *ngIf="videoChatReady && !isVideoActive" [title]="voiceTitle" [attr.aria-label]="voiceTitle">
+            <i class="bi bi-mic"></i>
         </button>
 
 
