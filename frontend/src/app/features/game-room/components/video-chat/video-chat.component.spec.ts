@@ -65,9 +65,48 @@ describe('VideoChatComponent', () => {
 
     it('should join voice without requesting the camera', async () => {
         await component.joinVoice();
-        expect(mockWebRTCService.initLocalStream).toHaveBeenCalledWith(false);
+        expect(mockWebRTCService.initLocalStream).toHaveBeenCalledWith(false, false);
         expect(component.voiceOnly).toBeTrue();
         expect(component.isVideoActive).toBeTrue();
+    });
+
+    it('preserves mute when rejoining voice until explicitly unmuted', async () => {
+        const firstTrack = { enabled: true, stop: jasmine.createSpy('stop') };
+        const replacementTrack = { enabled: true, stop: jasmine.createSpy('stop') };
+        const tracks = [firstTrack, replacementTrack];
+        let currentTrack = firstTrack;
+        mockWebRTCService.initLocalStream.and.callFake(async (_video: boolean, audioMuted: boolean) => {
+            currentTrack = tracks.shift()!;
+            currentTrack.enabled = !audioMuted;
+            const track = currentTrack;
+            return { getAudioTracks: () => [track] };
+        });
+        mockWebRTCService.stopLocalStream.and.callFake(() => currentTrack.stop());
+        playersSubject.next([{ connectionId: 'peer' }]);
+        try {
+            await component.joinVoice();
+            expect(firstTrack.enabled).toBeTrue();
+            component.toggleAudio();
+            expect(firstTrack.enabled).toBeFalse();
+            component.leaveVideo();
+            expect(firstTrack.stop).toHaveBeenCalledTimes(1);
+
+            mockWebRTCService.startCall.and.callFake(() => {
+                expect(replacementTrack.enabled).toBeFalse();
+            });
+            mockWebRTCService.startCall.calls.reset();
+            await component.joinVoice();
+            expect(mockWebRTCService.initLocalStream).toHaveBeenCalledWith(false, true);
+            expect(mockWebRTCService.startCall).toHaveBeenCalledOnceWith('peer');
+            expect(component.isAudioMuted).toBeTrue();
+            expect(replacementTrack.enabled).toBeFalse();
+
+            component.toggleAudio();
+            expect(component.isAudioMuted).toBeFalse();
+            expect(replacementTrack.enabled).toBeTrue();
+        } finally {
+            playersSubject.next([]);
+        }
     });
 
     it('should toggle audio', async () => {

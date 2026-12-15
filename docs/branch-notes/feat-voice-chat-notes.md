@@ -10,6 +10,7 @@
 
 ## 3. Quick Wins (4b)
 - Added `joinVoice` spec; stub updated.
+- Preserve microphone mute across a same-room rejoin, before WebRTC can attach the replacement track. Cover muted rejoin and explicit unmute with component and service tests.
 
 ## 4. Deferred Items (4c)
 - Mesh topology does not scale past ~6 peers (SFU if needed).

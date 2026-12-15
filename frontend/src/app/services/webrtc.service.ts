@@ -70,10 +70,15 @@ export class WebRTCService {
         });
     }
 
-    public async initLocalStream(video = true): Promise<MediaStream> {
+    public async initLocalStream(video = true, audioMuted = false): Promise<MediaStream> {
         try {
-            this.localStream = await navigator.mediaDevices.getUserMedia({ video, audio: true });
-            return this.localStream;
+            const stream = await navigator.mediaDevices.getUserMedia({ video, audio: true });
+            if (audioMuted) {
+                stream.getAudioTracks().forEach(track => track.enabled = false);
+            }
+            // Apply mute before a peer connection can attach this stream.
+            this.localStream = stream;
+            return stream;
         } catch (error) {
             console.error('Error accessing media devices:', error);
             throw error;

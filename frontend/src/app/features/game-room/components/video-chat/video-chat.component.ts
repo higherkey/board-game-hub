@@ -92,7 +92,7 @@ export class VideoChatComponent implements OnInit, OnDestroy {
   async joinVideo(withVideo = true) {
     try {
       this.voiceOnly = !withVideo;
-      this.localStream = await this.webrtcService.initLocalStream(withVideo);
+      this.localStream = await this.webrtcService.initLocalStream(withVideo, this.isAudioMuted);
       this.isVideoActive = true;
       this.isVideoActiveChange.emit(true);
 
