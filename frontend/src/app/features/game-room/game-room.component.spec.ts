@@ -44,6 +44,7 @@ class HostSettingsStubComponent {
 class VideoChatStubComponent {
   isVideoActive = false;
   joinVideo() { /* stub for testing */ }
+  joinVoice() { /* stub for testing */ }
 }
 
 @Component({ selector: 'app-word-hunt', template: '', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
@@ -96,6 +97,7 @@ class RoomHeaderStubComponent {
   @Input() gameDisplayName: any;
   @Input() videoChatReady: any;
   @Input() isVideoActive: any;
+  @Input() isTable: any;
   @Input() gameStarted: any;
   @Input() currentRound: any;
   @Input() totalRounds: any;
@@ -103,6 +105,7 @@ class RoomHeaderStubComponent {
   @Input() showUndoButton: any;
   @Output() leaveRoom = new EventEmitter<any>();
   @Output() startVideoChat = new EventEmitter<any>();
+  @Output() startVoiceChat = new EventEmitter<any>();
   @Output() requestUndo = new EventEmitter<any>();
 }
 

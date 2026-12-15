@@ -29,6 +29,12 @@ export class RoomHeaderComponent {
   
   @Output() leaveRoom = new EventEmitter<void>();
   @Output() startVideoChat = new EventEmitter<void>();
+  @Input() isTable = false;
+  @Output() startVoiceChat = new EventEmitter<void>();
+
+  get voiceTitle(): string {
+    return this.isTable ? 'Voice chat on the Table (whole room hears it)' : 'Voice chat on this phone (private)';
+  }
 
   isNavMenuOpen = false;
 

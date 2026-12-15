@@ -70,9 +70,9 @@ export class WebRTCService {
         });
     }
 
-    public async initLocalStream(): Promise<MediaStream> {
+    public async initLocalStream(video = true): Promise<MediaStream> {
         try {
-            this.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            this.localStream = await navigator.mediaDevices.getUserMedia({ video, audio: true });
             return this.localStream;
         } catch (error) {
             console.error('Error accessing media devices:', error);

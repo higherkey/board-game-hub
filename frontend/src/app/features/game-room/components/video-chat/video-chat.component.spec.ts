@@ -63,6 +63,13 @@ describe('VideoChatComponent', () => {
         expect(component.isVideoActive).toBeTrue();
     });
 
+    it('should join voice without requesting the camera', async () => {
+        await component.joinVoice();
+        expect(mockWebRTCService.initLocalStream).toHaveBeenCalledWith(false);
+        expect(component.voiceOnly).toBeTrue();
+        expect(component.isVideoActive).toBeTrue();
+    });
+
     it('should toggle audio', async () => {
         await component.joinVideo();
         component.toggleAudio();
