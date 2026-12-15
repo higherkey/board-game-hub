@@ -1,15 +1,14 @@
 # Board Game Hub
 
+> [!IMPORTANT]
+> **This repository is no longer under active development.** It remains public for reference under its existing license.
+>
+> Development has moved to a private, closed-source successor, currently called **Fireside Board Games** (BGH2). The new version is currently free to play.
+
 > Connecting people and making them feel as close as possible no matter where they are in the world.
 
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/richardlitt/standard-readme)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo%20(Prod)-brightgreen?style=flat-square)](https://boardgamehub.eight1fivedesign.com)
-[![Staging Preview](https://img.shields.io/badge/Staging%20Preview-purple?style=flat-square)](https://staging.board-game-hub-frontend.pages.dev)
-[![Dev Preview](https://img.shields.io/badge/Dev%20Preview-blue?style=flat-square)](https://dev.board-game-hub-frontend.pages.dev)
-[![Backend Deploy](https://github.com/higherkey/board-game-hub/actions/workflows/deploy-backend-render.yml/badge.svg)](https://github.com/higherkey/board-game-hub/actions/workflows/deploy-backend-render.yml)
-[![Frontend Deploy](https://github.com/higherkey/board-game-hub/actions/workflows/deploy-frontend-cloudflare.yml/badge.svg)](https://github.com/higherkey/board-game-hub/actions/workflows/deploy-frontend-cloudflare.yml)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=higherkey_board-game-hub&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=higherkey_board-game-hub)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=higherkey_board-game-hub&metric=coverage)](https://sonarcloud.io/summary/new_code?id=higherkey_board-game-hub)
+[![Original Board Game Hub](https://img.shields.io/badge/Original-Board%20Game%20Hub-lightgrey?style=flat-square)](https://boardgamehub.eight1fivedesign.com)
 [![Angular 21](https://img.shields.io/badge/Angular-21-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![Neon Postgres](https://img.shields.io/badge/PostgreSQL-Neon-00E599?style=flat-square&logo=postgresql)](https://neon.tech/)
@@ -18,9 +17,9 @@
 
 Board Game Hub is a multiplayer board game platform created by [eight1five design](https://eight1fivedesign.com). Designed for "Table" (shared screen) and "Hand" (personal device) gameplay, its mission is to bring people together and make them feel right in the same room — no matter where they are in the world.
 
-### 🌐 Deployments & Release Pipeline
+### Original Deployments & Release Pipeline
 
-We follow **[Automated Conventional Semantic Versioning](CONTRIBUTING.md#️-developer-workflow--automated-conventional-semantic-versioning)** (`SemVer 2.0.0` + `Conventional Commits`):
+For reference, the original version used **[Automated Conventional Semantic Versioning](CONTRIBUTING.md#️-developer-workflow--automated-conventional-semantic-versioning)** (`SemVer 2.0.0` + `Conventional Commits`):
 
 | Tier | Branch | Frontend (Cloudflare Pages) | Backend API (Render) | Database (Postgres) | Version Tagging |
 |---|---|---|---|---|---|
@@ -33,7 +32,7 @@ We follow **[Automated Conventional Semantic Versioning](CONTRIBUTING.md#️-dev
 ## Table of Contents
 
 - [Background](#background)
-- [Deployments & Environments](#-deployments--environments)
+- [Original Deployments & Release Pipeline](#original-deployments--release-pipeline)
 - [Install](#install)
 - [Usage](#usage)
 - [Contributing](#contributing)
@@ -133,14 +132,10 @@ For full details, see the [.agent/workflows/testing-workflow.md](.agent/workflow
 
 ## Contributing
 
-We welcome contributions of all kinds! Whether you want to add a new game, improve the platform core, or polish the UX.
-
-Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** for developer workflow standards and legal terms.
-
-- **Using AI?** We have established AI workflows in `.agent/workflows` to help you move faster. Mandatory tracking and testing standards apply to all AI-assisted work.
+This repository no longer accepts new feature requests or ordinary pull requests. [CONTRIBUTING.md](CONTRIBUTING.md) preserves the original workflow and contribution terms for reference.
 
 ---
 
 ## License
 
-Proprietary / Source-Available. You are free to view and contribute to the source code, but commercial use is restricted. See [CONTRIBUTING.md](file:///c:/Programming/board%20game%20hub/CONTRIBUTING.md) for details.
+Proprietary / Source-Available. See [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md) for the existing terms.
