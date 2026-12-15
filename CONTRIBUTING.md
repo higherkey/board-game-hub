@@ -1,14 +1,8 @@
 # Contributing to Board Game Hub
 
-Thank you for your interest in contributing to Board Game Hub! We are excited to build a community around this platform and appreciate your help in making it better.
+This is the original Board Game Hub repository. It is no longer under active development and is kept public for reference. We are no longer accepting new features or ordinary pull requests. See the [README](README.md) for the status of the successor.
 
-## 🌟 How to Contribute
-
-We welcome contributions of all types:
-- **New Games**: Build your favorite board game on our platform.
-- **Platform Features**: Improve room management, social features, or real-time performance.
-- **UI/UX**: Help us polish the "Table" and "Hand" experiences.
-- **Bug Fixes**: Help us keep the platform stable and performant.
+The workflow and contribution terms below are retained for reference.
 
 ## 🛠️ Developer Workflow & Automated Conventional Semantic Versioning
 
