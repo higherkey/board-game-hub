@@ -70,7 +70,7 @@ public class RoomStateSerializerTests
         Assert.IsType<SushiTrainState>(room.GameData);
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
         using var persisted = JsonDocument.Parse(_serializer.Serialize(room));
-        Assert.Equal(2, persisted.RootElement.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(3, persisted.RootElement.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("GameOver", persisted.RootElement.GetProperty("resultPhase").GetString());
     }
 
@@ -81,6 +81,49 @@ public class RoomStateSerializerTests
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
         var copy = _serializer.Deserialize(_serializer.Serialize(room));
         Assert.Equal(ResultPhase.GameOver, copy.ResultPhase);
+    }
+
+    [Fact]
+    public void SchemaThree_PreservesCompletionIdentityAndPendingHistory()
+    {
+        var room = new Room
+        {
+            Code = "HISTORY",
+            State = GameState.Playing,
+            GameType = GameType.Babble,
+            CurrentGameId = "match-1",
+            GameStartedAt = DateTime.UtcNow.AddMinutes(-5),
+            LastCapturedGameId = "previous-match",
+        };
+        var completion = new GameCompletionSnapshot("previous-match", "HISTORY", nameof(GameType.Scatterbrain), true,
+            DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddMinutes(-10),
+            System.Collections.Immutable.ImmutableArray.Create(new GameCompletionPlayerSnapshot("Player", null, 12, false)));
+        room.PendingGameCompletions.Add(completion);
+
+        var restored = _serializer.Deserialize(_serializer.Serialize(room));
+
+        Assert.Equal(room.CurrentGameId, restored.CurrentGameId);
+        Assert.Equal(room.GameStartedAt, restored.GameStartedAt);
+        Assert.Equal(room.LastCapturedGameId, restored.LastCapturedGameId);
+        var restoredCompletion = restored.PendingGameCompletions.Single();
+        Assert.Equal(completion.Id, restoredCompletion.Id);
+        Assert.Equal(completion.RoomCode, restoredCompletion.RoomCode);
+        Assert.Equal(completion.StartedAt, restoredCompletion.StartedAt);
+        Assert.Equal(completion.CompletedAt, restoredCompletion.CompletedAt);
+        Assert.True(completion.Players.SequenceEqual(restoredCompletion.Players));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void LegacyPlaying_AssignsApproximateIdentityButLegacyFinishedDoesNot(int schema)
+    {
+        var playing = _serializer.Deserialize($"{{\"schemaVersion\":{schema},\"code\":\"OLD\",\"state\":\"Playing\",\"createdAt\":\"2026-01-01T00:00:00Z\"}}");
+        Assert.False(string.IsNullOrWhiteSpace(playing.CurrentGameId));
+        Assert.Equal(playing.CreatedAt, playing.GameStartedAt);
+
+        var finished = _serializer.Deserialize($"{{\"schemaVersion\":{schema},\"state\":\"Finished\",\"resultPhase\":\"GameOver\"}}");
+        Assert.Null(finished.CurrentGameId);
     }
 
     [Theory]
@@ -105,7 +148,7 @@ public class RoomStateSerializerTests
     [Fact]
     public void FutureSchema_IsRejected()
     {
-        Assert.Throws<JsonException>(() => _serializer.Deserialize("{\"schemaVersion\":3}"));
+        Assert.Throws<JsonException>(() => _serializer.Deserialize("{\"schemaVersion\":4}"));
     }
 
     [Fact]

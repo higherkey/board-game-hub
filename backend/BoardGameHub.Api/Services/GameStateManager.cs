@@ -237,6 +237,7 @@ public class GameStateManager : IHostedService, IDisposable
             try
             {
                 var lifecycleChanged = RoomLifecyclePolicy.Normalize(liveRoom);
+                if (GameHistorySnapshot.IsGameOver(liveRoom)) GameHistorySnapshot.Capture(liveRoom);
                 snapshot = BuildSnapshot(liveRoom);
                 var isPrivate = RoomGameDataVisibility.RequiresProjection(liveRoom.GameType);
                 if (fullDiff || lastJson == null || isPrivate)
@@ -338,7 +339,7 @@ public class GameStateManager : IHostedService, IDisposable
             RoomCode = room.Code,
             GameType = room.GameType.ToString(),
             State = room.State.ToString(),
-            SchemaVersion = 2,
+            SchemaVersion = 3,
             Revision = room.Revision,
             RoomEnvelopeJson = _serializer.Serialize(room),
             CreatedAt = room.CreatedAt,

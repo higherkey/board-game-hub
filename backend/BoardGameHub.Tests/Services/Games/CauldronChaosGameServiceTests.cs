@@ -472,22 +472,27 @@ public class CauldronChaosGameServiceTests
     public async Task TickRoom_BoilOverRecordsHistoryOnce()
     {
         var room = await Brewing(2, preset: "Readers");
+        room.CurrentGameId = Guid.NewGuid().ToString("N");
+        room.GameStartedAt = DateTime.UtcNow.AddMinutes(-1);
         var rooms = new Mock<IRoomService>();
         var (provider, manager) = TickerDependencies(room, rooms);
         using (provider)
         using (manager)
         {
             var ticker = new CauldronChaosGameService(provider, new Random(3));
+            manager.TrackRoom(room);
             var state = State(room);
             state.Stability = 1;
             foreach (var seat in state.Seats) seat.Order!.ExpiresAt = DateTime.UtcNow.AddSeconds(-1);
 
             (await ticker.TickRoomAsync(room.Code)).Should().BeFalse();
             (await ticker.TickRoomAsync(room.Code)).Should().BeFalse();
+            await manager.ProcessRoomUpdateAsync(room.Code);
 
             room.ResultPhase.Should().Be(ResultPhase.GameOver);
-            rooms.Verify(r => r.RecordGameHistoryAsync(It.Is<Room>(snapshot =>
-                snapshot.Code == room.Code && snapshot.GameType == GameType.CauldronChaos)), Times.Once);
+            room.PendingGameCompletions.Should().ContainSingle();
+            room.PendingGameCompletions.Single().RoomCode.Should().Be(room.Code);
+            room.PendingGameCompletions.Single().GameType.Should().Be(nameof(GameType.CauldronChaos));
         }
     }
 

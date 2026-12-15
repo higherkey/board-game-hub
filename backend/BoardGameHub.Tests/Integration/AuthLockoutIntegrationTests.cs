@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using BoardGameHub.Api.Data;
 using BoardGameHub.Api.Models;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,6 +21,7 @@ public class AuthLockoutIntegrationTests
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
+            builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {

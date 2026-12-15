@@ -105,7 +105,11 @@ public class GameStateManagerDeliveryTests
     public async Task DelayedFarkleCompletion_NormalizesBeforeBroadcastAndPersistence(bool partial)
     {
         var state = new FarkleState { Phase = FarklePhase.Farkled };
-        var room = new Room { Code = "FARKLE", GameType = GameType.Farkle, State = GameState.Playing, GameData = state };
+        var room = new Room
+        {
+            Code = "FARKLE", GameType = GameType.Farkle, State = GameState.Playing, GameData = state,
+            CurrentGameId = Guid.NewGuid().ToString("N"), GameStartedAt = DateTime.UtcNow.AddMinutes(-1)
+        };
         await EstablishBaseline(room);
         // The delayed Farkle callback writes directly to the room rather than passing through SubmitAction.
         state.Phase = FarklePhase.GameOver;
@@ -117,7 +121,7 @@ public class GameStateManagerDeliveryTests
             It.Is<object[]>(args => ((JsonNode)args[0])["state"]!.GetValue<string>() == "Finished"
                 && ((JsonNode)args[0])["resultPhase"]!.GetValue<string>() == "GameOver"),
             It.IsAny<CancellationToken>()), Times.Once);
-        _persistence.Verify(p => p.QueueSave(It.Is<RoomSnapshot>(snapshot => snapshot.State == "Finished" && snapshot.SchemaVersion == 2)), Times.Once);
+        _persistence.Verify(p => p.QueueSave(It.Is<RoomSnapshot>(snapshot => snapshot.State == "Finished" && snapshot.SchemaVersion == 3)), Times.Once);
         _serializer.Verify(s => s.Serialize(It.Is<Room>(r => r.ResultPhase == ResultPhase.GameOver)), Times.Once);
     }
 

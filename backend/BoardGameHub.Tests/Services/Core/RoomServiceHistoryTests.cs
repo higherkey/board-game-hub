@@ -12,7 +12,6 @@ namespace BoardGameHub.Tests.Services.Core;
 /// <summary>Each game is written to history once, when the whole game ends (#238).</summary>
 public class RoomServiceHistoryTests
 {
-    private readonly Mock<IGameHistoryService> _history = new();
     private readonly List<IGameService> _plugins = new();
     private readonly RoomService _sut;
 
@@ -28,14 +27,7 @@ public class RoomServiceHistoryTests
         game.Setup(h => h.Clients).Returns(clients.Object);
         var manager = new GameStateManager(game.Object, new StateDiffService(), NullLogger<GameStateManager>.Instance);
 
-        var provider = new Mock<IServiceProvider>();
-        provider.Setup(p => p.GetService(typeof(IGameHistoryService))).Returns(_history.Object);
-        var scope = new Mock<IServiceScope>();
-        scope.Setup(s => s.ServiceProvider).Returns(provider.Object);
-        var factory = new Mock<IServiceScopeFactory>();
-        factory.Setup(f => f.CreateScope()).Returns(scope.Object);
-
-        _sut = new RoomService(_plugins, admin.Object, game.Object, manager, NullLogger<RoomService>.Instance, factory.Object, null, null);
+        _sut = new RoomService(_plugins, admin.Object, game.Object, manager, NullLogger<RoomService>.Instance);
     }
 
     /// <summary>A round-based game whose EndRound adds a point and shows round results.</summary>
@@ -62,9 +54,6 @@ public class RoomServiceHistoryTests
         _plugins.Add(new FakeRoundGame());
         var room = _sut.CreateRoom("a", "A", false, GameType.Scatterbrain);
         room.Settings.TotalRounds = 3;
-        Room? recorded = null;
-        _history.Setup(h => h.RecordGameSession(It.IsAny<Room>())).Callback<Room>(r => recorded = r).Returns(Task.CompletedTask);
-
         for (var round = 1; round <= 3; round++)
         {
             room.State = GameState.Playing;
@@ -74,10 +63,8 @@ public class RoomServiceHistoryTests
             Assert.Equal(expected, room.ResultPhase);
         }
 
-        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
-        Assert.NotNull(recorded);
-        Assert.NotSame(room, recorded);
-        Assert.Equal(30, recorded!.Players.Single().Score);
+        Assert.Single(room.PendingGameCompletions);
+        Assert.Equal(30, room.PendingGameCompletions.Single().Players.Single().Score);
     }
 
     [Fact]
@@ -96,7 +83,9 @@ public class RoomServiceHistoryTests
         }
 
         Assert.True(GameHistorySnapshot.IsGameOver(room));
-        _history.Verify(h => h.RecordGameSession(It.Is<Room>(r => r.Code == room.Code && r.Players.Count == 2)), Times.Once);
+        Assert.Single(room.PendingGameCompletions);
+        Assert.Equal(room.Code, room.PendingGameCompletions.Single().RoomCode);
+        Assert.Equal(2, room.PendingGameCompletions.Single().Players.Length);
     }
 
     [Fact]
@@ -106,11 +95,11 @@ public class RoomServiceHistoryTests
         room.State = GameState.Playing;
 
         await _sut.EndGame(room.Code);
-        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
+        Assert.Single(room.PendingGameCompletions);
 
         await _sut.EndGame(room.Code);
         Assert.Equal(GameState.Lobby, room.State);
-        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
+        Assert.Single(room.PendingGameCompletions);
     }
 
     [Theory]
@@ -125,7 +114,7 @@ public class RoomServiceHistoryTests
 
         await _sut.CalculateRoundScores(room.Code);
         Assert.Equal(ResultPhase.RoundResults, room.ResultPhase);
-        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Never);
+        Assert.Empty(room.PendingGameCompletions);
 
         if (viaGameSelection)
             await _sut.SetGameType(room.Code, GameType.None);
@@ -135,9 +124,9 @@ public class RoomServiceHistoryTests
         await _sut.SetGameType(room.Code, GameType.None);
         Assert.Equal(GameState.Lobby, room.State);
         Assert.Equal(GameType.None, room.GameType);
-        _history.Verify(h => h.RecordGameSession(It.Is<Room>(s =>
-            s.Code == room.Code && s.GameType == GameType.Scatterbrain && s.Players.Single().Score == 10)), Times.Once);
-        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
+        Assert.Single(room.PendingGameCompletions);
+        Assert.Equal(GameType.Scatterbrain.ToString(), room.PendingGameCompletions.Single().GameType);
+        Assert.Equal(10, room.PendingGameCompletions.Single().Players.Single().Score);
     }
 
     [Fact]
@@ -149,13 +138,12 @@ public class RoomServiceHistoryTests
         await _sut.SetGameType(room.Code, GameType.None);
 
         Assert.Equal(GameState.Lobby, room.State);
-        _history.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Once);
+        Assert.Single(room.PendingGameCompletions);
     }
 
     [Fact]
-    public async Task RecordFailure_IsLoggedNotThrown()
+    public async Task CompletionIsQueuedWithoutWaitingForHistoryPersistence()
     {
-        _history.Setup(h => h.RecordGameSession(It.IsAny<Room>())).ThrowsAsync(new InvalidOperationException("db"));
         var room = _sut.CreateRoom("a", "A", false, GameType.Scatterbrain);
         room.State = GameState.Playing;
 
@@ -163,5 +151,7 @@ public class RoomServiceHistoryTests
 
         Assert.Same(room, result);
         Assert.True(GameHistorySnapshot.IsGameOver(room));
+        Assert.Single(room.PendingGameCompletions);
     }
+
 }

@@ -1,6 +1,8 @@
 using BoardGameHub.Api.Data;
 using BoardGameHub.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace BoardGameHub.Api.Services;
 
@@ -13,13 +15,12 @@ public class GameHistoryService : IGameHistoryService
         _context = context;
     }
 
-    public async Task RecordGameSession(Room room)
+    public async Task RecordGameSession(GameCompletionSnapshot completion)
     {
-        // This accepts the in-memory Room object and saves it as a GameSession
-        if (room.Players.Count == 0) return; // Don't save empty games
+        if (completion.Players.IsDefaultOrEmpty || await _context.GameSessions.AnyAsync(s => s.Id == completion.Id)) return;
 
         // Find all User IDs in the room and check which ones actually exist in the DB
-        var potentialUserIds = room.Players
+        var potentialUserIds = completion.Players
             .Select(p => p.UserId)
             .Where(id => !string.IsNullOrEmpty(id))
             .Distinct()
@@ -37,17 +38,18 @@ public class GameHistoryService : IGameHistoryService
 
         var session = new GameSession
         {
-            RoomCode = room.Code,
-            GameType = room.GameType.ToString(),
-            IsPublic = room.IsPublic,
-            StartTime = DateTime.UtcNow.AddMinutes(-1), // Approximation if not tracked in Room
-            EndTime = DateTime.UtcNow
+            Id = completion.Id,
+            RoomCode = completion.RoomCode,
+            GameType = completion.GameType,
+            IsPublic = completion.IsPublic,
+            StartTime = completion.StartedAt,
+            EndTime = completion.CompletedAt
         };
 
         var sessionPlayers = new List<GameSessionPlayer>();
         
         // Sorting players by score to determine rank
-        var sortedPlayers = room.Players.OrderByDescending(p => p.Score).ToList();
+        var sortedPlayers = completion.Players.OrderByDescending(p => p.Score).ToList();
         
         for (int i = 0; i < sortedPlayers.Count; i++)
         {
@@ -64,7 +66,7 @@ public class GameHistoryService : IGameHistoryService
             {
                 GameSessionId = session.Id,
                 UserId = userId,
-                DisplayName = p.Name,
+                DisplayName = p.DisplayName,
                 Score = p.Score,
                 Rank = i + 1
             });
@@ -73,7 +75,21 @@ public class GameHistoryService : IGameHistoryService
         session.Players = sessionPlayers;
         
         _context.GameSessions.Add(session);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsDuplicateSessionId(ex))
+        {
+            // Concurrent notifications for the same immutable completion are success.
+        }
+    }
+
+    private static bool IsDuplicateSessionId(Exception exception)
+    {
+        for (var current = exception; current != null; current = current.InnerException!)
+            if (current is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_GameSessions" }) return true;
+        return false;
     }
 
     public async Task<List<GameSessionPlayer>> GetUserGameHistory(string userId, int count = 20)

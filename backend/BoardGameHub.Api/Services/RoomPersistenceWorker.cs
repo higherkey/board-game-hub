@@ -376,6 +376,7 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
             }
 
             // Handle Upserts
+            var currentSnapshotCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (upserts.Count > 0)
             {
                 var roomCodes = upserts.Keys.ToList();
@@ -389,6 +390,7 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
                     if (existingEntities.TryGetValue(code, out var entity))
                     {
                         // Monotonic revision check: only apply updates with strictly higher revision
+                        if (snapshot.Revision < entity.Revision) continue;
                         if (snapshot.Revision > entity.Revision)
                         {
                             entity.GameType = snapshot.GameType;
@@ -398,10 +400,14 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
                             entity.RoomEnvelopeJson = snapshot.RoomEnvelopeJson;
                             entity.UpdatedAt = snapshot.UpdatedAt;
                             entity.ExpiresAt = snapshot.ExpiresAt;
+                            currentSnapshotCodes.Add(code);
                         }
+                        else if (snapshot.RoomEnvelopeJson == entity.RoomEnvelopeJson)
+                            currentSnapshotCodes.Add(code);
                     }
                     else
                     {
+                        currentSnapshotCodes.Add(code);
                         db.ActiveRooms.Add(new ActiveRoom
                         {
                             RoomCode = snapshot.RoomCode.ToUpperInvariant(),
@@ -419,11 +425,15 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
             }
 
             await db.SaveChangesAsync(ct);
+            foreach (var (code, snapshot) in upserts)
+                if (currentSnapshotCodes.Contains(code)) await ProcessPendingCompletionsAsync(snapshot, ct);
         }
         catch (DbUpdateConcurrencyException cex)
         {
             _logger.LogWarning(cex, "Optimistic concurrency conflict while saving active room batch. Falling back to individual saves.");
-            await FallbackPersistIndividuallyAsync(upserts, ct);
+            var persistedCodes = await FallbackPersistIndividuallyAsync(upserts, ct);
+            foreach (var (code, snapshot) in upserts)
+                if (persistedCodes.Contains(code)) await ProcessPendingCompletionsAsync(snapshot, ct);
         }
         catch (Exception ex)
         {
@@ -431,8 +441,57 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
         }
     }
 
-    private async Task FallbackPersistIndividuallyAsync(Dictionary<string, RoomSnapshot> upserts, CancellationToken ct)
+    internal async Task ProcessPendingCompletionsAsync(RoomSnapshot snapshot, CancellationToken ct = default)
     {
+        var persistedRoom = _serializer.Deserialize(snapshot.RoomEnvelopeJson, _gameServices);
+        var manager = _gameStateManager;
+        if (manager == null)
+        {
+            using var lookupScope = _scopeFactory.CreateScope();
+            manager = lookupScope.ServiceProvider.GetService<GameStateManager>();
+        }
+
+        foreach (var completion in persistedRoom.PendingGameCompletions.ToArray())
+        {
+            var recorded = false;
+            for (var attempt = 0; attempt < 3 && !recorded; attempt++)
+            {
+                try
+                {
+                    using var historyScope = _scopeFactory.CreateScope();
+                    var history = historyScope.ServiceProvider.GetRequiredService<IGameHistoryService>();
+                    await history.RecordGameSession(completion);
+                    recorded = true;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "History attempt {Attempt} failed for game {GameId} in room {RoomCode}.", attempt + 1, completion.Id, completion.RoomCode);
+                }
+            }
+
+            if (!recorded || manager?.GetRoom(completion.RoomCode) is not { } liveRoom) continue;
+            var acknowledged = false;
+            await liveRoom.StateLock.WaitAsync(ct);
+            try
+            {
+                acknowledged = liveRoom.PendingGameCompletions.RemoveAll(item => SameCompletion(item, completion)) > 0;
+            }
+            finally
+            {
+                liveRoom.StateLock.Release();
+            }
+            if (acknowledged) manager.MarkDirty(liveRoom.Code);
+        }
+    }
+
+    private static bool SameCompletion(GameCompletionSnapshot left, GameCompletionSnapshot right) =>
+        left.Id == right.Id && left.RoomCode == right.RoomCode && left.GameType == right.GameType &&
+        left.IsPublic == right.IsPublic && left.StartedAt == right.StartedAt && left.CompletedAt == right.CompletedAt &&
+        left.Players.SequenceEqual(right.Players);
+
+    private async Task<HashSet<string>> FallbackPersistIndividuallyAsync(Dictionary<string, RoomSnapshot> upserts, CancellationToken ct)
+    {
+        var persistedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (code, snapshot) in upserts)
         {
             try
@@ -452,7 +511,10 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
                         existing.UpdatedAt = snapshot.UpdatedAt;
                         existing.ExpiresAt = snapshot.ExpiresAt;
                         await db.SaveChangesAsync(ct);
+                        persistedCodes.Add(code);
                     }
+                    else if (snapshot.Revision == existing.Revision && snapshot.RoomEnvelopeJson == existing.RoomEnvelopeJson)
+                        persistedCodes.Add(code);
                 }
                 else
                 {
@@ -469,6 +531,7 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
                         ExpiresAt = snapshot.ExpiresAt
                     });
                     await db.SaveChangesAsync(ct);
+                    persistedCodes.Add(code);
                 }
             }
             catch (Exception ex)
@@ -476,6 +539,7 @@ public class RoomPersistenceWorker : IHostedService, IRoomPersistenceService, ID
                 _logger.LogWarning(ex, "Individual fallback save failed for room {RoomCode}.", code);
             }
         }
+        return persistedCodes;
     }
 
     public void Dispose()

@@ -124,6 +124,7 @@ public class FarkleServiceTests
         var room = new Room
         {
             Code = "FARK", GameType = GameType.Farkle, State = GameState.Playing, GameData = scheduled,
+            CurrentGameId = Guid.NewGuid().ToString("N"), GameStartedAt = DateTime.UtcNow.AddMinutes(-1),
             Players = new() { new() { ConnectionId = "p1", Name = "One" }, new() { ConnectionId = "p2", Name = "Two" } }
         };
         var rooms = new Mock<IRoomService>();
@@ -138,12 +139,16 @@ public class FarkleServiceTests
         services.AddSingleton(manager);
         using var provider = services.BuildServiceProvider();
         var plugin = new FarkleService(NullLogger<FarkleService>.Instance, provider);
+        manager.TrackRoom(room);
 
         await plugin.ExecuteAutoAdvance(room.Code, scheduled);
         await plugin.ExecuteAutoAdvance(room.Code, scheduled);
+        await manager.ProcessRoomUpdateAsync(room.Code);
 
         Assert.Equal(ResultPhase.GameOver, room.ResultPhase);
-        rooms.Verify(r => r.RecordGameHistoryAsync(It.Is<Room>(h => h.Code == "FARK" && h.Players.Count == 2 && !ReferenceEquals(h, room))), Times.Once);
+        room.PendingGameCompletions.Should().ContainSingle();
+        room.PendingGameCompletions.Single().RoomCode.Should().Be("FARK");
+        room.PendingGameCompletions.Single().Players.Should().HaveCount(2);
     }
 
     [Theory]

@@ -363,7 +363,6 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
         if (room == null) return false;
         var roomService = scope.ServiceProvider.GetRequiredService<IRoomService>();
         var manager = scope.ServiceProvider.GetRequiredService<GameStateManager>();
-        Room? historySnapshot = null;
         bool stillPlaying;
 
         await room.StateLock.WaitAsync();
@@ -377,7 +376,6 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
             {
                 RoomLifecyclePolicy.Normalize(room);
                 // A boil-over or the last level ends the game here, outside RoomService (#238).
-                if (GameHistorySnapshot.IsGameOver(room)) historySnapshot = GameHistorySnapshot.Capture(room);
                 manager.MarkDirty(room.Code);
             }
             stillPlaying = room.State == GameState.Playing;
@@ -387,7 +385,6 @@ public class CauldronChaosGameService : BaseGameService<CauldronChaosState>
             room.StateLock.Release();
         }
 
-        if (historySnapshot != null) await roomService.RecordGameHistoryAsync(historySnapshot);
         return stillPlaying;
     }
 

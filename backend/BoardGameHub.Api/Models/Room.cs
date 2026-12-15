@@ -45,6 +45,17 @@ public class Room
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public DateTime ExpiresAt { get; set; } = DateTime.UtcNow.AddHours(4);
 
+    // Server-only logical match identity and immutable history work queue. The state
+    // serializer maps these explicitly; ordinary wire and undo JSON must not expose them.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? CurrentGameId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTime? GameStartedAt { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LastCapturedGameId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<GameCompletionSnapshot> PendingGameCompletions { get; } = new();
+
     public string? HostScreenId { get; set; }
     public string? HostPlayerId { get; set; }
     public string? CreatorConnectionId { get; set; } // The original creator

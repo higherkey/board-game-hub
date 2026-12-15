@@ -9,7 +9,7 @@ namespace BoardGameHub.Api.Services;
 /// </summary>
 public class RoomStateEnvelope
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 3;
     public string Code { get; set; } = string.Empty;
     public long Revision { get; set; } = 0;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -36,6 +36,10 @@ public class RoomStateEnvelope
     public UndoSettings UndoSettings { get; set; } = new();
     public UndoVote? CurrentVote { get; set; }
     public JsonElement? RawGameData { get; set; }
+    public string? CurrentGameId { get; set; }
+    public DateTime? GameStartedAt { get; set; }
+    public string? LastCapturedGameId { get; set; }
+    public List<GameCompletionSnapshot> PendingGameCompletions { get; set; } = new();
 }
 
 /// <summary>

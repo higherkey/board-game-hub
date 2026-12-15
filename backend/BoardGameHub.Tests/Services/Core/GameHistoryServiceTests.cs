@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using BoardGameHub.Api.Data;
@@ -30,20 +31,13 @@ public class GameHistoryServiceTests
     public async Task RecordGameSession_ShouldSaveSession_WithCorrectRankings()
     {
         // Arrange
-        var room = new Room
-        {
-            Code = "TEST",
-            GameType = GameType.Scatterbrain,
-            Players = new List<Player>
-            {
-                new Player { Name = "Winner", Score = 100, UserId = "u1" },
-                new Player { Name = "RunnerUp", Score = 50, UserId = "u2" },
-                new Player { Name = "Loser", Score = 0 } // Guest
-            }
-        };
+        var completion = Completion("TEST",
+            new("Winner", "u1", 100, false),
+            new("RunnerUp", "u2", 50, false),
+            new("Loser", null, 0, false));
 
         // Act
-        await _sut.RecordGameSession(room);
+        await _sut.RecordGameSession(completion);
 
         // Assert
         var session = await _context.GameSessions.Include(s => s.Players).FirstOrDefaultAsync();
@@ -62,14 +56,18 @@ public class GameHistoryServiceTests
     public async Task RecordGameSession_ShouldIgnoreEmptyRoom()
     {
         // Arrange
-        var room = new Room { Code = "EMPTY", Players = new List<Player>() };
+        var completion = Completion("EMPTY");
 
         // Act
-        await _sut.RecordGameSession(room);
+        await _sut.RecordGameSession(completion);
 
         // Assert
         (await _context.GameSessions.CountAsync()).Should().Be(0);
     }
+
+    private static GameCompletionSnapshot Completion(string roomCode, params GameCompletionPlayerSnapshot[] players) =>
+        new(Guid.NewGuid().ToString("N"), roomCode, nameof(GameType.Scatterbrain), false,
+            DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow, players.ToImmutableArray());
 
     [Fact]
     public async Task GetUserGameHistory_ShouldReturnUserGames()

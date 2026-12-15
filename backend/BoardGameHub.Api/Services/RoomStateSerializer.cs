@@ -43,7 +43,7 @@ public class RoomStateSerializer : IRoomStateSerializer
 
         var envelope = new RoomStateEnvelope
         {
-            SchemaVersion = 2,
+            SchemaVersion = 3,
             Code = room.Code,
             Revision = room.Revision,
             CreatedAt = room.CreatedAt,
@@ -92,7 +92,11 @@ public class RoomStateSerializer : IRoomStateSerializer
                 CreatedAt = room.CurrentVote.CreatedAt,
                 Votes = new Dictionary<string, bool>(room.CurrentVote.Votes)
             } : null,
-            RawGameData = rawGameData
+            RawGameData = rawGameData,
+            CurrentGameId = room.CurrentGameId,
+            GameStartedAt = room.GameStartedAt,
+            LastCapturedGameId = room.LastCapturedGameId,
+            PendingGameCompletions = room.PendingGameCompletions.ToList()
         };
 
         return JsonSerializer.Serialize(envelope, DefaultOptions);
@@ -108,7 +112,7 @@ public class RoomStateSerializer : IRoomStateSerializer
         var envelope = JsonSerializer.Deserialize<RoomStateEnvelope>(json, DefaultOptions)
             ?? throw new JsonException("Failed to deserialize RoomStateEnvelope from JSON.");
 
-        if (envelope.SchemaVersion is < 1 or > 2)
+        if (envelope.SchemaVersion is < 1 or > 3)
             throw new JsonException($"Unsupported room state schema version {envelope.SchemaVersion}.");
 
         var room = new Room
@@ -152,6 +156,19 @@ public class RoomStateSerializer : IRoomStateSerializer
             UndoSettings = envelope.UndoSettings ?? new UndoSettings(),
             CurrentVote = envelope.CurrentVote
         };
+
+        if (envelope.SchemaVersion >= 3)
+        {
+            room.CurrentGameId = envelope.CurrentGameId;
+            room.GameStartedAt = envelope.GameStartedAt;
+            room.LastCapturedGameId = envelope.LastCapturedGameId;
+            room.PendingGameCompletions.AddRange(envelope.PendingGameCompletions ?? new());
+        }
+        else if (room.State == GameState.Playing)
+        {
+            room.CurrentGameId = Guid.NewGuid().ToString("N");
+            room.GameStartedAt = room.CreatedAt;
+        }
 
         if (envelope.RawGameData.HasValue && envelope.RawGameData.Value.ValueKind != JsonValueKind.Null && envelope.RawGameData.Value.ValueKind != JsonValueKind.Undefined)
         {

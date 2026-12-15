@@ -359,8 +359,8 @@ public class GameHubTests
         await _sut.EndRound("TEST");
 
         // Assert
-        // RoomService records the finished game once; the hub no longer records each round (#238).
-        _mockHistoryService.Verify(h => h.RecordGameSession(It.IsAny<Room>()), Times.Never);
+        // The hub leaves durable history delivery to the room snapshot worker (#238).
+        _mockHistoryService.Verify(h => h.RecordGameSession(It.IsAny<GameCompletionSnapshot>()), Times.Never);
         _mockClientProxy.Verify(c => c.SendCoreAsync("RoundEnded", It.Is<object[]>(args => ((Room)args[0]).Code == room.Code), default), Times.Once);
     }
 
