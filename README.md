@@ -4,6 +4,8 @@
 > **This repository is no longer under active development.** It remains public for reference under its existing license.
 >
 > Development has moved to a private, closed-source successor, currently called **Fireside Board Games** (BGH2). The new version is currently free to play.
+>
+> [Play the current version](https://hearthside-games.netlify.app/)
 
 > Connecting people and making them feel as close as possible no matter where they are in the world.
 
