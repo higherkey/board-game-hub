@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **This repository is no longer under active development.** It remains public for reference under its existing license.
 >
-> Development has moved to a private, closed-source successor, currently called **Fireside Board Games** (BGH2). The new version is currently free to play.
+> Development has moved to a private, closed-source successor: **Hearthside Board Games** (BGH2). The new version is currently free to play.
 >
 > [Play the current version](https://hearthside-games.netlify.app/)
 
