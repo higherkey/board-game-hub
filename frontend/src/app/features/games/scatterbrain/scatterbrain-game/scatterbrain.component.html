@@ -48,7 +48,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
                 <h3 class="m-0 fw-bold">Checking answers for <span class="text-primary">{{ letter }}</span></h3>
-                <p class="text-secondary small m-0">Read them out. Challenge any answer from your phone. Matching answers don't score.</p>
+                <p class="text-secondary small m-0">Read them out. Challenge any answer from your own screen. Matching answers don't score.</p>
             </div>
             <button *ngIf="isHost" type="button" class="btn btn-primary fw-bold" (click)="scoreRound()" [disabled]="!!challenge">
                 <i class="bi bi-calculator me-2" aria-hidden="true"></i>Score the round
@@ -70,7 +70,7 @@
                     <div class="progress mt-2" style="height: 8px;" role="progressbar" [attr.aria-valuenow]="voteCount" [attr.aria-valuemax]="totalVoters">
                         <div class="progress-bar bg-warning" [style.width.%]="votePercentage"></div>
                     </div>
-                    <div class="small text-secondary mt-1">{{ voteCount }} of {{ totalVoters }} voted · vote on your phone</div>
+                    <div class="small text-secondary mt-1">{{ voteCount }} of {{ totalVoters }} voted · vote on your own screen</div>
                     <button *ngIf="isHost" type="button" class="btn btn-link btn-sm" (click)="closeVote()">Close the vote now</button>
                 </div>
             </div>

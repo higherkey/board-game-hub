@@ -217,10 +217,13 @@
             <div *ngIf="!stateService.needsName && (stateService.gameStarted$ | async)" class="h-100 w-100 fade-in position-relative d-flex flex-column">
 
                 <div class="flex-grow-1 position-relative overflow-hidden">
-                    <ng-container *ngIf="stateService.gameComponent$ | async as component" 
-                                  [ngComponentOutlet]="component" 
-                                  [ngComponentOutletInputs]="(stateService.gameInputs$ | async) || {}">
-                    </ng-container>
+                    <!-- A Hand on a computer keeps its phone-sized layout instead of stretching across the screen. -->
+                    <div class="game-surface h-100" [class.game-surface--hand]="!stateService.isScreen">
+                        <ng-container *ngIf="stateService.gameComponent$ | async as component"
+                                      [ngComponentOutlet]="component"
+                                      [ngComponentOutletInputs]="(stateService.gameInputs$ | async) || {}">
+                        </ng-container>
+                    </div>
 
                     <!-- Paused and lead-in overlays cover the play surface only, so the game bar and clock stay readable. -->
                     <!-- On a tablet Table the overlay is split in two, so each end reads its own copy. -->

@@ -30,6 +30,7 @@ import { SeatRailComponent } from './components/seat-rail/seat-rail.component';
 import { TableEdgeComponent } from './components/table-edge/table-edge.component';
 import { RulesDrawerComponent } from '../games/shared/components/rules-drawer/rules-drawer.component';
 import { TableLayout } from '../../core/platform/table-hand.types';
+import { isTabletDevice } from '../../core/platform/table-layout';
 import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
@@ -283,7 +284,8 @@ export class GameRoomComponent implements OnInit, AfterViewInit {
 
     const isMobile = this.deviceService.isMobileValue;
     const savedRole = typeof localStorage !== 'undefined' ? localStorage.getItem('bgh_preferred_role') : null;
-    this.stateService.isScreen = savedRole ? savedRole === 'table' : !isMobile;
+    // Same default as the join card: a tablet, or the computer creating the room, starts as the Table.
+    this.stateService.isScreen = savedRole ? savedRole === 'table' : !isMobile && (this.isCreating || isTabletDevice());
 
     const guestName = this.authService.getGuestName() || this.authService.currentUserValue?.displayName;
     if (!this.promptPlayerName && guestName) {

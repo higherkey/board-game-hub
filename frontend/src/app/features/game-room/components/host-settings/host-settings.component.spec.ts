@@ -251,7 +251,7 @@ describe('HostSettingsComponent', () => {
             expect(component.startBlocker).toBeNull();
         });
 
-        it("lets a phone-ready game start with phones only", () => {
+        it("lets a Table-optional game start with no Table", () => {
             component.players = hands(2) as any;
             expect(component.startBlocker).toBeNull();
         });
