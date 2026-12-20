@@ -40,7 +40,7 @@
       <div class="centre" aria-live="polite">
         @switch (game.phase) {
           @case ('Ready') { <p class="shout">Get ready!</p> }
-          @case ('Passing') { <p class="hint">Tap your phone to toss it!</p> }
+          @case ('Passing') { <p class="hint">Tap your screen to toss it!</p> }
           @case ('Popped') { <p class="shout pop">POP!</p><p class="hint">{{ poppedSeat?.name }} got splatted. Everyone else gets a star.</p> }
           @case ('GameOver') {
             <p class="shout"><i class="bi bi-trophy-fill" aria-hidden="true"></i> {{ status }}</p>
@@ -99,7 +99,7 @@
 </section>
 
 <ng-template #rules>
-  <p>The potato is ticking! When it lands on your phone, tap anywhere to toss it to someone else. It flies to a surprise player.</p>
+  <p>The potato is ticking! When it lands on your screen, tap anywhere to toss it to someone else. It flies to a surprise player.</p>
   <p>When it pops, whoever is holding it gets splatted and everyone else gets a star. Nobody is ever out. Most stars after the last potato wins.</p>
   <p>Faster wobbles and ticks mean it's about to pop. The host's Rounds setting is how many potatoes you play.</p>
 </ng-template>

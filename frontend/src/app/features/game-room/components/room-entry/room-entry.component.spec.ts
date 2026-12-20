@@ -90,6 +90,30 @@ describe('RoomEntryComponent', () => {
       phone.detectChanges();
       expect(phone.componentInstance.joinType).toBe('player');
     });
+
+    it("joins a computer as a Player in someone else's room", () => {
+      spyOnProperty(TestBed.inject(DeviceService), 'isMobileValue').and.returnValue(false);
+      const laptop = TestBed.createComponent(RoomEntryComponent);
+      laptop.detectChanges();
+      expect(laptop.componentInstance.joinType).toBe('player');
+    });
+
+    it("keeps a wide tablet as the Table, even joining someone else's room", () => {
+      spyOnProperty(TestBed.inject(DeviceService), 'isMobileValue').and.returnValue(false);
+      spyOnProperty(navigator, 'userAgent').and.returnValue('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15');
+      spyOnProperty(navigator, 'maxTouchPoints').and.returnValue(5);
+      const tablet = TestBed.createComponent(RoomEntryComponent);
+      tablet.detectChanges();
+      expect(tablet.componentInstance.joinType).toBe('table');
+    });
+
+    it('makes the computer that creates the room the Table', () => {
+      spyOnProperty(TestBed.inject(DeviceService), 'isMobileValue').and.returnValue(false);
+      const laptop = TestBed.createComponent(RoomEntryComponent);
+      laptop.componentInstance.isCreating = true;
+      laptop.detectChanges();
+      expect(laptop.componentInstance.joinType).toBe('table');
+    });
   });
 
   describe('table layout', () => {

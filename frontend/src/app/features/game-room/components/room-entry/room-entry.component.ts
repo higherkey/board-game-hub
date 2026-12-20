@@ -39,9 +39,11 @@ export class RoomEntryComponent implements OnInit {
   ngOnInit() {
     this.promptPlayerName = this.initialName;
     if (!this.joinType) {
-      // A phone joins as a Player. A tablet joins as the Table, since it is the one most likely to sit in the middle.
+      // A phone joins as a Player, and so does a computer joining someone else's room (every player on their own screen).
+      // A tablet, or the computer that creates the room, joins as the Table: it is the one most likely to be shared.
       const phone = this.deviceService.isMobileValue && !isTabletDevice();
-      this.joinType = phone ? 'player' : 'table';
+      const joiningComputer = !this.deviceService.isMobileValue && !isTabletDevice() && !this.isCreating;
+      this.joinType = phone || joiningComputer ? 'player' : 'table';
     }
     this.tableLayout = readTableLayout() ?? defaultTableLayout();
   }

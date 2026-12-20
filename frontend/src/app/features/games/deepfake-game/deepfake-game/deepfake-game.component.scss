@@ -72,6 +72,12 @@
     box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
     overflow: hidden;
 
+    // On a laptop the full-width paper runs off the bottom; size it to the screen height instead.
+    @media (min-width: 992px) {
+        max-inline-size: max(20rem, calc((100dvh - 14rem) * 4 / 3)); // The Table's own size rule uses the same offset, so it is unchanged.
+        margin-inline: auto;
+    }
+
     &.is-my-turn { border-color: var(--ink, var(--accent)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ink, var(--accent)) 35%, transparent); }
 }
 

@@ -40,4 +40,22 @@ describe('SymbologyComponent', () => {
     it('should create', () => {
         expect(component).toBeTruthy();
     });
+
+    it('sends a guess and clears the box, but ignores a blank one', () => {
+        component.guess = '   ';
+        component.submitGuess();
+        expect(mockSignalRService.submitGuess).not.toHaveBeenCalled();
+
+        component.guess = 'Moon';
+        component.submitGuess();
+        expect(mockSignalRService.submitGuess).toHaveBeenCalledWith('Moon');
+        expect(component.guess).toBe('');
+    });
+
+    it('passes markers placed and removed to the server', () => {
+        component.onMarkerPlaced({ icon: 'sun', type: 'main', color: 'red' });
+        component.onMarkerRemoved('m1');
+        expect(mockSignalRService.symbologyPlaceMarker).toHaveBeenCalledWith('sun', 'main', 'red');
+        expect(mockSignalRService.symbologyRemoveMarker).toHaveBeenCalledWith('m1');
+    });
 });

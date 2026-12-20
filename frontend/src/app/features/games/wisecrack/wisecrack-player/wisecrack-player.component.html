@@ -23,12 +23,12 @@
 
         <div *ngFor="let assignment of myAssignments; let i = index"
             class="card shadow-sm border-0 bg-surface-3 p-4 rounded-4">
-            <p class="h5 fw-bold mb-3 text-light">
+            <p class="h5 fw-bold mb-3">
                 {{assignment.text}}
             </p>
             <div *ngIf="!hasAnswered(assignment.promptId); else answeredTemplate">
                 <textarea [(ngModel)]="inputs[assignment.promptId]" rows="3"
-                    class="form-control form-control-lg bg-surface border-0 text-white mb-3"
+                    class="form-control form-control-lg bg-surface border-0 mb-3"
                     placeholder="Type something funny..."
                     aria-label="Your response to prompt">
                 </textarea>

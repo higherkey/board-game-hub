@@ -387,3 +387,11 @@
     min-block-size: 48px;
     font-weight: 700;
 }
+
+// Hand views are built for a phone; on a computer, centre them at a readable width.
+.game-surface--hand {
+    @media (min-width: 992px) {
+        max-inline-size: 760px;
+        margin-inline: auto;
+    }
+}

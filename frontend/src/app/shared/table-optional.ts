@@ -1,14 +1,14 @@
 /**
- * Games a group can play to the end with only phones, no Table (shared screen).
+ * Games a group can play to the end with no Table (shared screen): every player on their own phone or computer.
  * A game not listed here needs a Table, so a new game opts in once its Hand view
  * shows everything players need and nothing waits on a Table to move on.
  */
-const PHONE_READY_GAMES: ReadonlySet<string> = new Set([
+const TABLE_OPTIONAL_GAMES: ReadonlySet<string> = new Set([
     'Yacht', 'PictureBingo', 'Babble', 'Scatterbrain', 'OneAndOnly', 'GreatMinds',
     'BreakingNews', 'UniversalTranslator', 'Poppycock', 'Symbology', 'Wisecrack',
     'Pictophone', 'Deepfake', 'HotPotato', 'SushiTrain', 'CloverMinded', 'NomDeCode',
     'FourInARow', 'Farkle', 'AnimalSounds', 'CauldronChaos'
 ]);
 
-export const isPhoneReady = (gameId: string | null | undefined): boolean =>
-    !!gameId && PHONE_READY_GAMES.has(gameId);
+export const isTableOptional = (gameId: string | null | undefined): boolean =>
+    !!gameId && TABLE_OPTIONAL_GAMES.has(gameId);
