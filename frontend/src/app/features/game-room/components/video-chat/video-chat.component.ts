@@ -27,6 +27,7 @@ export class VideoChatComponent implements OnInit, OnDestroy {
   private readonly subscriptions: Subscription = new Subscription();
   public isAudioMuted = false;
   public isVideoMuted = false;
+  public voiceOnly = false;
   public isVideoActive = false;
   @Output() isVideoActiveChange = new EventEmitter<boolean>();
   public localStream: MediaStream | null = null;
@@ -83,9 +84,15 @@ export class VideoChatComponent implements OnInit, OnDestroy {
     return this.playerStreams.get(connectionId);
   }
 
-  async joinVideo() {
+  /** Voice only: mic + speakers, no camera. */
+  joinVoice() {
+    return this.joinVideo(false);
+  }
+
+  async joinVideo(withVideo = true) {
     try {
-      this.localStream = await this.webrtcService.initLocalStream();
+      this.voiceOnly = !withVideo;
+      this.localStream = await this.webrtcService.initLocalStream(withVideo, this.isAudioMuted);
       this.isVideoActive = true;
       this.isVideoActiveChange.emit(true);
 
@@ -99,7 +106,7 @@ export class VideoChatComponent implements OnInit, OnDestroy {
       this.startCallsToOtherPlayers();
     } catch (error) {
       console.error('Failed to start video:', error);
-      this.toastService.showError('Could not access camera/microphone. Please check permissions.');
+      this.toastService.showError('Could not access the microphone/camera. Please check permissions.');
     }
   }
 

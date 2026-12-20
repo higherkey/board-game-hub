@@ -30,9 +30,11 @@
         [gameDisplayName]="getCurrentGameDisplayName($safeNavigationMigration((stateService.currentRoom$ | async)?.gameType))"
         [videoChatReady]="videoChatReady"
         [isVideoActive]="isVideoActive"
+        [isTable]="stateService.isScreen"
         [session]="stateService.session$ | async"
         (leaveRoom)="leaveRoom()"
         (startVideoChat)="videoChat?.joinVideo()"
+        (startVoiceChat)="videoChat?.joinVoice()"
     ></app-room-header>
     </ng-template>
     @if (isTabletTable) {
@@ -60,6 +62,8 @@
         (players)="openPlayers()"
         (toggleSound)="soundService.toggleMute(); soundService.playClick()"
         (startVideo)="videoChat?.joinVideo()"
+        (startVoice)="videoChat?.joinVoice()"
+        [isTable]="stateService.isScreen"
         (undo)="requestUndo()"
         (leave)="leaveRoom()">
         @if (inPlay && amHost) {
