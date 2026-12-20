@@ -20,9 +20,9 @@
         </div>
 
         <!-- Guesser View -->
-        <div *ngIf="!isActivePlayer" class="guesser-info flex items-center gap-2 flex-1 max-w-md ml-8">
+        <div *ngIf="!isActivePlayer && !isScreen" class="guesser-info flex items-center gap-2 flex-1 max-w-md ml-8">
             <div class="relative w-full">
-                <input type="text" [(ngModel)]="guess" (keyup.enter)="submitGuess()"
+                <input type="text" [(ngModel)]="guess" (keyup.enter)="submitGuess()" maxlength="60" aria-label="Your guess"
                     placeholder="Type your guess here..."
                     class="w-full bg-gray-900 border border-2 border-primary text-white rounded-lg px-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium">
                 <button (click)="submitGuess()"
@@ -32,6 +32,13 @@
                 </button>
             </div>
         </div>
+    </div>
+
+    <!-- Guesses: every device sees them, so a room of phones can play without a Table -->
+    <div class="guess-log" aria-live="polite">
+        <span *ngIf="roundOver" class="guess-log-win">Got it! The word was {{ currentWord }}.</span>
+        <span *ngIf="!roundOver && recentGuesses.length === 0" class="guess-log-empty">No guesses yet.</span>
+        <span *ngFor="let g of recentGuesses" class="guess-log-item">{{ g }}</span>
     </div>
 
     <!-- Main Board Area -->

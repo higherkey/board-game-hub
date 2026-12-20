@@ -17,7 +17,8 @@ describe('WisecrackPlayerComponent', () => {
             submitWisecrackVote: jasmine.createSpy('submitWisecrackVote'),
             pauseGame: jasmine.createSpy('pauseGame').and.resolveTo(),
             resumeGame: jasmine.createSpy('resumeGame').and.resolveTo(),
-            endRound: jasmine.createSpy('endRound').and.resolveTo()
+            endRound: jasmine.createSpy('endRound').and.resolveTo(),
+            nextWisecrackBattle: jasmine.createSpy('nextWisecrackBattle')
         };
 
         await TestBed.configureTestingModule({
@@ -125,6 +126,46 @@ describe('WisecrackPlayerComponent', () => {
         // If user voted
         component.room!.gameData.battles[0].votes.push({ playerId: 'voter1', choice: 0 });
         expect(component.hasVoted).toBeTrue();
+    });
+
+    it('shows the prompt, both answers and the result on a phone, and lets the host move on', () => {
+        component.myConnectionId = 'host1';
+        component.isHost = true;
+        component.room!.gameData = {
+            phase: 'Battling',
+            currentBattleIndex: 0,
+            battles: [{
+                promptText: 'Worst pizza topping?',
+                answerA: { playerId: 'authorA', playerName: 'Ann', text: 'Glue' },
+                answerB: { playerId: 'authorB', playerName: 'Bo', text: 'Regret' },
+                isFinished: true,
+                winnerPlayerId: 'authorB',
+                votes: [{ playerId: 'host1', choice: 1 }]
+            }]
+        };
+        fixture.detectChanges();
+        const text = fixture.nativeElement.textContent as string;
+        expect(text).toContain('Worst pizza topping?');
+        expect(text).toContain('Glue');
+        expect(text).toContain('Regret');
+        expect(text).toContain('Bo wins!');
+        expect(component.votesFor(1)).toBe(1);
+
+        const next = [...fixture.nativeElement.querySelectorAll('button')]
+            .find((b: HTMLButtonElement) => b.textContent?.includes('Next battle')) as HTMLButtonElement;
+        next.click();
+        expect(mockSignalRService.nextWisecrackBattle).toHaveBeenCalled();
+    });
+
+    it('lists the standings without the Table once the round is over', () => {
+        component.isHost = true;
+        component.room!.gameData = { phase: 'Result' };
+        component.room!.players = [
+            { connectionId: 'tv', name: 'TV', score: 0, isHost: false, isReady: true, isScreen: true },
+            { connectionId: 'a', name: 'Ann', score: 100, isHost: false, isReady: true, isScreen: false },
+            { connectionId: 'b', name: 'Bo', score: 250, isHost: true, isReady: true, isScreen: false }
+        ] as any;
+        expect(component.standings.map(p => p.name)).toEqual(['Bo', 'Ann']);
     });
 
     it('should submit vote via SignalRService', () => {

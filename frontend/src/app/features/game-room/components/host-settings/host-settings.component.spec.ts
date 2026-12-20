@@ -251,6 +251,20 @@ describe('HostSettingsComponent', () => {
             expect(component.startBlocker).toBeNull();
         });
 
+        it("lets a phone-ready game start with phones only", () => {
+            component.players = hands(2) as any;
+            expect(component.startBlocker).toBeNull();
+        });
+
+        it("blocks a game that needs a Table until a connected Table joins", () => {
+            component.availableGames = [{ id: "Warships", name: "Warships", minPlayers: 2, maxPlayers: 2, timerType: 0 }] as any;
+            component.selectedGameType = "Warships";
+            component.players = [{ ...tv, isConnected: false }, ...hands(2)] as any;
+            expect(component.startBlocker).toBe("Warships needs a shared screen. Join a TV, laptop or tablet as the Table.");
+            component.players = [tv, ...hands(2)] as any;
+            expect(component.startBlocker).toBeNull();
+        });
+
         it("says player, not players, for a one-player minimum", () => {
             component.availableGames = [{ id: "Babble", name: "Babble", minPlayers: 1, maxPlayers: 8, timerType: 2 }] as any;
             component.selectedGameType = "Babble";

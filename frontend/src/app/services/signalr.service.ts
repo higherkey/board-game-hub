@@ -915,6 +915,11 @@ export class SignalRService implements OnDestroy {
       .catch(err => console.error(err));
   }
 
+  public forceUniversalTranslatorPhase(phase: string) {
+    this.hubConnection.invoke('UniversalTranslatorForcePhase', this.currentRoomSubject.value!.code, phase)
+      .catch(err => console.error(err));
+  }
+
   public pickUniversalTranslatorWord(word: string) {
     this.hubConnection.invoke('UniversalTranslatorPickWord', this.currentRoomSubject.value!.code, word)
       .catch(err => console.error(err));

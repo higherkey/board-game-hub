@@ -55,7 +55,7 @@
         </div>
 
         <!-- Controls (Host only usually, but board triggers) -->
-        <div *ngIf="battleWinner" class="mt-8">
+        <div *ngIf="battleWinner && isHost" class="mt-8">
             <button (click)="nextBattle()"
                 class="px-8 py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded text-xl shadow-lg transition-transform transform active:scale-95">
                 Next Battle &rarr;

@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { GameSettings, SignalRService, Player, RoomResultPhase, getRoomResultPhase } from '../../../../services/signalr.service';
 import { GameDataService, GameDefinition, TimerType } from '../../../../services/game-data.service';
 import { GameComboboxComponent } from '../game-combobox/game-combobox.component';
+import { isPhoneReady } from '../../../../shared/phone-ready';
 
 /** Host-adjustable counts, with the same units the games use. */
 /** Round/card counts a game starts with when it is picked, where the shared default (5) doesn't fit. */
@@ -278,6 +279,9 @@ export class HostSettingsComponent implements OnChanges, OnInit {
     const atLeast = game.maxPlayers === game.minPlayers ? '' : 'at least ';
     if (hands < game.minPlayers) return `${game.name} needs ${atLeast}${game.minPlayers} ${game.minPlayers === 1 ? 'player' : 'players'}. ${hands} ${hands === 1 ? 'has' : 'have'} joined.`;
     if (game.maxPlayers && hands > game.maxPlayers) return `${game.name} takes at most ${game.maxPlayers} players. ${hands} have joined.`;
+    if (!isPhoneReady(game.id) && !this.players.some(p => p.isScreen && p.isConnected !== false)) {
+      return `${game.name} needs a shared screen. Join a TV, laptop or tablet as the Table.`;
+    }
     return null;
   }
 

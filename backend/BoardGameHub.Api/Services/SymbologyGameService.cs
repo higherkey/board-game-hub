@@ -29,6 +29,8 @@ public class SymbologyGameService : BaseGameService<SymbologyState>
 {
     private readonly ILogger<SymbologyGameService> _logger;
     public override GameType GameType => GameType.Symbology;
+    private const int MaxGuessLength = 60;
+    private const int MaxGuessLog = 20;
 
     public SymbologyGameService(ILogger<SymbologyGameService> logger)
     {
@@ -58,10 +60,11 @@ public class SymbologyGameService : BaseGameService<SymbologyState>
         // Determine round robin or random? Let's go Round Robin based on existing player order if tracked, 
         // OR just random/next for simplicity in this MVP.
         // Let's use RoundNumber to cycle through players.
-        if (room.Players.Any())
+        var hands = room.Players.Where(p => !p.IsScreen).ToList();
+        if (hands.Count > 0)
         {
-            var playerIndex = room.RoundNumber % room.Players.Count;
-            state.ActivePlayerId = room.Players[playerIndex].ConnectionId;
+            var playerIndex = room.RoundNumber % hands.Count;
+            state.ActivePlayerId = hands[playerIndex].ConnectionId;
         }
 
         state.IsRoundActive = true;
@@ -136,22 +139,27 @@ public class SymbologyGameService : BaseGameService<SymbologyState>
         if (room == null || room.GameData is not SymbologyState state) return Task.FromResult(false);
         if (!state.IsRoundActive) return Task.FromResult(false);
         if (state.ActivePlayerId == playerId) return Task.FromResult(false);
+        if (room.Players.FirstOrDefault(p => p.ConnectionId == playerId) is not { IsScreen: false }) return Task.FromResult(false);
+        guess = guess?.Trim() ?? string.Empty;
+        if (guess.Length == 0) return Task.FromResult(false);
+        if (guess.Length > MaxGuessLength) guess = guess[..MaxGuessLength];
 
-        // Log guess
-        state.GuessLog.Add($"{room.Players.FirstOrDefault(p => p.ConnectionId == playerId)?.Name ?? "Unknown"}: {guess}");
+        // Log every guess, right or wrong, so every device can show it.
+        state.GuessLog.Add($"{room.Players.First(p => p.ConnectionId == playerId).Name}: {guess}");
+        // Keep the log short: it is broadcast with every guess.
+        if (state.GuessLog.Count > MaxGuessLog) state.GuessLog.RemoveAt(0);
 
         // Check guess
-        if (string.Equals(guess.Trim(), state.CurrentWord, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(guess, state.CurrentWord, StringComparison.OrdinalIgnoreCase))
         {
             // Correct!
             AddScore(state, playerId, 10);
             AddScore(state, state.ActivePlayerId, 10);
 
             state.IsRoundActive = false;
-            return Task.FromResult(true);
         }
 
-        return Task.FromResult(false);
+        return Task.FromResult(true);
     }
 
     private void AddScore(SymbologyState state, string playerId, int points)

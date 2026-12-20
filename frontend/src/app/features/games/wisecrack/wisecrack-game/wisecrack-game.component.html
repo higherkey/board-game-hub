@@ -18,11 +18,11 @@
     <!-- Main Content Area -->
     <div class="flex-grow overflow-hidden relative">
         <!-- Board View (Shared Screen) -->
-        <app-wisecrack-board *ngIf="isHost" [room]="room" [isHost]="isHost">
+        <app-wisecrack-board *ngIf="isTable || isHost" [room]="room" [isHost]="isHost">
         </app-wisecrack-board>
 
         <!-- Player View (Controller) -->
-        <app-wisecrack-player *ngIf="!isHost" [room]="room" [playerId]="playerId">
+        <app-wisecrack-player *ngIf="!isTable && !isHost" [room]="room" [playerId]="playerId">
         </app-wisecrack-player>
     </div>
 </div>

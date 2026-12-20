@@ -34,7 +34,7 @@
     </div>
 
     @if (resting) {
-      <p class="bingo-rest" role="status">Not called yet! Wait for it on the TV.</p>
+      <p class="bingo-rest" role="status">Not called yet! Wait for it {{ hasTable ? 'on the TV' : 'at the top' }}.</p>
     }
     @if (error) {
       <p class="bingo-error" role="alert">{{ error }}</p>
