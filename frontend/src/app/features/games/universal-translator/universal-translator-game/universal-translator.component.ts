@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Room, SignalRService } from '../../../../services/signalr.service';
 import { UniversalTranslatorRulesComponent } from '../universal-translator-rules/universal-translator-rules.component';
@@ -12,7 +12,7 @@ import { serverNow } from '../../../../shared/server-clock';
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./universal-translator.component.scss']
 })
-export class UniversalTranslatorComponent implements OnChanges {
+export class UniversalTranslatorComponent implements OnChanges, OnDestroy {
     @Input() room!: Room;
     @Input() myConnectionId: string = '';
     @Input() isHost: boolean = false;
@@ -42,6 +42,15 @@ export class UniversalTranslatorComponent implements OnChanges {
         }
     }
 
+    ngOnDestroy(): void {
+        clearInterval(this.timerInterval);
+    }
+
+    /** Players with a role vote for the J, except the Main Computer; the Table has no role. */
+    get canVoteForJ(): boolean {
+        return this.myRole !== 'Spectator' && !this.isMainComputer;
+    }
+
     get isMainComputer(): boolean {
         return this.myRole === 'MainComputer';
     }
@@ -53,7 +62,7 @@ export class UniversalTranslatorComponent implements OnChanges {
     get otherPlayers(): any[] {
         // Exclude self
         const myId = this.signalR.getConnectionId();
-        return this.room.players.filter(p => p.connectionId !== myId);
+        return this.room.players.filter(p => p.connectionId !== myId && !p.isScreen);
     }
 
     updateMyRole() {
@@ -83,9 +92,10 @@ export class UniversalTranslatorComponent implements OnChanges {
             if (diff <= 0) {
                 this.timerDisplay = "00:00";
                 clearInterval(this.timerInterval);
-                // If Phase is DAY and time expired, maybe auto-trigger vote if not handled by backend?
-                // Frontend can trigger "ForcePhase" if needed, but safer to let backend handle it or 
-                // call "EndRound". 
+                // The server keeps no clock, so the host's device sends the crew to vote when the Day runs out.
+                if (end > 0 && this.isHost && this.gameState?.phase === 'Day') {
+                    this.signalR.forceUniversalTranslatorPhase('VotingForJ');
+                }
             } else {
                 const m = Math.floor(diff / 60000);
                 const s = Math.floor((diff % 60000) / 1000);

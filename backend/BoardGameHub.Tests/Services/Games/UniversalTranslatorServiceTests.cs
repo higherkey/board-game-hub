@@ -62,6 +62,60 @@ public class UniversalTranslatorServiceTests
     }
 
     [Fact]
+    public async Task StartRound_GivesTheTableNoRole()
+    {
+        var room = CreateMockRoom(3);
+        room.Players.Add(new Player { ConnectionId = "tv", Name = "TV", IsScreen = true });
+        await _service.StartRound(room, new GameSettings());
+
+        ((UniversalTranslatorState)room.GameData!).Roles.Keys.Should().BeEquivalentTo(["p0", "p1", "p2"]);
+    }
+
+    [Fact]
+    public async Task ForcePhase_FromDayToVoting_RecordsThatTimeRanOut()
+    {
+        var room = CreateMockRoom(3);
+        await _service.StartRound(room, new GameSettings());
+        var state = (UniversalTranslatorState)room.GameData!;
+        state.Phase = UniversalTranslatorPhase.Day;
+
+        _service.ForcePhase(room, UniversalTranslatorPhase.VotingForJ);
+
+        state.Phase.Should().Be(UniversalTranslatorPhase.VotingForJ);
+        state.EndReason.Should().Be(GameEndReason.TimeExpired);
+    }
+
+    [Fact]
+    public async Task ForcePhase_LateTimeout_DoesNotUndoAGuessedWord()
+    {
+        var room = CreateMockRoom(3);
+        await _service.StartRound(room, new GameSettings());
+        var state = (UniversalTranslatorState)room.GameData!;
+        state.Phase = UniversalTranslatorPhase.Result;
+        state.EndReason = GameEndReason.WordGuessed;
+
+        _service.ForcePhase(room, UniversalTranslatorPhase.VotingForJ).Should().BeFalse();
+
+        state.Phase.Should().Be(UniversalTranslatorPhase.Result);
+        state.EndReason.Should().Be(GameEndReason.WordGuessed);
+    }
+
+    [Fact]
+    public async Task SubmitVote_IgnoresTheTableAndTheMainComputer()
+    {
+        var room = CreateMockRoom(3);
+        room.Players.Add(new Player { ConnectionId = "tv", Name = "TV", IsScreen = true });
+        await _service.StartRound(room, new GameSettings());
+        var state = (UniversalTranslatorState)room.GameData!;
+        state.Phase = UniversalTranslatorPhase.VotingForJ;
+        var mc = state.Roles.Single(r => r.Value == UniversalTranslatorRole.MainComputer).Key;
+
+        (await _service.SubmitVote(room, "tv", "p0")).Should().BeFalse();
+        (await _service.SubmitVote(room, mc, "p0")).Should().BeFalse();
+        state.Votes.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task PickWord_ShouldTransitionToDayPhase()
     {
         var room = CreateMockRoom(4);

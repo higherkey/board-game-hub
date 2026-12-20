@@ -81,7 +81,11 @@
             <div class="gd-side">
                 <article class="gd-card">
                     <h2 class="gd-h3">What you need</h2>
-                    <p>One shared screen for the table: a TV, laptop or tablet. A phone for each player, in the same room or miles apart.</p>
+                    @if (phoneReady()) {
+                        <p>Just a phone for each player, in the same room or miles apart. A shared screen (a TV, laptop or tablet) is optional.</p>
+                    } @else {
+                        <p>One shared screen for the table: a TV, laptop or tablet. A phone for each player, in the same room or miles apart.</p>
+                    }
                 </article>
                 @for (note of guide().notes ?? []; track note.title) {
                     <article class="gd-card">

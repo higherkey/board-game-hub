@@ -115,9 +115,53 @@ public class SymbologyGameServiceTests
 
         var success = await _service.SubmitGuess(room, "p0", "Wrong Guess");
 
-        success.Should().BeFalse();
+        // A wrong guess still changes the log, so it must be broadcast.
+        success.Should().BeTrue();
         state!.IsRoundActive.Should().BeTrue();
         state.GuessLog.Should().Contain(g => g.Contains("Wrong Guess"));
+    }
+
+    [Fact]
+    public async Task SubmitGuess_Blank_IsRejected_AndLongGuessIsTrimmed()
+    {
+        var room = CreateMockRoom(3);
+        await _service.StartRound(room, new GameSettings());
+        var state = (SymbologyState)room.GameData!;
+
+        (await _service.SubmitGuess(room, "p0", "   ")).Should().BeFalse();
+        state.GuessLog.Should().BeEmpty();
+
+        await _service.SubmitGuess(room, "p0", new string('x', 500));
+        state.GuessLog.Single().Should().Be("Player 0: " + new string('x', 60));
+    }
+
+    [Fact]
+    public async Task SubmitGuess_IgnoresTheTable_AndKeepsTheLogShort()
+    {
+        var room = CreateMockRoom(3);
+        room.Players.Add(new Player { ConnectionId = "tv", Name = "TV", IsScreen = true });
+        await _service.StartRound(room, new GameSettings());
+        var state = (SymbologyState)room.GameData!;
+
+        (await _service.SubmitGuess(room, "tv", "anything")).Should().BeFalse();
+
+        for (var i = 0; i < 25; i++) await _service.SubmitGuess(room, "p0", $"wrong {i}");
+        state.GuessLog.Should().HaveCount(20);
+        state.GuessLog[^1].Should().Be("Player 0: wrong 24");
+    }
+
+    [Fact]
+    public async Task StartRound_NeverMakesTheTableTheClueGiver()
+    {
+        var room = CreateMockRoom(2);
+        room.Players.Insert(0, new Player { ConnectionId = "tv", Name = "TV", IsScreen = true });
+
+        for (var round = 1; round <= 4; round++)
+        {
+            room.RoundNumber = round;
+            await _service.StartRound(room, new GameSettings());
+            ((SymbologyState)room.GameData!).ActivePlayerId.Should().NotBe("tv");
+        }
     }
 
     [Fact]

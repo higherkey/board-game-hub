@@ -56,6 +56,8 @@ export class PictureBingoHandComponent implements OnInit, OnChanges, OnDestroy {
     return BINGO_SHAPES[this.state?.shape ?? 'Line'] ?? BINGO_SHAPES.Line;
   }
 
+  get hasTable(): boolean { return !!this.room?.players?.some(p => p.isScreen); }
+
   get canMark(): boolean {
     const state = this.state;
     if (!state || !this.card || this.room?.state !== 'Playing' || this.room.isPaused || this.resting) return false;

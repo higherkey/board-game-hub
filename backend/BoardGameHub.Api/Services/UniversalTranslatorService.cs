@@ -24,7 +24,7 @@ public class UniversalTranslatorService : BaseGameService<UniversalTranslatorSta
         // 3 players: Computer, J, Crew (No Empath)
         // 2 players: Computer, Crew (Co-op practice? or Computer, J) -> Let's force minimum 3 for now or just random.
         
-        var players = room.Players.ToList();
+        var players = room.Players.Where(p => !p.IsScreen).ToList();
         var count = players.Count;
         
         // Shuffle
@@ -165,9 +165,12 @@ public class UniversalTranslatorService : BaseGameService<UniversalTranslatorSta
     public Task<bool> SubmitVote(Room room, string playerId, string target)
     {
         if (room == null || room.GameData is not UniversalTranslatorState state) return Task.FromResult(false);
+        // Only players with a role vote: never the Table, and the Main Computer sits the vote out.
+        if (!state.Roles.TryGetValue(playerId, out var voterRole)) return Task.FromResult(false);
 
         if (state.Phase == UniversalTranslatorPhase.VotingForJ)
         {
+            if (voterRole == UniversalTranslatorRole.MainComputer) return Task.FromResult(false);
             state.Votes[playerId] = target;
             
             // Trigger resolution when all non-MC players have voted
@@ -178,7 +181,7 @@ public class UniversalTranslatorService : BaseGameService<UniversalTranslatorSta
             }
             return Task.FromResult(true);
         }
-        else if (state.Phase == UniversalTranslatorPhase.JGuessingEmpath)
+        else if (state.Phase == UniversalTranslatorPhase.JGuessingEmpath && voterRole == UniversalTranslatorRole.J)
         {
              var accusedRole = state.Roles.GetValueOrDefault(target, UniversalTranslatorRole.Crew);
              if (accusedRole == UniversalTranslatorRole.Empath)
@@ -238,12 +241,18 @@ public class UniversalTranslatorService : BaseGameService<UniversalTranslatorSta
         state.Phase = UniversalTranslatorPhase.Result;
     }
     
-    public void ForcePhase(Room room, UniversalTranslatorPhase phase)
+    public bool ForcePhase(Room room, UniversalTranslatorPhase phase)
     {
-        if (room != null && room.GameData is UniversalTranslatorState state)
+        if (room == null || room.GameData is not UniversalTranslatorState state) return false;
+        if (phase == UniversalTranslatorPhase.VotingForJ)
         {
-            state.Phase = phase;
+            // The Day clock running out sends the crew to vote, as running out of tokens does.
+            // A late timeout must not undo a word already guessed.
+            if (state.Phase != UniversalTranslatorPhase.Day) return false;
+            state.EndReason = GameEndReason.TimeExpired;
         }
+        state.Phase = phase;
+        return true;
     }
 
     public override async Task<bool> HandleAction(Room room, GameAction action, string connectionId)
@@ -277,8 +286,7 @@ public class UniversalTranslatorService : BaseGameService<UniversalTranslatorSta
              {
                  if (Enum.TryParse<UniversalTranslatorPhase>(phaseProp.GetString(), out var phase))
                  {
-                     ForcePhase(room, phase);
-                     return true;
+                     return ForcePhase(room, phase);
                  }
              }
         }

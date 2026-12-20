@@ -61,7 +61,7 @@
             </div>
 
             <!-- NIGHT PHASE: WORD SELECTION (Main Computer) -->
-            <div *ngIf="gameState?.phase === 'Night' && isMainComputer" class="w-full flex flex-col items-center">
+            <div *ngIf="gameState?.phase === 'Setup' && isMainComputer" class="w-full flex flex-col items-center">
                 <h3 class="text-xl text-cyan-400 mb-6 font-mono">ESTABLISHING UPLINK... SELECT TARGET FREQUENCY</h3>
                 <div class="grid grid-cols-1 gap-4 w-full max-w-sm">
                     <button *ngFor="let word of gameState?.wordChoices" (click)="pickWord(word)"
@@ -72,7 +72,7 @@
             </div>
 
             <!-- NIGHT PHASE: WAITING (Others) -->
-            <div *ngIf="gameState?.phase === 'Night' && !isMainComputer" class="text-center">
+            <div *ngIf="gameState?.phase === 'Setup' && !isMainComputer" class="text-center">
                 <div class="text-6xl mb-6 animate-pulse"><i class="bi bi-broadcast" aria-hidden="true"></i></div>
                 <h3 class="text-xl text-gray-400">WAITING FOR MAIN COMPUTER...</h3>
                 <p class="text-sm text-gray-600 mt-2 font-mono italic">"Analyzing cosmic background radiation..."</p>
@@ -140,7 +140,8 @@
             </div>
 
             <!-- VOTE VIEW (VotingForJ) -->
-            <div *ngIf="gameState?.phase === 'VotingForJ'" class="w-full flex flex-col items-center">
+            <p *ngIf="gameState?.phase === 'VotingForJ' && !canVoteForJ" class="text-xl text-gray-400">The crew is voting for the J...</p>
+            <div *ngIf="gameState?.phase === 'VotingForJ' && canVoteForJ" class="w-full flex flex-col items-center">
                 <h3 class="text-xl text-red-400 mb-4">Time Expired! Find the J!</h3>
                 <p class="mb-4 text-sm text-gray-400">Select the player you suspect:</p>
                 <div class="grid grid-cols-2 gap-2 w-full max-w-md">

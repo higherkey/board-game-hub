@@ -8,6 +8,7 @@ import { findGameBySlug, gameSlug } from '../../../shared/game-slug';
 import { GAME_GUIDES, GENERIC_GUIDE } from './game-guides';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { canHost, isPlayable, statusRank } from '../../../shared/game-status';
+import { isPhoneReady } from '../../../shared/phone-ready';
 
 
 /** One game's page at /shelf/:slug: its box, how it plays, scoring, and similar games. */
@@ -45,6 +46,8 @@ export class GameDetailComponent {
         const game = this.game();
         return (game && GAME_GUIDES[game.id]) || GENERIC_GUIDE;
     });
+
+    protected readonly phoneReady = computed(() => isPhoneReady(this.game()?.id));
 
     protected readonly playable = computed(() => {
         const game = this.game();

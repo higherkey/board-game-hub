@@ -60,6 +60,7 @@ describe('SignalRService hub calls', () => {
       ['UniversalTranslatorToken', s => s.submitUniversalTranslatorToken('yes'), ['ROOM1', 'yes']],
       ['UniversalTranslatorVote', s => s.submitUniversalTranslatorVote('p3'), ['ROOM1', 'p3']],
       ['UniversalTranslatorPickWord', s => s.pickUniversalTranslatorWord('moon'), ['ROOM1', 'moon']],
+      ['UniversalTranslatorForcePhase', s => s.forceUniversalTranslatorPhase('VotingForJ'), ['ROOM1', 'VotingForJ']],
       ['SubmitPoppycockDefinition', s => s.submitPoppycockDefinition('a hat'), ['ROOM1', 'a hat']],
       ['SubmitPoppycockVote', s => s.submitPoppycockVote('p4'), ['ROOM1', 'p4']],
       ['SubmitPictophonePage', s => s.submitPictophonePage('page'), ['ROOM1', 'page']],

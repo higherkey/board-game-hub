@@ -91,6 +91,36 @@ export class WisecrackPlayerComponent {
     this.signalRService.submitWisecrackVote(choice);
   }
 
+  /** Both answers in the current battle, left (0) then right (1). */
+  get sides(): { key: 'A' | 'B'; choice: number; answer: any }[] {
+    const battle = this.currentBattle;
+    if (!battle) return [];
+    return [{ key: 'A', choice: 0, answer: battle.answerA }, { key: 'B', choice: 1, answer: battle.answerB }];
+  }
+
+  trackSide(_: number, side: { choice: number }): number {
+    return side.choice;
+  }
+
+  get winner(): 'A' | 'B' | 'TIE' | null {
+    const battle = this.currentBattle;
+    if (!battle?.isFinished) return null;
+    if (battle.winnerPlayerId === 'TIE') return 'TIE';
+    return battle.winnerPlayerId === battle.answerA.playerId ? 'A' : 'B';
+  }
+
+  votesFor(choice: number): number {
+    return this.currentBattle?.votes?.filter((v: any) => v.choice === choice).length ?? 0;
+  }
+
+  get standings(): { name: string; score: number }[] {
+    return (this.room?.players ?? []).filter(p => !p.isScreen).sort((a, b) => b.score - a.score);
+  }
+
+  nextBattle() {
+    this.signalRService.nextWisecrackBattle();
+  }
+
   pauseGame() {
     this.signalRService.pauseGame().catch(error => console.error(error));
   }

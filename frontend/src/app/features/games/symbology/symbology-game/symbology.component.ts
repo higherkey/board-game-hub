@@ -31,6 +31,15 @@ export class SymbologyComponent {
         return this.room?.gameData?.currentWord || '';
     }
 
+    /** The last few guesses, newest first, so the clue giver and every guesser can follow along. */
+    get recentGuesses(): string[] {
+        return [...(this.room?.gameData?.guessLog ?? [])].slice(-5).reverse();
+    }
+
+    get roundOver(): boolean {
+        return this.room?.gameData?.isRoundActive === false;
+    }
+
     // Scores helper? 
     // room.players[].score is updated by reference in room generic logic usually,
     // but if we want round scores we look at room.roundScores.
