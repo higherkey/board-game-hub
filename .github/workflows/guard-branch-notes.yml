@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout merge result
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Fail if branch notes are present
         run: |
