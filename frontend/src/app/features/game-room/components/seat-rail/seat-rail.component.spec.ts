@@ -52,4 +52,20 @@ describe('SeatRailComponent', () => {
     expect(seats[1].querySelector('.seat-flag')).toBeNull();
     expect(seats[1].querySelector('.seat-ready')).toBeNull();
   });
+
+  it('lets seats wrap onto a second row instead of scrolling sideways', () => {
+    component.players = [player({ name: 'Ana' })];
+    fixture.detectChanges();
+    const list = fixture.nativeElement.querySelector('.seat-list') as HTMLElement;
+    expect(getComputedStyle(list).flexWrap).toBe('wrap');
+    expect(getComputedStyle(list).overflowX).not.toBe('auto');
+  });
+
+  it('opens the players panel from its own button', () => {
+    const spy = jasmine.createSpy('openPlayers');
+    component.openPlayers.subscribe(spy);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.seat-players') as HTMLButtonElement).click();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
 });

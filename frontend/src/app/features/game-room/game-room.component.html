@@ -2,8 +2,14 @@
 @let inPlay = !stateService.needsName && !!(stateService.gameStarted$ | async);
 @let amHost = (stateService.isHost$ | async) || false;
 <div class="container-fluid p-0 d-flex flex-column h-100">
+    <!-- Connection status: at the top, except on a tablet Table, where it moves to the bottom end and reads upright. -->
+    <ng-template #connectionBanner>
     @if (!stateService.needsName) {
     <app-connection-banner [status]="stateService.connectionStatus$ | async" (reconnect)="reconnect()"></app-connection-banner>
+    }
+    </ng-template>
+    @if (!isTabletTable) {
+    <ng-container *ngTemplateOutlet="connectionBanner"></ng-container>
     }
     <!-- 1. HEADER: the room header in the lobby; during play every game shares one game bar.
          On a tablet Table the header or bar moves to the bottom end, and the top end gets a rotated band
@@ -38,7 +44,7 @@
     @if (isTabletTable) {
     <app-table-edge [rotated]="true"
         [status]="inPlay ? gameBarStatus(room) : 'Room ' + roomCode"
-        [progress]="inPlay ? chrome.progress() : 'Join on your phone'"
+        [progress]="inPlay ? chrome.progress() : 'Scan the code to join'"
         [clock]="inPlay ? clock() : null">
     </app-table-edge>
     } @else if (inPlay) {
@@ -130,8 +136,8 @@
                 <app-video-chat #videoChat (viewModeChange)="onVideoLayoutChange($event)" (isVideoActiveChange)="isVideoActive = $event"></app-video-chat>
             </div>
 
-            <!-- Phones in play have no tab bar: the game menu opens Players, this goes back. -->
-            @if (inPlay) {
+            <!-- Phones in play and tablet Tables have no tab bar: Players opens from the game menu or the seat rail, and this goes back. -->
+            @if (inPlay || isTabletTable) {
             <button type="button" class="btn btn-primary d-md-none back-to-game" (click)="setMobileView('game')">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to game
             </button>
@@ -248,16 +254,19 @@
 
     <!-- 3. SEAT RAIL (Tablet Table only): the room code and one seat per phone around the tablet -->
     @if (isTabletTable) {
-    <app-seat-rail [roomCode]="roomCode" [players]="getPlayers(stateService.players$ | async)"></app-seat-rail>
+    <app-seat-rail [roomCode]="roomCode" [players]="getPlayers(stateService.players$ | async)"
+        (openPlayers)="openPlayers()">
+    </app-seat-rail>
     }
 
-    <!-- 4. BOTTOM HEADER (Tablet Table): the game bar or room header, upright for the bottom end where the controls are -->
+    <!-- 4. BOTTOM HEADER (Tablet Table): the connection banner, then the game bar or room header, upright for the bottom end where the controls are -->
     @if (isTabletTable) {
+    <ng-container *ngTemplateOutlet="connectionBanner"></ng-container>
     <ng-container *ngTemplateOutlet="inPlay ? gameBar : roomHeader"></ng-container>
     }
 
-    <!-- 5. MOBILE TAB BAR (Small Screens Only) -->
-    <app-mobile-tab-bar *ngIf="!stateService.needsName && !inPlay" [activeTab]="mobileView" [isHost]="(stateService.isHost$ | async) || false"
+    <!-- 5. MOBILE TAB BAR (Small Screens Only). A tablet Table has none: its players are on the seat rail. -->
+    <app-mobile-tab-bar *ngIf="!stateService.needsName && !inPlay && !isTabletTable" [activeTab]="mobileView" [isHost]="(stateService.isHost$ | async) || false"
         (tabChange)="setMobileView($event)">
     </app-mobile-tab-bar>
 </div>

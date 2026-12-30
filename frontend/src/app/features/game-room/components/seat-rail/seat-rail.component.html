@@ -17,4 +17,8 @@
     <ng-template #noPhones>
         <p class="seat-empty mb-0">Waiting for phones. Scan the code to join.</p>
     </ng-template>
+
+    <button type="button" class="seat-players btn btn-outline-primary btn-sm" (click)="openPlayers.emit()">
+        <i class="bi bi-people-fill" aria-hidden="true"></i> Players
+    </button>
 </section>

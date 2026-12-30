@@ -83,6 +83,31 @@ describe('RoomEntryComponent', () => {
   });
 
   describe('join default', () => {
+    const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+    beforeEach(() => localStorage.removeItem('bgh_preferred_role'));
+    afterEach(() => localStorage.removeItem('bgh_preferred_role'));
+
+    it('joins a tablet as the Table with the tablet layout, even though it is narrow', () => {
+      const device = TestBed.inject(DeviceService);
+      spyOnProperty(device, 'isMobileValue').and.returnValue(true);
+      spyOnProperty(navigator, 'userAgent', 'get').and.returnValue(IPAD_UA);
+      spyOnProperty(navigator, 'maxTouchPoints', 'get').and.returnValue(5);
+      const tablet = TestBed.createComponent(RoomEntryComponent);
+      tablet.detectChanges();
+      expect(tablet.componentInstance.joinType).toBe('table');
+      expect(tablet.componentInstance.tableLayout).toBe('tablet');
+    });
+
+    it('starts with the role the player chose last time on this device', () => {
+      localStorage.setItem('bgh_preferred_role', 'player');
+      const device = TestBed.inject(DeviceService);
+      spyOnProperty(device, 'isMobileValue').and.returnValue(false);
+      const again = TestBed.createComponent(RoomEntryComponent);
+      again.detectChanges();
+      expect(again.componentInstance.joinType).toBe('player');
+    });
+
     it('joins a phone as a Player', () => {
       const device = TestBed.inject(DeviceService);
       spyOnProperty(device, 'isMobileValue').and.returnValue(true);

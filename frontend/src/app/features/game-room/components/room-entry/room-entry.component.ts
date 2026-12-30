@@ -6,7 +6,7 @@ import { RouterModule } from '@angular/router';
 
 import { DeviceService } from '../../../../services/device.service';
 import { TableLayout } from '../../../../core/platform/table-hand.types';
-import { defaultTableLayout, isTabletDevice, readTableLayout } from '../../../../core/platform/table-layout';
+import { defaultTableLayout, joinsAsTableByDefault, readPreferredRole, readTableLayout } from '../../../../core/platform/table-layout';
 
 @Component({
   selector: 'app-room-entry',
@@ -39,9 +39,8 @@ export class RoomEntryComponent implements OnInit {
   ngOnInit() {
     this.promptPlayerName = this.initialName;
     if (!this.joinType) {
-      // A phone joins as a Player. A tablet joins as the Table, since it is the one most likely to sit in the middle.
-      const phone = this.deviceService.isMobileValue && !isTabletDevice();
-      this.joinType = phone ? 'player' : 'table';
+      // Start from the role chosen last time on this device. Otherwise a phone joins as a Player, and a tablet as the Table.
+      this.joinType = readPreferredRole() ?? (joinsAsTableByDefault(this.deviceService.isMobileValue) ? 'table' : 'player');
     }
     this.tableLayout = readTableLayout() ?? defaultTableLayout();
   }

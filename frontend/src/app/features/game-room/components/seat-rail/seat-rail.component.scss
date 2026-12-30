@@ -35,15 +35,20 @@
     color: var(--primary);
 }
 
+/* Seats wrap onto a second row rather than scrolling off the edge of a shared display. */
 .seat-list {
     display: flex;
-    flex-wrap: nowrap;
+    flex: 1 1 0;
+    flex-wrap: wrap;
     gap: var(--space-sm);
     margin: 0;
     padding: 0;
-    overflow-x: auto;
     list-style: none;
     min-inline-size: 0;
+}
+
+.seat-players {
+    flex-shrink: 0;
 }
 
 .seat {
