@@ -53,7 +53,7 @@
         <button (click)="toggleAudio()" [class.muted]="isAudioMuted" title="{{ isAudioMuted ? 'Unmute' : 'Mute' }}">
             {{ isAudioMuted ? '🔇' : '🎤' }}
         </button>
-        <button (click)="toggleVideo()" [class.muted]="isVideoMuted"
+        <button *ngIf="!voiceOnly" (click)="toggleVideo()" [class.muted]="isVideoMuted"
             title="{{ isVideoMuted ? 'Show Video' : 'Hide Video' }}">
             {{ isVideoMuted ? '📵' : '📹' }}
         </button>

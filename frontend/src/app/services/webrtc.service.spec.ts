@@ -61,9 +61,55 @@ describe('WebRTCService', () => {
         expect(service).toBeTruthy();
     });
 
+    it('disables audio before sharing a muted voice stream', async () => {
+        const track = { enabled: true };
+        const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+        const getUserMediaSpy = spyOn(navigator.mediaDevices, 'getUserMedia').and.resolveTo(stream);
+        const peerConnection = new MockRTCPeerConnection();
+        peerConnection.addTrack.and.callFake(() => expect(track.enabled).toBeFalse());
+        const peerSpy = spyOn(globalThis, 'RTCPeerConnection').and.returnValue(
+            peerConnection as unknown as RTCPeerConnection
+        );
+
+        await service.initLocalStream(false, true);
+        expect(getUserMediaSpy).toHaveBeenCalledOnceWith({ video: false, audio: true });
+        expect(track.enabled).toBeFalse();
+        await service.startCall('peer1');
+        expect(peerSpy).toHaveBeenCalled();
+        expect(peerConnection.addTrack).toHaveBeenCalledOnceWith(track, stream);
+    });
+
     it('should create PeerConnection when starting call', async () => {
         await service.startCall('peer1');
         expect(mockSignalR.sendOffer).toHaveBeenCalledWith('peer1', jasmine.stringMatching('fake-offer'));
+    });
+
+    it('should ask to receive video even when joining voice only', async () => {
+        await service.startCall('voicePeer');
+        const pc = (service as any).peerConnections.get('voicePeer');
+        expect(pc.createOffer).toHaveBeenCalledWith({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+    });
+
+    it('should request the microphone only for a voice join', async () => {
+        const track = { enabled: true };
+        const media = spyOn(navigator.mediaDevices, 'getUserMedia')
+            .and.resolveTo({ getAudioTracks: () => [track], getTracks: () => [] } as any);
+        await service.initLocalStream(false);
+        expect(media).toHaveBeenCalledWith({ video: false, audio: true });
+        expect(track.enabled).toBeTrue();
+    });
+
+    it('should mute the stream before returning it when already muted', async () => {
+        const track = { enabled: true };
+        spyOn(navigator.mediaDevices, 'getUserMedia').and.resolveTo({ getAudioTracks: () => [track], getTracks: () => [] } as any);
+        await service.initLocalStream(true, true);
+        expect(track.enabled).toBeFalse();
+    });
+
+    it('should pass on a refused microphone', async () => {
+        spyOn(navigator.mediaDevices, 'getUserMedia').and.rejectWith(new Error('denied'));
+        spyOn(console, 'error');
+        await expectAsync(service.initLocalStream(false)).toBeRejectedWithError('denied');
     });
 
     it('should handle incoming offer', fakeAsync(() => {
