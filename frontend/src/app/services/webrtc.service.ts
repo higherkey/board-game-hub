@@ -100,7 +100,8 @@ export class WebRTCService {
         }
 
         // Create Offer
-        const offer = await pc.createOffer();
+        // Ask for video even when this side is voice only, so others' cameras still arrive.
+        const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
         await pc.setLocalDescription(offer);
 
         // Send Offer via SignalR

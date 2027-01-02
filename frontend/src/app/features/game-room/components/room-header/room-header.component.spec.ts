@@ -122,6 +122,13 @@ describe('RoomHeaderComponent', () => {
     expect(component.isNavMenuOpen).toBeFalse();
     expect(mockTrigger.focus).toHaveBeenCalled();
   });
+
+  it('should say where voice chat will be heard', () => {
+    component.isTable = true;
+    expect(component.voiceTitle).toContain('Table');
+    component.isTable = false;
+    expect(component.voiceTitle).toContain('private');
+  });
 });
 
 

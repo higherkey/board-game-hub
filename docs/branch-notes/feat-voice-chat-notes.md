@@ -10,6 +10,7 @@
 
 ## 3. Quick Wins (4b)
 - Added `joinVoice` spec; stub updated.
+- Offer now asks for video too, so a voice-only caller still receives cameras.
 - Preserve microphone mute across a same-room rejoin, before WebRTC can attach the replacement track. Cover muted rejoin and explicit unmute with component and service tests.
 
 ## 4. Deferred Items (4c)

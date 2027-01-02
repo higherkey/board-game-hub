@@ -84,6 +84,34 @@ describe('WebRTCService', () => {
         expect(mockSignalR.sendOffer).toHaveBeenCalledWith('peer1', jasmine.stringMatching('fake-offer'));
     });
 
+    it('should ask to receive video even when joining voice only', async () => {
+        await service.startCall('voicePeer');
+        const pc = (service as any).peerConnections.get('voicePeer');
+        expect(pc.createOffer).toHaveBeenCalledWith({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+    });
+
+    it('should request the microphone only for a voice join', async () => {
+        const track = { enabled: true };
+        const media = spyOn(navigator.mediaDevices, 'getUserMedia')
+            .and.resolveTo({ getAudioTracks: () => [track], getTracks: () => [] } as any);
+        await service.initLocalStream(false);
+        expect(media).toHaveBeenCalledWith({ video: false, audio: true });
+        expect(track.enabled).toBeTrue();
+    });
+
+    it('should mute the stream before returning it when already muted', async () => {
+        const track = { enabled: true };
+        spyOn(navigator.mediaDevices, 'getUserMedia').and.resolveTo({ getAudioTracks: () => [track], getTracks: () => [] } as any);
+        await service.initLocalStream(true, true);
+        expect(track.enabled).toBeFalse();
+    });
+
+    it('should pass on a refused microphone', async () => {
+        spyOn(navigator.mediaDevices, 'getUserMedia').and.rejectWith(new Error('denied'));
+        spyOn(console, 'error');
+        await expectAsync(service.initLocalStream(false)).toBeRejectedWithError('denied');
+    });
+
     it('should handle incoming offer', fakeAsync(() => {
         const fakeOffer = { senderId: 'sender1', sdp: JSON.stringify({ type: 'offer', sdp: 'remote-offer' }) };
         offerSub.next(fakeOffer);
